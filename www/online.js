@@ -502,8 +502,12 @@ async function botRace(){
 }
 function stepBots(dt){
   const race=room.race;if(!race.start)return;
-  for(const r of rivals.values()){if(!r.bot||r.done)continue;const a=r.ai;
-    const base=Math.min(15+race.level*1.5+(-a.z)/50,42)*a.skill;
+  for(const r of rivals.values()){if(!r.bot)continue;const a=r.ai;
+    if(r.done){a.sp*=Math.pow(.97,dt*60);a.z-=a.sp*dt;r.s={x:a.x,h:0,z:a.z,vx:0,sp:0,b:0,n:0,t:now()};continue;} // roll to a stop past the line
+    let base=Math.min(15+race.level*1.5+(-a.z)/50,42)*a.skill;
+    const me=NG.state(),gap=a.z-me.z;                 // keep CPU racers close: catch up when far behind you
+    if(gap>8)base+=Math.min(22,(gap-8)*.12);
+    if(race.my)base=Math.max(base,38+a.skill*6);      // you've finished: they sprint home so they get real times
     if(a.stun>0){a.stun-=dt;a.sp=Math.max(6,a.sp-30*dt);}else a.sp+=(base-a.sp)*dt*.8;
     if(Math.random()<dt*.05)a.stun=1;           // the odd bonk
     if(Math.random()<dt*.15)a.sp+=14;           // the odd boost pad
@@ -518,7 +522,7 @@ NO.tick=function(t,dt){
   if(!room||!room.race)return;
   const race=room.race,s=NG.state();
   if(room.bots)stepBots(dt);
-  if(race.start&&!race.my)room.sendPos(s);
+  if(race.start&&(!race.my||now()-race.my.at<4000))room.sendPos(s); // keep sending for a few seconds after the line so others see you roll out
   // place rivals: extrapolate from the last update, then ease toward it
   let ahead=0,total=1;
   for(const r of rivals.values()){
@@ -535,14 +539,15 @@ NO.tick=function(t,dt){
   if(race.my||room.fins.size){race.firstFin=race.firstFin||t;}
   if(race.my&&!race.shown){
     const left=[...rivals.values()].filter(r=>!r.done&&!r.left&&!room.fins.has(r.id));
-    if(!left.length||t-race.firstFin>25000){race.shown=true;resultsView();}
+    if(!left.length)race.allIn=race.allIn||t;
+    if((race.allIn&&t-race.allIn>2500)||t-race.firstFin>25000){race.shown=true;resultsView();} // a short pause so you see the last racer cross the line
     else if(!race.waitShown){race.waitShown=true;}
   }
 };
 NO.onBonk=function(){};
 NO.onFinish=function(nuts){
   if(!room||!room.race||room.race.my)return;
-  const race=room.race,time=now()-race.start;race.my={time,nuts};room.fins.set(ME.id,{time,nuts});
+  const race=room.race,time=now()-race.start;race.my={time,nuts,at:now()};room.fins.set(ME.id,{time,nuts});
   room.send('fin',{time,n:nuts});NG.toast('Finished! Waiting for the others…');
 };
 function resultsView(){
