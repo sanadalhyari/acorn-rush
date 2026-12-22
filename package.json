@@ -1,0 +1,35 @@
+{
+  "name": "nutmeg-leaf-slide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Acorn Rush, mobile build (Capacitor + AdMob + in-app purchases)",
+  "scripts": {
+    "copy-three": "node scripts/copy-three.mjs",
+    "build": "npm run copy-three",
+    "sync": "npm run build && npx cap sync",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios",
+    "serve": "npx http-server www -p 8080 -c-1",
+    "assets": "npx capacitor-assets generate --iconBackgroundColor \"#7fb6e0\" --splashBackgroundColor \"#7fb6e0\""
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "@fontsource/fredoka": "^5.3.1",
+    "cordova-plugin-purchase": "^13.20.1",
+    "three": "^0.128.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

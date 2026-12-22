@@ -1,0 +1,130 @@
+# Acorn Rush: mobile app (iOS + Android)
+
+The web game, wrapped as a native app with **Capacitor 9**, with **Google AdMob** ads and **in-app purchases**.
+It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
+
+## What's in the app
+
+**Ads (AdMob)**: player-friendly, family-safe (content rating "General").
+- Rewarded videos, always optional: *double your acorns* after a run, *keep sliding* after a bonk (when you have no Second chance), and *Free acorns* in the shop (60 acorns, 5 per day).
+- Interstitials between runs: at most one every 3 runs and 2 minutes, never in a player's first 4 runs, and never for players who bought Remove ads or the Starter pack.
+- No banners: they would cover the 3D slope.
+- Consent: Google's consent form (GDPR and US states) and, on iOS, Apple's tracking prompt. A "Privacy settings" button appears in the shop where the law requires it.
+
+**In-app purchases** (⭐ Premium tab in the Acorn shop, grouped into Best deals, Cosmetic packs, Acorns, Power-ups and Membership). Tapping a pack tries it on Nutmeg before buying.
+
+| Product ID | Type | Gives | Suggested price |
+|---|---|---|---|
+| `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $9.99 |
+| `starter_pack` | Non-consumable | Remove ads + 2,000 acorns + 3 of each power-up | $3.99 |
+| `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
+| `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
+| `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
+| `royal_pack` | Non-consumable | Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail | $4.99 |
+| `starlight_pack` | Non-consumable | Starlight sled (+15%), Wizard hat, Galaxy scarf, Starlight trail | $3.99 |
+| `ninja_pack` | Non-consumable | Shadow sled (+10%), Ninja headband, Ninja-night scarf, Smoke trail | $2.99 |
+| `holiday_pack` | Non-consumable | Candy-cane sled (+10%), Santa hat, Peppermint scarf, Snowflake trail | $2.99 |
+| `trail_pack` | Non-consumable | Rainbow, Fire and Hearts trails | $1.99 |
+| `acorns_pouch` | Consumable | 1,000 acorns | $0.99 |
+| `acorns_basket` | Consumable | 3,500 acorns | $2.99 |
+| `acorns_chest` | Consumable | 10,000 acorns | $6.99 |
+| `acorns_vault` | Consumable | 30,000 acorns | $14.99 |
+| `powerup_box` | Consumable | 5 of every power-up | $1.99 |
+| `revive_pack` | Consumable | 5 second chances | $0.99 |
+| `nutmeg_club` | Auto-renewing subscription (1 month) | 300 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
+
+Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs with a ⭐ Premium button that jumps to their pack.
+"Restore purchases" (required by Apple) is at the bottom of the Premium tab. Purchases are saved with the rest of the game in `localStorage` `nutmeg-save`.
+
+**Subscription note:** create `nutmeg_club` as an auto-renewable subscription (App Store: in a subscription group; Google Play: a base plan of 1 month). The game re-checks it with the store on every launch. Apple only reports an expired subscription reliably with server-side receipt validation, so set `store.validator` (for example iaptic.com) before you launch the Club.
+
+**Controls (mobile only)**
+- How to play: a 5-card tutorial opens before the very first run (swipe or tap Next, or Skip). It can be opened again any time from the ❓ How to play button on the menu or the ? button on the pause screen.
+- Tricks and combos: in the air, flick up to flip or flick sideways to spin (up to 3 per jump); land it for bonus acorns, land half-way round and it's a sloppy landing (speed and combo lost). Tricks, close calls past obstacles and big air build a combo (x2 to x5, 4 seconds) that multiplies those bonuses. New daily mission: land N tricks.
+- Power-ups on the track: glowing rings to drive through. 🚀 Rocket (3 s of top speed, smashes obstacles), 🛡️ Shield, 🧲 Magnet (8 s), ✖2 Double acorns (10 s), 🦘 Super jump (10 s, much higher hops). Level 1 always has a rocket early on. Active ones show with timers on the left. New daily mission: grab N power-ups.
+- Ghost races: finishing a level saves your run; replaying a level shows a see-through Nutmeg doing your best time, with a 👻 +/- seconds tag at the top right. Beating it updates the ghost. Can be hidden in ⚙ Settings. Stored per level in localStorage (acorn-ghost-N).
+- Star ratings and Levels map: 1 star for finishing, 2 for no bonks, 3 for no bonks plus the level's acorn target (30 + 6 per level). The end screen shows the stars and what's missing; the 🗺️ Levels button (menu and end screen) shows chapters of 5 levels with stars, and any unlocked level can be replayed.
+- Moving obstacles (from level 2, more often in later levels; never across an acorn lane): a rolling log that rolls side to side, a pinecone swinging from a beam across the track, and a duck that waddles across.
+- First five minutes: instant retry (a big Try again button right after a bonk), a calmer start (the shop appears after the first run, missions and the lucky spin after the second, the Levels map after level 1, and the daily streak only opens by itself for players with 3+ runs), the end screen always shows a next goal (acorns until the next item, or how far from your best on this level), levels 1 and 2 are gentler (the first 140 m of level 1 has no obstacles), and after 3 bonks in a row on a level the next run starts with a free shield. Interstitials still wait until after the 4th run.
+- Sound: a built-in synth engine (no audio files). Every event has its own sound (acorn pickups climb a musical scale when you chain them, golden acorns shimmer, boost whoosh, ramp boing, landing thumps scaled by impact, cartoon bonk, rope stretch clicks and twang on launch, trick whooshes and landing arpeggios, power-up jingles, rocket roar, star chimes, win fanfare, soft button ticks), wind and sled scrape that follow your speed, and light background music in a different key and tempo for each world. Separate Sound effects and Music switches in ⚙ Settings.
+- Comfort and performance settings (⚙): camera shake Full/Low/Off, Large text, Left-handed layout (HUD mirrored), Colour-blind friendly colours, and Graphics Auto/High/Battery saver. Auto starts at full quality and steps down (lower resolution, then no shadows, nearer fog, fewer roadside props) if the phone drops below about 42 fps.
+- Bug sweep (2026-12-22): music and sounds now pause when the app goes to the background (also on menus), audio unlocks reliably on iPhone, a revive no longer leaves a half-finished trick, spins need a clearly deliberate flick so fast steering doesn't trigger them, one run counts once even with revives, and leaving an online race clears the combo, power-up and ghost HUD. A 120-run random-input stress test (levels 1-9, 170k frames) found no errors.
+- Speedometer: a live km/h readout above the speed bar (it glows at high speed and shows BOOST or AIR), and the run summary shows your top speed.
+- Slingshot start: each level begins with Nutmeg held by a rope tied between two posts. Pull down to stretch it (sideways to aim) and let go to launch. A stronger pull gives a bigger speed boost.
+- The track is a narrow run between fences, with scenery right beside it, a gradient sky with a sun per world, and a progress bar with a percentage.
+- Swipe anywhere to steer. It's relative, so your thumb never runs out of room.
+- Lift your finger to hop: a small jump on the ground, and one extra lift in the air to reach higher acorns.
+- Tilt steering is an option in ⚙ Settings (iOS asks for motion access). Settings also has sensitivity, vibration and sound.
+- Haptics via `@capacitor/haptics` (run `npm install` once after updating).
+- A one-time "Swipe to steer" hint plays at the start of the first run.
+
+**Acorn ceiling:** each level has one golden mega ramp with an "ACORN CEILING" sign and two boost pads in front of it. A dense field of golden acorns (worth 2 each) floats high above. Only a full-speed, dead-centre launch reaches it.
+
+**Retention features**
+- Daily missions: 3 new missions every day (easy, medium, hard) from 9 kinds (acorns, boost pads, big jumps, mid-air acorns, levels, distance, ramps, clean level, shop). Finishing all 3 gives a bonus. Club members get double rewards.
+- Login streak: a 7-day reward calendar that grows each day (power-ups on days 3, 5, 6 and 7). It opens by itself on the first launch each day. A rewarded video claims it twice.
+- Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus up to 3 extra spins a day by watching a video.
+- Red dots on the Daily missions and Lucky spin buttons show when something is waiting.
+
+Other mobile touches: portrait lock, safe areas for notches, pause button, auto-pause when the app goes to the background, Android back button (closes the shop, pauses), app icon and splash screen (placeholders in `assets/`, regenerate with `npm run assets`).
+
+## Files
+
+- `www/index.html`: the game (same game as the web artifact, plus the hooks above)
+- `www/monetize.js`: all ad and purchase code. **Every ID you need to change is in `CONFIG` at the top.**
+- `android/`, `ios/`: native projects (generated by Capacitor, with AdMob app IDs already added)
+- `capacitor.config.json`: app name and bundle id `com.acornrush.game` (it can't change after the first App Store upload)
+
+## Build it
+
+Needs Node 24+, Android Studio (for Android) and a Mac with Xcode 16+ (for iOS).
+
+```bash
+npm install
+npm run android   # copies the game in and opens Android Studio, then press Run
+npm run ios       # same for Xcode (Mac only)
+```
+
+After editing anything in `www/`, run `npx cap sync`.
+
+**Test in a browser without a phone:** `npm run serve` then open `http://localhost:8080/?sim`. `?sim` fakes ads and purchases with pop-ups so you can try every button. Without `?sim` the Premium tab just says the items live in the app.
+
+## Before release
+
+1. Done: real ad unit IDs are in `CONFIG.ads` and `testAds` is `false`.
+2. Done: the real AdMob app IDs are in `AndroidManifest.xml` and `Info.plist`.
+3. Done: `Info.plist` has Google's full SKAdNetwork list (50 IDs, December 2026).
+4. Publish a privacy policy (a template is in `PRIVACY.md`) and link it in both stores.
+5. Never tap your own live ads; add your phones as AdMob test devices instead.
+
+Optional: purchases are trusted on the device. If you want server-side receipt checks against cheaters, set `store.validator` in `monetize.js` (for example with iaptic.com).
+
+## Online play: races, voice chat and leaderboards
+
+**What players get** (🏁 Online race and 🏆 Leaderboards buttons on the start and game-over cards):
+- **Quick race:** matched with up to 3 other players waiting at the same time. If nobody turns up within 20 seconds, the player can race 3 CPU squirrels instead (clearly marked "CPU"). No voice in quick races.
+- **Private room:** "Create room" shows a 4-letter code; friends tap "Join with code". The host starts the race. Voice chat works here only: each player's mic is off until they tap 🎤, and each player can mute anyone with 🔊.
+- **In the race** everyone slides the same course at once and sees the other squirrels on their own sleds, with their hats, scarves and a name tag. A bonk costs about a second instead of ending the run, power-ups are off so it's fair, and a "Place 2/4" pill shows the order. Acorns collected are kept as usual.
+- **Leaderboards:** "Best run" (most acorns in one solo run) and "Race wins" (online races won against at least one real player), each for this week (resets Monday) and all time.
+- **Safe names:** players get a generated racing name like "Brave Otter 42" and can reroll it. There is no free text anywhere, so there's nothing to moderate.
+
+**How it works**
+- `www/online.js`: all online code. The server address is `CONFIG.server` at the top: `wss://game-server-production-41493208.up.railway.app`.
+- The server is our own small program on Railway (project `nutmeg-game-server`: a `game-server` function plus a `Postgres` database). Its code is in `server/index.tsx` (one TypeScript file, runs on Bun). To change it, paste the new code into the function in the Railway dashboard, or ask me.
+- Lobbies, matchmaking and leaderboards go through the server. Positions (15 per second) and voice go **directly between phones** over WebRTC; if two phones can't link directly, positions fall back to the server at 5 per second.
+- Leaderboard names must look like "Adjective Animal 12" and run scores are capped at 1,500 acorns, checked on the server. Each player can post at most once every 15 seconds.
+- `index.html` has small hooks, all marked `ONLINE`: the race course is seeded so everyone gets the same obstacles, `crash()`/`win()` report to online.js, `loop()` calls `NO.tick`, and `window.NG` lets online.js start races and draw the other squirrels.
+- The Supabase client was removed (online play uses the game server only).
+
+**Cost and limits:** Railway bills by use. This server and database idle at a few dollars a month, covered by the $5 Hobby plan; there are no message caps. Check usage in the Railway dashboard as players grow. Health check: open `https://game-server-production-41493208.up.railway.app/health` (it shows "ok" and the number of open rooms).
+
+**Voice chat details:** the mic is off until a player taps 🎤 and turns itself off when the app goes to the background. A green ring around 🎤 shows your own voice level. While a friend talks, their row lights up in the room and a green speaker bubble floats over their squirrel in the race. 🔈 mutes everyone at once, and muting one player is remembered next time. If a voice link drops, it reconnects by itself (up to 3 tries); the room shows "connecting…" or "voice unavailable" next to that player. If the microphone is blocked, the room explains how to allow it in the phone's Settings.
+
+**Voice on strict networks:** some mobile networks block direct links between phones. Races still work there (positions go through the server), but voice needs a TURN relay. The app already asks the game server for relay credentials (`turn` in `server/index.tsx`, set with the `TURN_URLS` and `TURN_SECRET` variables); until a relay is set up it simply uses direct links.
+
+**Store paperwork for online play**
+- Google Play: in the content rating questionnaire, answer yes to "users can interact" (voice chat). In Data safety, declare "App activity: in-app interactions" (race positions) and "Audio" (voice, sent to other players, not stored), and that the generated player ID is collected.
+- Apple: in App Privacy, declare "Gameplay content" and "Audio data" (not linked to identity, not used for tracking). The microphone prompt text is in `Info.plist` (`NSMicrophoneUsageDescription`).
+- The privacy policy template now has Online play and Voice chat sections.
+
+**Test online play in a browser:** `npm run serve`, then open `http://localhost:8080/` in two different browsers (for example Chrome and Firefox, so each gets its own player), create a room in one and join it from the other. A browser on another device works too, if it can reach your computer.

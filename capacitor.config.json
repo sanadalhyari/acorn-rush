@@ -1,0 +1,12 @@
+{
+  "appId": "com.acornrush.game",
+  "appName": "Acorn Rush",
+  "webDir": "www",
+  "backgroundColor": "#7fb6e0",
+  "android": { "backgroundColor": "#7fb6e0" },
+  "ios": { "backgroundColor": "#7fb6e0", "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#7fb6e0", "showSpinner": false },
+    "StatusBar": { "overlaysWebView": true, "style": "LIGHT" }
+  }
+}

@@ -1,0 +1,578 @@
+/* Nutmeg game-server client. Gives online.js the small part of the Supabase client API it uses
+   (channel presence + broadcast, rpc), over one WebSocket to our own server (server/server.js). */
+(function(){
+'use strict';
+function createClient(url){
+  let ws=null,open=false,queue=[],rid=0,backoff=500;const chans=new Map(),calls=new Map();
+  function connect(){
+    ws=new WebSocket(url);
+    ws.onopen=()=>{open=true;backoff=500;for(const c of chans.values())c._rejoin();const q=queue;queue=[];q.forEach(raw);};
+    ws.onclose=()=>{open=false;for(const[id,c]of calls){c.res({data:null,error:{message:'disconnected'}});calls.delete(id);}
+      if(chans.size)setTimeout(connect,backoff=Math.min(backoff*2,8000));else ws=null;};
+    ws.onerror=()=>{};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='rpc'){const c=calls.get(m.id);if(c){calls.delete(m.id);c.res(m.error?{data:null,error:m.error}:{data:m.data,error:null});}return;}
+      const c=chans.get(m.ch);if(c)c._on(m);};
+  }
+  function raw(m){if(!ws)connect();if(open)ws.send(JSON.stringify(m));else queue.push(m);}
+  function channel(name,opts){
+    const key=opts&&opts.config&&opts.config.presence&&opts.config.presence.key;
+    const hs={presence:[],broadcast:{}};let state={},status=null,mine=null;
+    const c={
+      on(type,filter,fn){if(type==='presence')hs.presence.push(fn);else(hs.broadcast[filter.event]=hs.broadcast[filter.event]||[]).push(fn);return c;},
+      subscribe(cb){status=cb||(()=>{});chans.set(name,c);raw({t:'join',ch:name,key});
+        c._to=setTimeout(()=>{if(status){const s=status;status=null;s('TIMED_OUT');}},10000);return c;},
+      async track(meta){mine=meta;raw({t:'track',ch:name,meta});return'ok';},
+      async untrack(){mine=null;raw({t:'untrack',ch:name});return'ok';},
+      presenceState(){return state;},
+      async send(m){raw({t:'b',ch:name,event:m.event,payload:m.payload});return'ok';},
+      _rejoin(){raw({t:'join',ch:name,key});if(mine)raw({t:'track',ch:name,meta:mine});},
+      _on(m){
+        if(m.t==='joined'){clearTimeout(c._to);if(status){const s=status;status=null;s('SUBSCRIBED');}}
+        else if(m.t==='err'){clearTimeout(c._to);if(status){const s=status;status=null;s('CHANNEL_ERROR');}}
+        else if(m.t==='pres'){state=m.state||{};hs.presence.forEach(f=>f());}
+        else if(m.t==='b'){(hs.broadcast[m.event]||[]).forEach(f=>f({payload:m.payload}));}
+      }};
+    return c;
+  }
+  return{
+    channel,
+    async removeChannel(c){for(const[n,x]of chans)if(x===c){raw({t:'leave',ch:n});chans.delete(n);}if(!chans.size&&ws&&open&&!calls.size){const w=ws;setTimeout(()=>{if(!chans.size&&w===ws){ws=null;open=false;w.onclose=null;w.close();}},1500);}return'ok';},
+    rpc(fn,args){return new Promise(res=>{const id=++rid;calls.set(id,{res});raw({t:'rpc',id,fn,args});setTimeout(()=>{if(calls.has(id)){calls.delete(id);res({data:null,error:{message:'timeout'}});}},10000);});}
+  };
+}
+window.NMNet={createClient};
+})();
+
+/* Acorn Rush: online play.
+   Races (quick match or private room), live rivals on the slope, voice chat in private rooms, leaderboards.
+   Server: our own game server on Railway (server/index.tsx): lobbies, signalling, voice relay credentials and leaderboards.
+   Positions and voice go peer to peer over WebRTC; if a direct link can't be made, positions fall back to the server.
+   The game talks to this file through window.NG (set by index.html) and calls NO.tick / NO.onFinish / NO.onBonk / NO.soloEnded. */
+(function(){
+'use strict';
+const CONFIG={
+  server:'wss://game-server-production-41493208.up.railway.app', // our game server (server/ folder), e.g. wss://nutmeg-server.up.railway.app
+  maxPlayers:4,      // per race (voice is peer to peer, so keep this small)
+  quickWait:20,      // seconds to wait for a quick match before offering CPU squirrels
+  ice:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],
+  // Add a TURN server here for players on strict mobile networks, e.g. {urls:'turn:turn.example.com:3478',username:'u',credential:'p'}
+};
+Object.assign(CONFIG,window.NUTMEG_ONLINE||{});
+const PROTO=1,POS_HZ_P2P=15,POS_HZ_SERVER=5;
+
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+const now=()=>performance.now();
+const NO=window.NO={inRace:false};
+
+// ---------- identity: a device id and a safe, generated name (no free text anywhere) ----------
+const ADJ=['Brave','Happy','Speedy','Sunny','Fuzzy','Lucky','Jolly','Clever','Bouncy','Cosy','Mighty','Swift','Snowy','Merry','Zippy','Plucky','Gentle','Rosy','Daring','Sleepy'];
+const ANI=['Otter','Badger','Fox','Bunny','Hedgehog','Owl','Robin','Beaver','Chipmunk','Panda','Puffin','Raccoon','Mole','Wren','Kitten','Pony','Duckling','Moose','Lynx','Squirrel'];
+const pick=a=>a[(Math.random()*a.length)|0];
+const newName=()=>pick(ADJ)+' '+pick(ANI)+' '+(1+((Math.random()*99)|0));
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+let ME={id:uuid(),name:newName(),best:{}};
+try{const j=JSON.parse(localStorage.getItem('nutmeg-online')||'null');if(j&&j.id)ME=Object.assign(ME,j);}catch(e){}
+const saveMe=()=>{try{localStorage.setItem('nutmeg-online',JSON.stringify(ME))}catch(e){}};saveMe();
+const short=ME.id.slice(0,8);
+
+// ---------- server ----------
+let sb=null;
+function client(){
+  if(sb)return sb;
+  if(!CONFIG.server||!window.NMNet)return null;
+  return sb=window.NMNet.createClient(CONFIG.server);
+}
+const online=()=>navigator.onLine!==false&&!!client();
+const isoWeek=()=>{const d=new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()));const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);const y=d.getUTCFullYear();return y+'-W'+String(Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7)).padStart(2,'0');};
+
+async function submit(kind,value){
+  const c=client();if(!c)return;
+  try{const{data,error}=await c.rpc('submit_score',{p_device:ME.id,p_name:ME.name,p_kind:kind,p_value:value|0});if(error)throw error;return data;}catch(e){console.warn('[online] submit',e&&e.message);}
+}
+async function board(kind,period){
+  const c=client();if(!c)throw new Error('offline');
+  const{data,error}=await c.rpc('get_board',{p_kind:kind,p_period:period,p_device:ME.id});if(error)throw error;return data;
+}
+
+// voice relay (TURN) credentials from our server, for phones that can't link directly
+let turnCache=null;
+async function iceServers(){
+  if(turnCache&&turnCache.exp>Date.now()+600e3)return turnCache.list;
+  const c=client();
+  try{const{data,error}=await Promise.race([c.rpc('turn',{p_device:ME.id}),new Promise(r=>setTimeout(()=>r({error:'timeout'}),4000))]);
+    if(!error&&data&&data.urls&&data.urls.length){turnCache={exp:Date.now()+data.ttl*1000,list:CONFIG.ice.concat([{urls:data.urls,username:data.username,credential:data.credential}])};return turnCache.list;}}catch(e){}
+  return CONFIG.ice;
+}
+
+// ---------- styles ----------
+const css=`
+.onRow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.onRow button{margin:0}
+button.onBtn{background:#3a7bd5;box-shadow:0 5px 0 #24559c}
+button.onBtn:active{box-shadow:0 2px 0 #24559c}
+button.onSoft{background:#f1e2c8;color:#3a2410;box-shadow:none;font-size:16px;padding:10px 18px;min-height:44px;margin:0}
+button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
+#onl{z-index:30}
+#onl .card{max-width:420px;text-align:left}
+#onl h1{font-size:32px;text-align:center}
+#onl .sub{text-align:center;font-size:15px;opacity:.8;margin:2px 0 10px}
+.onSeg{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.onList{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.onList li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #f1e2c8;border-radius:14px;padding:8px 12px;font-size:16px}
+.onList li.me{border-color:#ff8a1f}
+.onList .rk{font-weight:700;width:2.2em;text-align:right;color:#d2481c}
+.onList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onList .vl{font-weight:700}
+.onList .onDot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.15)}
+.onList button{margin:0;padding:6px 10px;font-size:14px;min-height:38px;background:#f1e2c8;color:#3a2410;box-shadow:none}
+.onList button[aria-pressed=true]{background:#d2481c;color:#fff}
+.onCode{font-size:40px;font-weight:700;letter-spacing:.18em;text-align:center;color:#3a2410;margin:6px 0}
+.onKeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
+.onKeys button{margin:0;padding:0;min-height:46px;font-size:20px;background:#f1e2c8;color:#3a2410;box-shadow:0 3px 0 #d9c4a0}
+.onActs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.onActs button{margin:0}
+.onNote{font-size:13px;opacity:.75;text-align:center;margin:8px 0 0}
+#onCount{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 120px Fredoka,sans-serif;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none;z-index:25}
+#onMic{position:fixed;left:14px;bottom:calc(40px + var(--sb,0px));z-index:26;margin:0;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font-size:24px;background:rgba(30,20,10,.6);box-shadow:none}
+#onMic[aria-pressed=true]{background:#2fa37f}
+#onPlace{background:#3a7bd5}
+#onDeaf{position:fixed;left:78px;bottom:calc(44px + var(--sb,0px));z-index:26;margin:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:20px;background:rgba(30,20,10,.6);box-shadow:none}
+#onDeaf[aria-pressed=true]{background:#d2481c}
+#onMic{transition:box-shadow .08s}
+.onVs{font-size:12px;opacity:.7;white-space:nowrap}
+.onHint{background:#e8f6ef;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center;margin:8px 0 0}
+.onTalk{outline:3px solid #2fa37f;outline-offset:1px}
+`;
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+
+// ---------- panel ----------
+const ov=el('div','ov hidden');ov.id='onl';const card=el('div','card');ov.appendChild(card);document.body.appendChild(ov);
+const count=el('div','hidden');count.id='onCount';document.body.appendChild(count);
+const micBtn=el('button','hidden','🎤');micBtn.id='onMic';micBtn.setAttribute('aria-pressed','false');micBtn.setAttribute('aria-label','Microphone');document.body.appendChild(micBtn);
+const deafBtn=el('button','hidden','🔈');deafBtn.id='onDeaf';deafBtn.setAttribute('aria-pressed','false');deafBtn.setAttribute('aria-label','Mute everyone');document.body.appendChild(deafBtn);
+let backTo=null; // which game screen to show again when the panel closes
+function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');ov.classList.remove('hidden');render();}
+function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
+function view(nodes){card.replaceChildren(...nodes.filter(Boolean));}
+function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.onclick=fn;return b;}
+const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
+
+// entry buttons on the start and game-over cards
+function addEntry(cardEl){
+  if(!cardEl||cardEl.querySelector('.onRow'))return;
+  const row=el('div','onRow');row.append(btn('🏁 Online race',()=>openPanel(menuView),'onBtn'),btn('🏆 Leaderboards',()=>openPanel(()=>boardView('run','week')),'onSoft'));
+  cardEl.appendChild(row);
+}
+function hookCards(){addEntry($('start')&&$('start').querySelector('.card'));addEntry($('over')&&$('over').querySelector('.card'));}
+hookCards();new MutationObserver(hookCards).observe(document.body,{childList:true});
+
+// ---------- views ----------
+function offlineView(){view([el('h1','','Online race'),el('p','sub','Online play needs an internet connection. You can still race 3 CPU squirrels.'),el('div','onActs'),]);card.lastChild.append(btn('Race CPU squirrels',()=>botRace(),'onBtn'),btn('Back',closePanel,'onSoft'));}
+function nameRow(){
+  const li=el('li','me');const nm=el('span','nm',ME.name);
+  li.append(el('span','onDot'),nm,btn('New name',()=>{ME.name=newName();saveMe();nm.textContent=ME.name;}));
+  li.firstChild.style.background=hx((NG.look().deck)||0xb5542a);
+  const ul=el('ul','onList');ul.appendChild(li);return ul;
+}
+function menuView(){
+  if(!online())return offlineView();
+  const acts=el('div','onActs');
+  acts.append(btn('Quick race',()=>quickMatch(),'onBtn'),btn('Create room',()=>createRoom()),btn('Join with code',()=>joinView()));
+  view([el('h1','','Online race'),el('p','sub','Race up to 3 other squirrels down the same slope. You keep every acorn you collect.'),
+    el('p','onNote','Your racing name'),nameRow(),acts,
+    el('p','onNote','Voice chat is only in private rooms, with friends who have your code. Your mic stays off until you tap it.'),
+    (()=>{const a=el('div','onActs');a.append(btn('Back',closePanel,'onSoft'));return a;})()]);
+}
+function joinView(){
+  let code='';const out=el('div','onCode','____');
+  const keys=el('div','onKeys');const AB='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const upd=()=>{out.textContent=(code+'____').slice(0,4);go.disabled=code.length<4;};
+  for(const ch of AB)keys.append(btn(ch,()=>{if(code.length<4){code+=ch;upd();}}));
+  const go=btn('Join',()=>joinRoom(code),'onBtn');
+  const acts=el('div','onActs');acts.append(btn('⌫',()=>{code=code.slice(0,-1);upd();},'onSoft'),go,btn('Back',menuView,'onSoft'));
+  view([el('h1','','Join a room'),el('p','sub','Type the 4-letter code your friend sees.'),out,keys,acts]);upd();
+}
+async function boardView(kind,period){
+  const seg1=el('div','onSeg'),seg2=el('div','onSeg');
+  const mk=(seg,opts,cur,fn)=>{for(const[k,t]of opts){const b=btn(t,()=>fn(k),'onSoft');b.setAttribute('aria-pressed',String(k===cur));seg.append(b);}};
+  mk(seg1,[['run','Best run'],['wins','Race wins']],kind,k=>boardView(k,period));
+  mk(seg2,[['week','This week'],['all','All time']],period,p=>boardView(kind,p));
+  const list=el('ul','onList');list.append(el('li','',online()?'Loading…':'Leaderboards need an internet connection.'));
+  const mine=el('p','onNote','');
+  const acts=el('div','onActs');acts.append(btn('Back',()=>NO.inRace?resultsView():closePanel(),'onSoft'));
+  view([el('h1','','Leaderboards'),seg1,seg2,list,mine,el('p','onNote',(kind==='run'?'Most acorns in one solo run.':'Online races won against other players.')+(period==='week'?' Resets every Monday.':'')),acts]);
+  if(!online())return;
+  try{const d=await board(kind,period);
+    list.replaceChildren();
+    if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
+    for(const r of d.top){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl',(kind==='run'?'🌰 ':'🏆 ')+r.value));list.append(li);}
+    mine.textContent=d.me?('You ('+d.me.name+') are #'+d.me.rank+' with '+d.me.value+'.'):(kind==='run'?'Finish a run to get on the board.':'Win an online race to get on the board.');
+  }catch(e){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
+}
+
+// ---------- rooms ----------
+let room=null;
+const codeAB='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const newCode=()=>Array.from({length:4},()=>codeAB[(Math.random()*codeAB.length)|0]).join('');
+
+class Room{
+  constructor(code,opts){this.code=code;this.quick=!!opts.quick;this.voice=!opts.quick;this.peers=new Map();this.members=[];this.t0=Date.now();this.race=null;this.fins=new Map();this.queue=new Map();this.closed=false;this.lastPos=0;this.bots=[];}
+  async join(){
+    const c=client();
+    this.ice=await iceServers(); // before anyone connects, so every link can use the relay
+    this.ch=c.channel('nm:room:'+this.code,{config:{broadcast:{self:false,ack:false},presence:{key:ME.id}}});
+    this.ch.on('presence',{event:'sync'},()=>this.sync());
+    this.ch.on('broadcast',{event:'m'},({payload})=>this.onMsg(payload,'srv'));
+    await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),10000);this.ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);res();}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s));}});});
+    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:false});
+  }
+  sync(){
+    const st=this.ch.presenceState();const list=[];
+    for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)list.push(m);}
+    list.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
+    this.members=list;
+    const ids=new Set(list.map(m=>m.id));
+    for(const m of list)if(m.id!==ME.id&&!this.peers.has(m.id))this.connect(m.id);
+    for(const[id,p]of this.peers)if(!ids.has(id))this.drop(id);
+    if(this.race)for(const r of rivals.values())if(!ids.has(r.id)&&!r.bot){r.left=true;r.obj.g.visible=false;}
+    if(this.onChange)this.onChange();
+  }
+  get host(){return this.members[0]&&this.members[0].id;}
+  get isHost(){return this.host===ME.id;}
+  send(y,data,to){
+    const msg=Object.assign({y,f:ME.id},data);if(to)msg.to=to;
+    this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});
+  }
+  // --- WebRTC: one link per pair; the lower id offers. Data channel for positions, audio for voice rooms. ---
+  connect(id){
+    const pc=new RTCPeerConnection({iceServers:this.ice||CONFIG.ice,iceTransportPolicy:CONFIG.relayOnly?'relay':'all'});const p={id,pc,dc:null,sender:null,audio:null,muted:isMuted(id),cands:[],ice:'new',tries:0};
+    this.peers.set(id,p);
+    pc.onicecandidate=e=>{if(e.candidate)this.send('ice',{c:e.candidate.toJSON()},id);};
+    pc.ondatachannel=e=>this.wire(p,e.channel);
+    pc.ontrack=e=>{
+      if(!p.audio){p.audio=new Audio();p.audio.autoplay=true;p.audio.setAttribute('playsinline','');document.body.appendChild(p.audio);p.audio.style.display='none';}
+      p.audio.srcObject=e.streams[0]||new MediaStream([e.track]);p.audio.muted=p.muted||deaf;playAudio(p);
+      watchLevel(p);
+    };
+    // a dropped or failed link retries itself (ICE restart), up to 3 times
+    pc.oniceconnectionstatechange=()=>{const s=pc.iceConnectionState;p.ice=s;
+      if(s==='failed'||s==='disconnected'){clearTimeout(p.rt);p.rt=setTimeout(()=>this.restart(p),s==='failed'?300:4000);}
+      else if(s==='connected'||s==='completed'){clearTimeout(p.rt);p.tries=0;p.failed=false;}
+      if(this.onChange&&!this.race)this.onChange();};
+    if(ME.id<id){
+      if(this.voice){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
+      this.wire(p,pc.createDataChannel('pos',{ordered:false,maxRetransmits:0}));
+      pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:pc.localDescription.toJSON()},id)).catch(e=>console.warn('[online] offer',e));
+    }
+    return p;
+  }
+  restart(p){
+    if(this.closed||this.peers.get(p.id)!==p)return;const s=p.pc.iceConnectionState;if(s==='connected'||s==='completed')return;
+    if(++p.tries>3){p.failed=true;if(this.onChange&&!this.race)this.onChange();return;}
+    if(ME.id<p.id)p.pc.createOffer({iceRestart:true}).then(o=>p.pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:p.pc.localDescription.toJSON()},p.id)).catch(()=>{});
+    else this.send('rs',{},p.id); // ask the side that offers to restart
+  }
+  wire(p,dc){p.dc=dc;dc.onmessage=e=>{try{this.onMsg(JSON.parse(e.data),'p2p');}catch(x){}};}
+  async onSignal(m){
+    let p=this.peers.get(m.f);if(!p)p=this.connect(m.f);
+    const pc=p.pc;
+    try{
+      if(m.y==='sdp'){
+        await pc.setRemoteDescription(m.d);
+        if(m.d.type==='offer'){
+          const tr=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio');
+          if(tr&&this.voice){tr.direction='sendrecv';p.sender=tr.sender;if(mic.track)await p.sender.replaceTrack(mic.track);}
+          await pc.setLocalDescription(await pc.createAnswer());this.send('sdp',{d:pc.localDescription.toJSON()},m.f);
+        }
+        for(const c of p.cands)await pc.addIceCandidate(c).catch(()=>{});p.cands=[];
+      }else if(m.y==='ice'){
+        if(pc.remoteDescription)await pc.addIceCandidate(m.c).catch(()=>{});else p.cands.push(m.c);
+      }
+    }catch(e){console.warn('[online] signal',e);}
+  }
+  drop(id){const p=this.peers.get(id);if(!p)return;clearTimeout(p.rt);try{p.pc.close();}catch(e){}if(p.audio){p.audio.srcObject=null;p.audio.remove();}this.peers.delete(id);}
+  onMsg(m,via){
+    if(!m||m.f===ME.id||(m.to&&m.to!==ME.id))return;
+    if(m.y==='sdp'||m.y==='ice')return this.onSignal(m);
+    if(m.y==='rs'){const p=this.peers.get(m.f);if(p&&ME.id<p.id){p.tries=Math.max(0,p.tries-1);this.restart(p);}return;}
+    if(m.y==='p')return onPos(m);
+    if(m.y==='go')return onGo(m);
+    if(m.y==='fin'){this.fins.set(m.f,{time:m.time,nuts:m.n});const r=rivals.get(m.f);if(r)r.done=true;if(this.onChange)this.onChange();return;}
+  }
+  sendPos(s){
+    const t=now(),msg={y:'p',f:ME.id,x:+s.x.toFixed(2),h:+s.h.toFixed(2),z:+s.z.toFixed(2),vx:+s.vx.toFixed(2),sp:+s.sp.toFixed(1),b:s.bonk?1:0,n:s.nuts,k:this.race.k};
+    let viaSrv=false;
+    if(t-this.lastPos>=1000/POS_HZ_P2P){
+      for(const p of this.peers.values()){if(p.dc&&p.dc.readyState==='open'){try{p.dc.send(JSON.stringify(msg));}catch(e){viaSrv=true;}}else viaSrv=true;}
+      this.lastPos=t;
+    }
+    if(viaSrv&&t-(this.lastSrv||0)>=1000/POS_HZ_SERVER){this.lastSrv=t;this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});}
+  }
+  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:b}).catch(()=>{});}
+  async leave(){this.closed=true;for(const id of[...this.peers.keys()])this.drop(id);try{await this.ch.untrack();}catch(e){}try{await client().removeChannel(this.ch);}catch(e){}}
+}
+
+// ---------- microphone and voice ----------
+const mic={track:null,stream:null,an:null,buf:null,lvl:0};
+let deaf=false,micDenied=false;
+const isMuted=id=>(ME.muted||[]).includes(id);
+function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;ME.muted=(ME.muted||[]).filter(x=>x!==p.id);if(on)ME.muted.push(p.id);ME.muted=ME.muted.slice(-50);saveMe();}
+// phones can block a voice that starts without a tap: retry on the next tap anywhere
+function playAudio(p){if(!p.audio)return;const pr=p.audio.play();if(pr&&pr.catch)pr.catch(()=>{p.blocked=true;});}
+addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});},true);
+async function micOn(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){NG.toast('Voice chat is not available on this device');return false;}
+  try{
+    mic.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    mic.track=mic.stream.getAudioTracks()[0];micDenied=false;
+  }catch(e){micDenied=true;NG.toast('Microphone is blocked');if(room&&room.onChange&&!room.race)room.onChange();return false;}
+  if(room)for(const p of room.peers.values())if(p.sender)p.sender.replaceTrack(mic.track).catch(()=>{});
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const an=actx.createAnalyser();an.fftSize=256;actx.createMediaStreamSource(mic.stream).connect(an);mic.an=an;mic.buf=new Uint8Array(an.frequencyBinCount);}catch(e){}
+  return true;
+}
+function micOff(){
+  if(room&&room.peers)for(const p of room.peers.values())if(p.sender)p.sender.replaceTrack(null).catch(()=>{});
+  if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());mic.stream=mic.track=mic.an=null;mic.lvl=0;micUI();
+}
+function micUI(){micBtn.setAttribute('aria-pressed',String(!!mic.track));micBtn.textContent=mic.track?'🎙️':'🎤';micBtn.setAttribute('aria-label',mic.track?'Turn microphone off':'Turn microphone on');if(!mic.track)micBtn.style.boxShadow='';}
+async function toggleMic(){if(mic.track)micOff();else await micOn();micUI();if(room&&room.onChange&&!room.race)room.onChange();}
+micBtn.onclick=toggleMic;
+function toggleDeaf(){deaf=!deaf;deafBtn.setAttribute('aria-pressed',String(deaf));deafBtn.textContent=deaf?'🔇':'🔈';deafBtn.setAttribute('aria-label',deaf?'Hear everyone again':'Mute everyone');
+  if(room&&room.peers)for(const p of room.peers.values())if(p.audio)p.audio.muted=p.muted||deaf;if(room&&room.onChange&&!room.race)room.onChange();}
+deafBtn.onclick=toggleDeaf;
+function showMic(){const v=!!(room&&room.voice);micBtn.classList.toggle('hidden',!v);deafBtn.classList.toggle('hidden',!v);}
+// the mic never stays on in the background
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mic.track){micOff();}});
+// who is talking: levels from each friend's voice, held briefly so the highlight doesn't flicker
+let actx=null;
+function watchLevel(p){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(p.src)p.src.disconnect();p.src=actx.createMediaStreamSource(p.audio.srcObject);const an=actx.createAnalyser();an.fftSize=256;p.src.connect(an);p.an=an;p.buf=new Uint8Array(an.frequencyBinCount);}catch(e){}
+}
+const level=(an,buf)=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));return m;};
+function talking(p){if(!p||!p.an||p.muted||deaf)return false;const t=now();if(level(p.an,p.buf)>10)p.talkT=t;return t-(p.talkT||-1e9)<350;}
+function voiceTick(){
+  requestAnimationFrame(voiceTick);
+  if(!room||!room.voice||!room.peers)return;
+  for(const p of room.peers.values()){const on=talking(p);if(p.row&&p.row.isConnected)p.row.classList.toggle('onTalk',on);const r=rivals.get(p.id);if(r&&r.spk)r.spk.visible=on&&!r.left;}
+  if(mic.an){const l=Math.min(1,level(mic.an,mic.buf)/40);mic.lvl+=(l-mic.lvl)*(l>mic.lvl?.6:.15);micBtn.style.boxShadow='0 0 0 '+(3+mic.lvl*12).toFixed(1)+'px rgba(47,163,127,.45)';}
+}
+requestAnimationFrame(voiceTick);
+function voiceState(p){if(!p)return'';if(p.failed)return'voice unavailable';const s=p.ice;if(s==='connected'||s==='completed')return'';return'connecting…';}
+
+// ---------- lobby flows ----------
+async function enter(code,opts){
+  if(room)await room.leave();
+  room=new Room(code,opts);
+  view([el('h1','','Connecting…'),el('p','sub','Finding the slope.')]);
+  try{await room.join();}catch(e){room=null;view([el('h1','','Could not connect'),el('p','sub','The race server did not answer. Check your internet and try again.'),btn('Back',menuView,'onSoft')]);return null;}
+  showMic();return room;
+}
+async function createRoom(){const r=await enter(newCode(),{quick:false});if(r){r.onChange=lobbyView;lobbyView();}}
+async function joinRoom(code){
+  const r=await enter(code,{quick:false});if(!r)return;
+  r.onChange=lobbyView;
+  setTimeout(()=>{if(room===r&&r.members.length<2&&!r.race){view([el('h1','','Room is empty'),el('p','sub','Nobody is in room '+code+' right now. Check the code with your friend.'),(()=>{const a=el('div','onActs');a.append(btn('Wait here',lobbyView,'onSoft'),btn('Back',async()=>{await leaveRoom();menuView();},'onSoft'));return a;})()]);}},2500);
+  lobbyView();
+}
+async function leaveRoom(){if(room){const r=room;room=null;await r.leave();}micOff();micBtn.classList.add('hidden');deafBtn.classList.add('hidden');clearRivals();NO.inRace=false;}
+function lobbyView(){
+  if(!room||room.race)return;
+  const r=room,ul=el('ul','onList');
+  for(const m of r.members){
+    const li=el('li',m.id===ME.id?'me':'');const dot=el('span','onDot');dot.style.background=hx((m.eq&&deckOf(m.eq))||0xb5542a);
+    li.append(dot,el('span','nm',m.name+(m.id===r.host?' · host':'')+(m.id===ME.id?' (you)':'')+(m.busy?' · racing':'')));
+    const p=r.peers.get(m.id);
+    if(p&&r.voice){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    ul.append(li);
+  }
+  const acts=el('div','onActs');
+  if(r.isHost){const s=btn(r.members.length>1?'Start race':'Start (waiting for friends)',()=>hostStart(),'onBtn');s.disabled=r.members.length<2;acts.append(s);}
+  else acts.append(el('p','onNote','Waiting for the host to start…'));
+  if(r.voice){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
+  acts.append(btn('Leave',async()=>{await leaveRoom();menuView();},'onSoft'));
+  const hint=r.voice&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
+  view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,hint,acts,
+    r.members.length>=CONFIG.maxPlayers&&el('p','onNote','The room is full.')]);
+}
+function hostStart(){
+  const r=room;if(!r||!r.isHost)return;
+  const ids=r.members.filter(m=>!m.busy).slice(0,CONFIG.maxPlayers).map(m=>m.id);
+  const world=(Math.random()*NG.worlds.length)|0;
+  const g={seed:(Math.random()*2**31)|0,world,level:2+world,ids,delay:3500,k:(Math.random()*1e9)|0};
+  r.send('go',g);onGo(Object.assign({f:ME.id},g));
+}
+
+// quick match: everyone waiting sits in one lobby channel; the longest-waiting player groups them into a room
+let qm=null;
+async function quickMatch(){
+  const c=client();if(!c)return offlineView();
+  if(room)await leaveRoom();
+  const t0=Date.now();let done=false,leadSince=0;
+  const ch=c.channel('nm:quick:'+PROTO,{config:{broadcast:{self:false},presence:{key:ME.id}}});
+  qm={ch,stop:async()=>{done=true;clearInterval(tick);try{await c.removeChannel(ch);}catch(e){}qm=null;}};
+  const note=el('p','sub','Looking for other squirrels…');const ul=el('ul','onList');
+  const acts=el('div','onActs');const bots=btn('Race CPU squirrels',async()=>{await qm.stop();botRace();},'onSoft');bots.classList.add('hidden');
+  acts.append(bots,btn('Cancel',async()=>{if(qm)await qm.stop();menuView();},'onSoft'));
+  view([el('h1','','Quick race'),note,ul,acts]);
+  const waiting=()=>{const st=ch.presenceState(),l=[];for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)l.push(m);}return l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));};
+  ch.on('presence',{event:'sync'},()=>{const l=waiting();ul.replaceChildren(...l.map(m=>{const li=el('li',m.id===ME.id?'me':'');const d=el('span','onDot');d.style.background=hx(deckOf(m.eq)||0xb5542a);li.append(d,el('span','nm',m.name+(m.id===ME.id?' (you)':'')));return li;}));note.textContent=l.length>1?'Starting soon…':'Looking for other squirrels…';});
+  ch.on('broadcast',{event:'match'},async({payload})=>{if(done||!payload.ids.includes(ME.id))return;await qm.stop();const r=await enter(payload.code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,payload.ids);};lobbyView();autoStart(r,payload.ids);}});
+  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO});});
+  const tick=setInterval(async()=>{
+    if(done)return;const l=waiting();
+    if(Date.now()-t0>CONFIG.quickWait*1000)bots.classList.remove('hidden');
+    if(l.length<2||l[0].id!==ME.id){leadSince=0;return;}
+    leadSince=leadSince||Date.now();
+    if(l.length>=CONFIG.maxPlayers||Date.now()-leadSince>6000){
+      const ids=l.slice(0,CONFIG.maxPlayers).map(m=>m.id),code='Q'+newCode()+newCode();
+      ch.send({type:'broadcast',event:'match',payload:{ids,code}});
+      await qm.stop();const r=await enter(code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,ids);};lobbyView();autoStart(r,ids);}
+    }
+  },1000);
+}
+function autoStart(r,ids){
+  if(r.race||r.autoT)return;
+  const go=()=>{if(room===r&&!r.race&&r.isHost&&r.members.length>1)hostStart();};
+  if(ids.every(id=>r.members.some(m=>m.id===id)))r.autoT=setTimeout(go,800);
+  else if(!r.waitT)r.waitT=setTimeout(go,6000);
+}
+
+// ---------- racing ----------
+const gridX=(ids,id)=>{const i=ids.indexOf(id),n=ids.length,gap=Math.min(4,(NG.W-2.5)*2/Math.max(1,n-1));return (i-(n-1)/2)*gap;};
+const rivals=new Map();
+function deckOf(eq){return eq&&NG.deckColor?NG.deckColor(eq):0;}
+function nameTag(text){
+  const T=window.THREE,c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
+  x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
+  x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,236);
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(4.4,1.1,1);s.position.y=3.3;s.renderOrder=10;return s;
+}
+// a green speech bubble with a speaker, shown above a rival while they talk
+let spkTex=null;
+function speakerIcon(){
+  const T=window.THREE;
+  if(!spkTex){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+    x.fillStyle='#2fa37f';x.beginPath();x.arc(32,30,26,0,Math.PI*2);x.fill();x.beginPath();x.moveTo(24,52);x.lineTo(32,63);x.lineTo(38,52);x.fill();
+    x.fillStyle='#fff';x.beginPath();x.moveTo(15,24);x.lineTo(22,24);x.lineTo(31,16);x.lineTo(31,44);x.lineTo(22,36);x.lineTo(15,36);x.closePath();x.fill();
+    x.strokeStyle='#fff';x.lineWidth=3.5;x.lineCap='round';for(const r of[7,13]){x.beginPath();x.arc(33,30,r,-.8,.8);x.stroke();}
+    spkTex=new T.CanvasTexture(c);}
+  const s=new T.Sprite(new T.SpriteMaterial({map:spkTex,depthTest:false,transparent:true}));s.scale.set(1.3,1.3,1);s.position.y=4.5;s.renderOrder=11;s.visible=false;return s;
+}
+function addRival(id,name,eq,bot){
+  const obj=NG.makeRival();obj.look(eq||{});obj.g.add(nameTag(name+(bot?' (CPU)':'')));const spk=speakerIcon();obj.g.add(spk);
+  const r={id,name,obj,spk,bot:!!bot,s:null,d:{x:0,z:0,h:0,vx:0},done:false,left:false};
+  rivals.set(id,r);return r;
+}
+function clearRivals(){for(const r of rivals.values())r.obj.remove();rivals.clear();placeEl&&placeEl.classList.add('hidden');$('dist')&&$('dist').classList.remove('hidden');}
+function onPos(m){const r=rivals.get(m.f);if(!r||!room||!room.race||m.k!==room.race.k)return;r.s={x:m.x,h:m.h,z:m.z,vx:m.vx,sp:m.sp,b:m.b,n:m.n,t:now()};}
+let placeEl=null;
+function placePill(){if(placeEl)return placeEl;const hud=$('hud');if(!hud)return null;placeEl=el('span','pill hidden');placeEl.id='onPlace';hud.insertBefore(placeEl,hud.firstChild);return placeEl;}
+
+function onGo(g){
+  if(!room||room.race&&room.race.k===g.k)return;
+  if(!g.ids.includes(ME.id)){if(room.onChange)room.onChange();return;}// a race started without us (we joined late): wait for the next one
+  clearRivals();
+  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
+  for(const id of g.ids){if(id===ME.id)continue;const m=room.members.find(x=>x.id===id);const r=addRival(id,m?m.name:'Squirrel',m&&m.eq);r.s={x:gridX(g.ids,id),h:0,z:0,vx:0,sp:0,t:now()};}
+  beginCountdown(g.delay);
+}
+function beginCountdown(ms){
+  const race=room.race;NO.inRace=true;ov.classList.add('hidden');room.setBusy&&room.setBusy(true);
+  NG.raceStart({seed:race.seed,world:race.world,level:race.level,x:gridX(race.ids,ME.id)});
+  count.classList.remove('hidden');const end=now()+ms;
+  const step=()=>{if(!room||room.race!==race)return count.classList.add('hidden');const left=end-now();
+    if(left<=0){count.textContent='Go!';NG.go();race.start=now();NG.sfx(990,.25,'triangle');setTimeout(()=>count.classList.add('hidden'),700);return;}
+    const n=Math.ceil(left/1000);if(count.textContent!==String(n)){count.textContent=String(n);NG.sfx(520,.12,'triangle');}requestAnimationFrame(step);};
+  step();
+}
+
+// CPU squirrels: offered when nobody is around, so a quick race is never a dead end
+async function botRace(){
+  if(room)await leaveRoom();
+  room={code:'CPU',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,
+    send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
+  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*NG.worlds.length)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
+  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
+  const used=new Set([ME.name]);
+  for(const id of['b1','b2','b3']){let n;do n=newName();while(used.has(n));used.add(n);
+    const r=addRival(id,n,NG.randomLook(),true);r.ai={skill:.86+Math.random()*.16,wob:Math.random()*6,x:gridX(g.ids,id),tx:gridX(g.ids,id),stun:0,z:0,sp:16};r.s={x:r.ai.x,h:0,z:0,vx:0,sp:0,t:now()};}
+  beginCountdown(g.delay);
+}
+function stepBots(dt){
+  const race=room.race;if(!race.start)return;
+  for(const r of rivals.values()){if(!r.bot||r.done)continue;const a=r.ai;
+    const base=Math.min(15+race.level*1.5+(-a.z)/50,42)*a.skill;
+    if(a.stun>0){a.stun-=dt;a.sp=Math.max(6,a.sp-30*dt);}else a.sp+=(base-a.sp)*dt*.8;
+    if(Math.random()<dt*.05)a.stun=1;           // the odd bonk
+    if(Math.random()<dt*.15)a.sp+=14;           // the odd boost pad
+    if(Math.random()<dt*.5)a.tx=(Math.random()*2-1)*(NG.W-4);
+    const vx=(a.tx-a.x)*.8;a.x+=vx*dt;a.z-=a.sp*dt;
+    r.s={x:a.x,h:0,z:a.z,vx,sp:a.sp,b:a.stun>0?1:0,n:0,t:now()};
+    if(-a.z>=NG.len()){r.done=true;room.fins.set(r.id,{time:now()-race.start,nuts:Math.round(-a.z/12*a.skill)});}
+  }
+}
+
+NO.tick=function(t,dt){
+  if(!room||!room.race)return;
+  const race=room.race,s=NG.state();
+  if(room.bots)stepBots(dt);
+  if(race.start&&!race.my)room.sendPos(s);
+  // place rivals: extrapolate from the last update, then ease toward it
+  let ahead=0,total=1;
+  for(const r of rivals.values()){
+    if(r.left){continue;}total++;
+    if(!r.s){r.obj.g.visible=false;continue;}r.obj.g.visible=true;
+    const age=Math.min(.6,(t-r.s.t)/1000),tz=r.done?r.s.z:r.s.z-r.s.sp*age,tx=r.s.x+r.s.vx*age*.5;
+    const d=r.d,k=Math.min(1,dt*10);if(!d.init){d.x=tx;d.z=tz;d.init=1;}
+    d.x+=(tx-d.x)*k;d.z+=(tz-d.z)*k;d.h+=((r.s.h||0)-d.h)*k;d.vx+=(r.s.vx-d.vx)*k;
+    r.obj.pose(d.x,d.h,d.z,d.vx,d.h>.05,!!r.s.b,t);
+    if(room.fins.has(r.id)?(!race.my||room.fins.get(r.id).time<race.my.time):d.z<s.z)ahead++;
+  }
+  const pe=placePill();if(pe&&race.start){pe.classList.remove('hidden');$('dist').classList.add('hidden');pe.textContent=race.my?'Finished':('Place '+(ahead+1)+'/'+total);}
+  // results once everyone is in, or 25 s after the first finisher
+  if(race.my||room.fins.size){race.firstFin=race.firstFin||t;}
+  if(race.my&&!race.shown){
+    const left=[...rivals.values()].filter(r=>!r.done&&!r.left&&!room.fins.has(r.id));
+    if(!left.length||t-race.firstFin>25000){race.shown=true;resultsView();}
+    else if(!race.waitShown){race.waitShown=true;}
+  }
+};
+NO.onBonk=function(){};
+NO.onFinish=function(nuts){
+  if(!room||!room.race||room.race.my)return;
+  const race=room.race,time=now()-race.start;race.my={time,nuts};room.fins.set(ME.id,{time,nuts});
+  room.send('fin',{time,n:nuts});NG.toast('Finished! Waiting for the others…');
+};
+function resultsView(){
+  if(!room||!room.race)return;
+  NG.raceHold();
+  const race=room.race,rows=[];
+  for(const id of race.ids){const f=room.fins.get(id);const nm=id===ME.id?ME.name:(rivals.get(id)||{}).name||'Squirrel';rows.push({id,nm,f,bot:rivals.get(id)&&rivals.get(id).bot,left:rivals.get(id)&&rivals.get(id).left});}
+  rows.sort((a,b)=>(a.f?a.f.time:1e12)-(b.f?b.f.time:1e12));
+  const ul=el('ul','onList');let myRank=0;
+  rows.forEach((r,i)=>{const li=el('li',r.id===ME.id?'me':'');if(r.id===ME.id)myRank=i+1;
+    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));ul.append(li);});
+  const humans=race.ids.filter(id=>!String(id).startsWith('b')).length;
+  if(myRank===1&&race.my&&humans>=2&&!race.counted){race.counted=true;submit('wins',1);}
+  const title=myRank===1?'You won!':myRank?('You came #'+myRank):'Race over';
+  const acts=el('div','onActs');
+  if(room.bots)acts.append(btn('Race again',()=>botRace(),'onBtn'));
+  else acts.append(btn(room.isHost?'Race again':'Back to room',()=>{room.race=null;clearRivals();NO.inRace=false;NG.raceQuit(false);room.setBusy(false);lobbyView();},'onBtn'));
+  acts.append(btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
+  ov.classList.remove('hidden');
+  view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
+    humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
+}
+
+// ---------- solo runs feed the "Best run" board ----------
+NO.soloEnded=function(nuts){
+  if(!nuts||NO.inRace)return;
+  const w=isoWeek();if(ME.best.week!==w)ME.best={week:w,v:0};
+  if(nuts>ME.best.v){ME.best.v=nuts;saveMe();submit('run',nuts);}
+};
+
+NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!room.race,host:room.isHost,peers:room.peers?[...room.peers.values()].map(p=>({id:p.id,state:p.pc&&p.pc.connectionState,dc:p.dc&&p.dc.readyState,audio:!!(p.audio&&p.audio.srcObject),ice:p.ice,muted:p.muted,talk:talking(p),sending:!!(p.sender&&p.sender.track)})):[]},rivals:[...rivals.values()].map(r=>({name:r.name,spk:!!(r.spk&&r.spk.visible),vis:r.obj.g.visible,x:+r.obj.g.position.x.toFixed(1),z:+r.obj.g.position.z.toFixed(1),done:r.done})),mic:!!mic.track,deaf,mutedIds:ME.muted||[],me:NG.state()});
+window.addEventListener('pagehide',()=>{if(room)room.leave();});
+})();
