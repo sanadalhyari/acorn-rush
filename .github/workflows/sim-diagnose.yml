@@ -1,0 +1,53 @@
+# Diagnostics: runs the app in an iPhone simulator, then saves a screenshot and the
+# app's log to the "diag-results" branch. Runs when something is pushed to the "diag" branch.
+name: iOS simulator check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [diag]
+
+permissions:
+  contents: write
+
+jobs:
+  sim:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npx cap sync ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO | tail -20
+      - name: Run it and collect a screenshot and logs
+        run: |
+          mkdir -p out
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][0])")
+          echo "Simulator $UDID" | tee out/info.txt
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/App.app)
+          xcrun simctl install "$UDID" "$APP"
+          START=$(date "+%Y-%m-%d %H:%M:%S")
+          xcrun simctl launch "$UDID" com.acornrush.game | tee -a out/info.txt
+          sleep 8;  xcrun simctl io "$UDID" screenshot out/shot-08s.png
+          sleep 22; xcrun simctl io "$UDID" screenshot out/shot-30s.png
+          xcrun simctl spawn "$UDID" log show --start "$START" --style compact --predicate 'process == "App"' > out/app.log || true
+          grep -iE "⚡|error|exception|fatal|crash|js eval|webkit" out/app.log | head -400 > out/app-important.log || true
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tee -a out/info.txt
+          cp ~/Library/Logs/DiagnosticReports/App* out/ 2>/dev/null || true
+      - name: Save results to the diag-results branch
+        if: always()
+        run: |
+          cd out
+          git init -q && git checkout -q -b diag-results
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Simulator results ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" diag-results
