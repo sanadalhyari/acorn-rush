@@ -214,6 +214,25 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 </div></div>
 <div id="tut" class="hidden"><div class="hand"></div>Swipe to steer<br><small>Lift your finger to hop</small></div>
 <div id="toast"></div>
+<script>
+// Startup safety net: if anything stops the game from starting, show the error on screen
+// (instead of a frozen splash) so it can be reported, and never leave the native splash up.
+(function(){
+  var shown=0;
+  function show(msg){
+    if(shown++>2)return;
+    try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())C.registerPlugin('SplashScreen').hide();}catch(e){}
+    var el=document.getElementById('loading');
+    if(!el){el=document.createElement('div');el.id='loading';document.body&&document.body.appendChild(el);}
+    if(el){el.style.cssText+=';flex-direction:column;padding:24px;text-align:center;font-size:15px;background:#7fb6e0;z-index:99999';
+      el.textContent='Something went wrong while starting. Please send a screenshot of this screen. '+msg;}
+  }
+  window.__startErr=show;
+  window.addEventListener('error',function(e){if(window.__gameStarted)return;show(String(e.message||e)+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''));});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(window.__gameStarted)return;show('Promise: '+String(r&&(r.message||r)));});
+  setTimeout(function(){try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())C.registerPlugin('SplashScreen').hide();}catch(e){}},4000);
+})();
+</script>
 <script src="lib/three.min.js"></script>
 <script src="monetize.js"></script>
 <script src="online.js"></script>
@@ -1132,7 +1151,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),ground:H,len:()=>LEN,toast,sfx:beep,
   S.add(g);return r;}};
 if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // online.js missing: everything else still works
 reset();st='menu';$('loading').remove();$('start').classList.remove('hidden');$('go').textContent=level>1?'Play level '+level:'Slide!';$('bestStart').textContent=startLine();renderBoosts();updDots();gateUI();applyComfort();if(canStreak()&&D.howto&&(D.runs||0)>=3){renderDaily();$('daily').classList.remove('hidden');}
-if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
+window.__gameStarted=true;if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
 requestAnimationFrame(loop);
 }}
 </script>
