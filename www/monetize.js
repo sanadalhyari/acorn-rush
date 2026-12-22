@@ -182,10 +182,13 @@
   }
 
   function initStore() {
-    if (!native || !window.CdvPurchase) { if (native) log('CdvPurchase missing'); return; }
-    const { store: s, ProductType, Platform, LogLevel } = window.CdvPurchase;
+    const C = window.CdvPurchase;
+    // The store plugin's script can still be loading at startup: wait for 'deviceready' then.
+    if (!native || !C || !C.store || !C.Platform || !C.ProductType) { if (native) log('store not ready yet'); return false; }
+    if (store) return true;
+    const { store: s, ProductType, Platform, LogLevel } = C;
     store = s;
-    store.verbosity = LogLevel.WARNING;
+    store.verbosity = LogLevel ? LogLevel.WARNING : 2;
     const plat = platform === 'ios' ? Platform.APPLE_APPSTORE : Platform.GOOGLE_PLAY;
     store.register(catalog.map(p => ({
       id: p.id, platform: plat,
@@ -203,6 +206,7 @@
       .finished(() => hooks.onChange());
     store.error(e => { log('store error', e && e.message); });
     store.initialize([plat]).then(() => hooks.onChange());
+    return true;
   }
 
   /** True while a subscription is active (the store re-checks it on every launch). */
@@ -241,10 +245,12 @@
   // ============================================================ START
   NM.init = function (h) {
     hooks = Object.assign(hooks, h || {});
-    const go = () => { initAds(); initStore(); };
+    // Never let a plugin problem stop the game from starting.
+    const tryStore = () => { try { return initStore(); } catch (e) { log('store init failed', e); return false; } };
     if (!native) { hooks.onChange(); return; }
+    try { initAds(); } catch (e) { log('ads init failed', e); }
     // Cordova plugins (the store) are ready after 'deviceready'
-    if (window.CdvPurchase) go(); else document.addEventListener('deviceready', go, { once: true });
+    if (!tryStore()) document.addEventListener('deviceready', tryStore, { once: true });
     setTimeout(() => { if (!AdMob) initAds(); }, 4000);
   };
 })();
