@@ -58,6 +58,9 @@
   };
   // ---------------------------------------------------------------- /CONFIG
 
+  // TestFlight copies (flag set by the iOS app, see CapacitorView.swift) always use Google's test ads,
+  // so testers never see or tap real ads. The App Store version gets false and shows real ads.
+  if (window.__acornTestFlight === true) CONFIG.testAds = true;
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const platform = native ? Cap.getPlatform() : 'web';
@@ -85,11 +88,14 @@
     if (!AdMob) return log('AdMob plugin missing');
     try {
       // 1) Consent (GDPR / US states) through Google's User Messaging Platform
-      const info = await AdMob.requestConsentInfo({});
-      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
-      const after = await AdMob.requestConsentInfo({});
-      NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
-      if (after.canRequestAds === false) { log('consent: cannot request ads'); hooks.onChange(); return; }
+      // A consent problem (for example no privacy message set up in AdMob) must not stop ads.
+      try {
+        const info = await AdMob.requestConsentInfo({});
+        if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
+        const after = await AdMob.requestConsentInfo({});
+        NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
+        if (after.canRequestAds === false) { log('consent: cannot request ads'); NM.adProblem = 'consent'; hooks.onChange(); return; }
+      } catch (e) { log('consent check failed, continuing', e); }
       // 2) iOS App Tracking Transparency prompt
       if (platform === 'ios') {
         try { const s = await AdMob.trackingAuthorizationStatus(); if (s.status === 'notDetermined') await AdMob.requestTrackingAuthorization(); } catch (e) {}
@@ -111,8 +117,8 @@
   async function loadRewarded(retry = 0) {
     if (!AdMob || rewardBusy) return;
     rewardBusy = true;
-    try { await AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }); NM._rewardReady = true; hooks.onChange(); }
-    catch (e) { NM._rewardReady = false; log('rewarded load failed', e); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
+    try { await AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }); NM._rewardReady = true; NM.adProblem = ''; hooks.onChange(); }
+    catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; log('rewarded load failed', e); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     rewardBusy = false;
   }
   let interBusy = false;
@@ -132,9 +138,18 @@
   }
   /** Shows a rewarded video. Resolves true only if the player watched it to the end. */
   NM.rewardReady = () => !!NM._rewardReady;
+  NM.adProblem = '';
+  /** What to tell a player who taps a video button when no video is loaded. */
+  NM.noVideoText = () => (typeof navigator !== 'undefined' && navigator.onLine === false)
+    ? 'No internet, so no video right now. Try again when you are online.'
+    : 'No video is ready right now. Please try again in a minute.';
   NM.showRewarded = function () {
     if (sim) return new Promise(r => setTimeout(() => r(confirm('[Simulated rewarded ad]\nOK = watched to the end, Cancel = closed early')), 50));
-    if (!AdMob || !NM._rewardReady || rewardResolve) return Promise.resolve(false);
+    if (!AdMob || !NM._rewardReady || rewardResolve) {
+      // Tell the player instead of doing nothing, and try loading a video again now.
+      if (!rewardResolve) { if (AdMob) loadRewarded(); if (hooks.toast) hooks.toast(NM.noVideoText()); }
+      return Promise.resolve(false);
+    }
     return new Promise(res => {
       rewardResolve = res; rewardEarned = false;
       AdMob.showRewardVideoAd().then(() => { rewardEarned = true; }).catch(() => finishReward());
