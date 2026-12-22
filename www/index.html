@@ -656,7 +656,7 @@ addEventListener('pointermove',e=>{if(!drag||drag.tilt)return;const dx=e.clientX
 let tiltG=null,tiltZero=0;addEventListener('deviceorientation',e=>{if(e.gamma==null)return;const land=Math.abs(window.orientation||0)===90;tiltG=land?e.beta:e.gamma;});
 function steerTilt(){if(D.set.mode!=='tilt'||tiltG===null)return;const a=Math.max(-1,Math.min(1,(tiltG-tiltZero)/(22/D.set.sens)));tx=a*(W-1);}
 async function askTilt(){try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();return r==='granted';}return true;}catch(e){return false;}}
-function buzz(ms){if(!D.set.vib)return;try{const Hp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(Hp)Hp.impact({style:ms>=40?'HEAVY':ms>=20?'MEDIUM':'LIGHT'});else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+function buzz(ms){if(!D.set.vib)return;try{const Hp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(Hp){const r=Hp.impact({style:ms>=40?'HEAVY':ms>=20?'MEDIUM':'LIGHT'});r&&r.catch&&r.catch(()=>{});}else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function hideTut(){if(!$('tut').classList.contains('hidden')){$('tut').classList.add('hidden');D.tut=true;saveD();}}
 // lifting your finger makes Nutmeg hop: a small jump on the ground, or one extra lift in the air to reach higher acorns
 let airHop=false,hopCd=0;
@@ -913,7 +913,7 @@ function grant(p,txId){
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
 function refreshUI(){updDots();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
-NM.init({grant,onChange:refreshUI,isRemoveAds:noAds});
+try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds});}catch(e){console.warn('NM.init',e);}
 // ---- end-of-run video ads (always optional) ----
 function updAds(){const ready=NM.enabled&&NM.rewardReady(),shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns';
@@ -1040,10 +1040,10 @@ function resume(){if(st!=='paused')return;$('paused').classList.add('hidden');la
 $('pauseBtn').onclick=pause;$('resume').onclick=resume;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
 addEventListener('touchend',()=>{if(!AU)audioInit();else if(ac.state==='suspended'&&st!=='paused'&&!document.hidden)ac.resume();},{capture:true,passive:true});
-if(NM.native){const Cap=window.Capacitor,App=Cap.registerPlugin('App');
- App.addListener('appStateChange',s=>{if(!s.isActive){pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
- App.addListener('backButton',()=>{if(!$('shop').classList.contains('hidden'))closeShop();else if(st==='play')pause();else if(st==='paused')resume();else App.minimizeApp();});
- try{Cap.registerPlugin('StatusBar').hide();}catch(e){}}
+if(NM.native){try{const Cap=window.Capacitor,App=Cap.registerPlugin('App');const safe=p=>{try{p&&p.catch&&p.catch(()=>{});}catch(e){}};
+ safe(App.addListener('appStateChange',s=>{if(!s.isActive){pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}}));
+ safe(App.addListener('backButton',()=>{if(!$('shop').classList.contains('hidden'))closeShop();else if(st==='play')pause();else if(st==='paused')resume();else safe(App.minimizeApp());}));
+ safe(Cap.registerPlugin('StatusBar').hide());}catch(e){console.warn('native setup',e);}}
 const skyC=new T.Color(),fogC=new T.Color();
 
 let last=performance.now();
