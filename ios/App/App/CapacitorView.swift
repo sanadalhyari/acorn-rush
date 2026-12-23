@@ -24,6 +24,7 @@ final class AcornBridgeViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AcornAgePlugin())
+        bridge?.registerPluginInstance(CloudSavePlugin())
     }
 
     // Capacitor replaces the configuration's userContentController after webViewConfiguration(for:)
@@ -39,8 +40,11 @@ final class AcornBridgeViewController: CAPBridgeViewController {
         let script = WKUserScript(source: "window.__acornTestFlight = \(flag); window.__acornSim = \(sim);",
                                   injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(script)
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: CloudSavePlugin.startScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return super.webView(with: frame, configuration: configuration)
     }
+
 }
 
 /// Reads the age group that Apple provides in places whose law requires it (Texas, for example).
