@@ -10,6 +10,7 @@ const www = fileURLToPath(new URL('../www/', import.meta.url));
 const read = f => readFileSync(www + f, 'utf8');
 const IGNORE = [
   /^(Acorn Rush|English|Escape|Enter|Fredoka)$/, /^(AdMob|Ads|ads|SDK|consent|tracking|video|store|loading video|starting|interstitial|purchase|native setup|Promise|test ads|real ads|no video|not started|no AdMob)\b/,
+  /^\d [a-z]+( [a-z]+)?\|/, // the level layout table
   /^\[/, /Simulated|OK = watched|TestFlight only|Something went wrong while starting/, /attribute vec|uniform |gl_Position|gl_Frag|varying /, /sans-serif|Emoji/, /^(Buy|Capacitor|CdvPurchase|SUBSCRIBED|CHANNEL_ERROR|TIMED_OUT|TIMEOUT|GMT)\b/,
   /^(SplashScreen|StatusBar|App|LocalNotifications|MeshBasicMaterial|CANVAS|HEAVY|MEDIUM|LIGHT|REAL|READY|REQUIRED|General|use strict|ABCDEFGHJKLMNPQRSTUVWXYZ)$/, /^(ov|pill) hidden$/, /not ready|timed out|cannot request ads|loading anyway|load failed|products found/, /اللغة/,
 ];
