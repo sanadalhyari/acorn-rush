@@ -23,7 +23,6 @@ html[dir=rtl] .onList .rk{text-align:left}
 html[dir=rtl] .res.acorn{margin-left:0;margin-right:auto}
 html[dir=rtl] #over .ovRes .res.acorn{margin-right:0}
 html[dir=rtl] .balDelta{right:auto;left:100px}
-html[dir=rtl] .lv.boss>i{right:auto;left:-6px}
 html[dir=rtl] .res{padding:6px 8px 6px 12px}
 html[dir=rtl] .res small{margin-left:0;margin-right:2px}
 html[dir=rtl] :is(.res.acorn,.bal,.price)::before{margin-right:0;margin-left:5px}
