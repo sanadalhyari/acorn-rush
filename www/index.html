@@ -133,6 +133,9 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 button{background:linear-gradient(180deg,#ffa63c,#ff7d14)}
 button.ghost,.tabs button,.seg button,.chip,.x,.gear,.hnav .back,.hskip,.links button,.mis button:disabled,.act:disabled{text-shadow:none}
 .x,.gear{background:#f3e4c9;box-shadow:0 3px 0 #e0caa4}
+.sgrp{background:#fff;border:2px solid #f1e2c8;border-radius:18px;padding:2px 12px 4px;margin:10px 0}.sgrp h2{font-size:17px;margin:10px 0 0;color:#3a2410}.sgrp .keys{margin:-4px 0 8px}
+#remGrp:has(#remRow.hidden){display:none}
+.tiles.two{margin-top:10px}.tiles.two button.tile{flex-direction:row;min-height:52px;gap:8px;font-size:16px}.tiles.two .tile .ic{font-size:22px}
 .sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b4612a}
 .seg button{border-radius:14px}.seg button.on{background:linear-gradient(180deg,#4a3018,#2e1c0c)}
 /* main menu */
@@ -219,6 +222,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="tile dailyRow" data-daily><i class="ic">🎯</i>Daily<i class="dot"></i></button>
 <button class="tile dailyRow" data-spin><i class="ic">🎡</i>Spin<i class="dot"></i></button>
 </div>
+<div class="tiles two"><button class="tile" data-settings><i class="ic">⚙️</i>Settings</button><button class="tile" data-howto><i class="ic">❓</i>How to play</button></div>
 </div></div>
 <div class="ov hidden" id="over"><div class="card">
 <button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button>
@@ -237,6 +241,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="tile" data-map><i class="ic">🗺️</i>Levels</button>
 <button class="tile dailyRow" data-daily><i class="ic">🎯</i>Daily<i class="dot"></i></button>
 <button class="tile dailyRow" data-spin><i class="ic">🎡</i>Spin<i class="dot"></i></button>
+<button class="tile" data-settings><i class="ic">⚙️</i>Settings</button>
 </div>
 </div></div>
 <div class="ov ov2 hidden" id="map" role="dialog" aria-label="Levels"><div class="card">
@@ -280,18 +285,23 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="ov ov2 hidden" id="settings" role="dialog" aria-label="Settings"><div class="card">
 <button class="x" data-close="settings" aria-label="Close">✕</button>
 <h1>Settings</h1>
-<div class="sec">Steering</div><div class="seg" data-set="mode"><button data-v="swipe">Swipe</button><button data-v="tilt">Tilt phone</button></div>
-<div class="sec">Steering sensitivity</div><div class="seg" data-set="sens"><button data-v="0.7">Low</button><button data-v="1">Medium</button><button data-v="1.4">High</button></div>
-<div class="sec">Vibration</div><div class="seg" data-set="vib"><button data-v="1">On</button><button data-v="0">Off</button></div>
-<div id="remRow" class="hidden"><div class="sec">Reminders</div><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
-<div class="sec">Ghost of your best run</div><div class="seg" data-set="ghost"><button data-v="1">Show</button><button data-v="0">Hide</button></div>
-<div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
+<div class="sgrp"><h2>🔋 Graphics &amp; battery</h2><div class="sec">Graphics</div><div class="seg" data-set="gfx"><button data-v="-1">Auto</button><button data-v="2">High</button><button data-v="0">Battery saver</button></div>
+<p class="keys">Battery saver keeps your phone cooler and lasts longer. Auto picks for you.</p></div>
+<div class="sgrp"><h2>🔊 Sound</h2><div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
 <div class="sec">Music</div><div class="seg" data-set="mus"><button data-v="1">On</button><button data-v="0">Off</button></div>
-<div class="sec">Camera shake</div><div class="seg" data-set="shk"><button data-v="1">Full</button><button data-v="0.4">Low</button><button data-v="0">Off</button></div>
-<div class="sec">Text size</div><div class="seg" data-set="txt"><button data-v="0">Normal</button><button data-v="1">Large</button></div>
+<div class="sec">Vibration</div><div class="seg" data-set="vib"><button data-v="1">On</button><button data-v="0">Off</button></div>
+</div>
+<div class="sgrp"><h2>🎮 Controls</h2><div class="sec">Steering</div><div class="seg" data-set="mode"><button data-v="swipe">Swipe</button><button data-v="tilt">Tilt phone</button></div>
+<div class="sec">Steering sensitivity</div><div class="seg" data-set="sens"><button data-v="0.7">Low</button><button data-v="1">Medium</button><button data-v="1.4">High</button></div>
 <div class="sec">Layout</div><div class="seg" data-set="hand"><button data-v="0">Right-handed</button><button data-v="1">Left-handed</button></div>
+</div>
+<div class="sgrp"><h2>👀 Comfort</h2><div class="sec">Camera shake</div><div class="seg" data-set="shk"><button data-v="1">Full</button><button data-v="0.4">Low</button><button data-v="0">Off</button></div>
+<div class="sec">Text size</div><div class="seg" data-set="txt"><button data-v="0">Normal</button><button data-v="1">Large</button></div>
 <div class="sec">Colours</div><div class="seg" data-set="cb"><button data-v="0">Standard</button><button data-v="1">Colour-blind friendly</button></div>
-<div class="sec">Graphics</div><div class="seg" data-set="gfx"><button data-v="-1">Auto</button><button data-v="2">High</button><button data-v="0">Battery saver</button></div>
+<div class="sec">Ghost of your best run</div><div class="seg" data-set="ghost"><button data-v="1">Show</button><button data-v="0">Hide</button></div>
+</div>
+<div class="sgrp" id="remGrp"><div id="remRow" class="hidden"><h2>🔔 Reminders</h2><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
+</div>
 <p class="keys" id="tiltNote"></p>
 </div></div>
 <div class="ov ov2 hidden" id="energy" role="dialog" aria-label="Energy"><div class="card">
