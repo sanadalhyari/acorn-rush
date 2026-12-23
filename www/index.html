@@ -1220,7 +1220,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   while(nextRow>pz-160){spawnRow(nextRow);nextRow-=Math.max(9,16-level*.8);}
   while(nextSide>pz-200){spawnSide(nextSide);nextSide-=7;}
   while(nextFence>pz-200){fenceAt(nextFence);nextFence-=FL;}
-  objs=objs.filter(ob=>{if(ob.z>pz+20){S.remove(ob.o);return false}return true});
+  objs=objs.filter(ob=>{if(ob.z>pz+(RACE?200:20)){S.remove(ob.o);return false}return true});
   if(!air&&pz<lastTrail-.6){const t=trail[ti++%trail.length];const tc=trailColor(ti);t.material.color.setHex(tc===null?0:tc);t.material.opacity=tc===null?.18:.62;t.position.set(px,gy+.04,pz+1.2);t.rotation.x=-Math.PI/2+Math.atan(sl);t.visible=true;lastTrail=pz;
    if(sp>18&&Math.random()<.7){const p=parts[pi++%parts.length];{const tc=trailColor(ti+3);p.m.material.color.setHex(tc===null?SPRAY[curZone]:tc);}p.m.position.set(px+(Math.random()<.5?-.7:.7),gy+.2,pz+1.2);p.vx=(Math.random()-.5)*4-vx*.2;p.vy=2+Math.random()*2;p.vz=sp*.15;p.l=.45;p.m.visible=true;}}
   if(pz<-LEN){win();}
@@ -1251,8 +1251,8 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
  // world follow
  const zi=zoneAt(pz),Z=ZONES[zi];
  hemi.intensity=ZX[zi].hemi;
- updGround(pz-95);
- far.position.set(px*.3,Y-12,pz);
+ updGround(pz-95+lookBack*190); // looking back after a race: lay the ground out up the hill behind you
+ far.position.set(px*.3,Y-12+lookBack*(H(0,pz+170)-Y),pz);far.rotation.y=lookBack*Math.PI;
  sun.position.set(px+12,Y+30,pz+10);skyDome.position.copy(cam.position);sunSpr.position.set(cam.position.x+40,cam.position.y+300*(sunSpr.userData.sy||.3),cam.position.z-300);sunSpr.quaternion.copy(cam.quaternion);sun.target.position.set(px,Y,pz-10);
  const k=Math.min(1,dt*5);
  if(st==='shop'){const by=P.position.y;cam.position.set(P.position.x,by+1.7,P.position.z-4.3);cam.lookAt(P.position.x,by-.7,P.position.z);cam.fov+=(((cam.aspect<.8)?72:60)-cam.fov)*k;}

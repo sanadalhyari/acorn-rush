@@ -453,7 +453,7 @@ function nameTag(text){
   x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
   x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,236);
-  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(4.4,1.1,1);s.position.y=3.3;s.renderOrder=10;return s;
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(2.6,.65,1);s.position.y=2.9;s.renderOrder=10;return s;
 }
 // a green speech bubble with a speaker, shown above a rival while they talk
 let spkTex=null;
