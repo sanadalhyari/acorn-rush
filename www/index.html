@@ -284,7 +284,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </div></div>
 <div class="ov ov2 hidden" id="settings" role="dialog" aria-label="Settings"><div class="card">
 <button class="x" data-close="settings" aria-label="Close">✕</button>
-<h1>Settings</h1>
+<h1 id="setTitle">Settings</h1>
 <div class="sgrp"><h2>🔋 Graphics &amp; battery</h2><div class="sec">Graphics</div><div class="seg" data-set="gfx"><button data-v="-1">Auto</button><button data-v="2">High</button><button data-v="0">Battery saver</button></div>
 <p class="keys">Battery saver keeps your phone cooler and lasts longer. Auto picks for you.</p></div>
 <div class="sgrp"><h2>🔊 Sound</h2><div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -302,6 +302,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </div>
 <div class="sgrp" id="remGrp"><div id="remRow" class="hidden"><h2>🔔 Reminders</h2><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
 </div>
+<div class="links" id="setLinks"></div>
 <p class="keys" id="tiltNote"></p>
 </div></div>
 <div class="ov ov2 hidden" id="energy" role="dialog" aria-label="Energy"><div class="card">
@@ -1062,7 +1063,7 @@ function enBuyUI(){const b=$('enBuy');if(!b)return;const left=enBuysLeft(),can=l
 $('enBuy').onclick=()=>{if(enBuysLeft()<1||D.acorns<EN.price)return;D.acorns-=EN.price;D.en.bn=(D.en.bn||0)+1;D.en.n=enNow()+EN.buy;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.buy+' energy ⚡');sfx('coin');updRes();enBuyUI();
  if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 // TestFlight-only refill for testing; never shown in App Store installs (the iOS app sets __acornTestFlight from the receipt)
-const enTestOK=()=>window.__acornTestFlight===true||!!NM.sim;
+const enTestOK=()=>(NM.testCopy&&NM.tester())||!!NM.sim;
 $('enTest').onclick=()=>{if(!enTestOK())return;D.en.n=EN.max;D.en.t=Date.now();saveD();toast('Energy refilled ⚡ (test)');sfx('coin');enUI();
  if(enPending){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 function withEnergy(fn){if(enSpend())fn();else{sfx('bonk');openEnergy(fn);}}
@@ -1154,10 +1155,14 @@ function renderPremium(){
  const prods=NM.products();
  for(const[sec,title]of SECT){const ps=prods.filter(p=>(p.section||'deals')===sec);if(!ps.length)continue;h+=`<div class="premhead">${title}</div>`;
   h+=ps.map(p=>{const owned=isOwnedP(p);
-   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price):p.unavailable?'Not available yet':'Loading…'}</button>`;
-   return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');}
- if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Privacy settings</button>':''}</div>`;
+   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
+   return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');
+  if(sec==='club')h+=`<div class="item wide"><div class="txt"><small>Nutmeg Club is a 1-month subscription. It renews every month at the price shown until you cancel, at least 24 hours before the month ends, in your App Store or Google Play account.</small></div></div><div class="links">${linkBtns(false)}</div>`;}
+ if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':''}</div>`;
  return h;}
+// Links Apple needs inside the app: privacy policy, terms of use and a way to reach us.
+function linkBtns(contact){const L=NM.CONFIG.links;return (L.privacy?'<button data-link="privacy">Privacy policy</button>':'')+(L.terms?'<button data-link="terms">Terms of use</button>':'')+(contact&&L.support?'<button data-link="support">Contact us</button>':'')+(contact&&NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':'');}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush'):u);}});
 const rar=it=>it.premium?['r4','Premium']:it.price>=900?['r4','Legendary']:it.price>=400?['r3','Epic']:it.price>=150?['r2','Rare']:['r1','Common'];
 const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails'};
 function renderShop(){$('bal').textContent=D.acorns;document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===tab);const c=b.dataset.tab;if(TABN[c])b.textContent=TABN[c]+' '+D.own[c].filter(i=>find(c,i)).length+'/'+SHOP[c].length;});
@@ -1181,7 +1186,7 @@ $('grid').addEventListener('click',async e=>{
  const pk=e.target.closest('[data-pack]');if(pk&&!e.target.closest('[data-iap]')&&PACKS[pk.dataset.pack]){const k=PACKS[pk.dataset.pack];pv={};for(const c of['sleds','hats','scarves','trails'])if(k[c])pv[c]=[].concat(k[c])[0];applyLook(pv);previewTrail=pv.trails||null;toast('Trying on: '+find('premium',pk.dataset.pack).title);return;}
  const iap=e.target.closest('[data-iap]');if(iap){iap.disabled=true;iap.textContent='…';const r=await NM.buy(iap.dataset.iap);if(r.message)toast(r.message);renderShop();return;}
  if(e.target.closest('[data-restore]')){const r=await NM.restore();toast(r.ok?'Purchases restored':(r.message||'Could not restore'));renderShop();return;}
- if(e.target.closest('[data-privacy]')){NM.showPrivacyOptions();return;}
+ 
  const fr=e.target.closest('[data-free]');if(fr){if(freeLeft()<=0)return;fr.disabled=true;const ok=await NM.showRewarded();
   if(ok){if(D.adDay!==today()){D.adDay=today();D.adN=0;}D.adN++;D.acorns+=NM.CONFIG.freeAcornsPerAd;saveD();toast('+'+NM.CONFIG.freeAcornsPerAd+' acorns');beep(990,.15,'triangle');}renderShop();return;}
  const card=e.target.closest('[data-item]');if(!card)return;const id=card.dataset.item,buy=e.target.closest('[data-buy]');
@@ -1195,7 +1200,7 @@ function givePack(id){const k=PACKS[id];if(!k)return;D.prem[id]=true;for(const c
  if(id!=='trail_pack'){D.eq.sleds=k.sleds;D.eq.hats=k.hats;D.eq.scarves=k.scarves;D.eq.trails=k.trails;}else D.eq.trails='rainbow';}
 function grant(p,txId){
  if(txId&&!/^restore-/.test(txId)){if(D.tx.includes(txId))return;D.tx.push(txId);if(D.tx.length>300)D.tx=D.tx.slice(-300);}
- if(p.type==='subscription'){D.clubUntil=Math.max(D.clubUntil,Date.now())+31*864e5;if(!D.own.hats.includes('headphones'))D.own.hats.push('headphones');D.eq.hats='headphones';toast('Welcome to the Nutmeg Club!');}
+ if(p.type==='subscription'){D.clubUntil=Math.max(D.clubUntil,Date.now()+31*864e5);if(!D.own.hats.includes('headphones'))D.own.hats.push('headphones');D.eq.hats='headphones';toast('Welcome to the Nutmeg Club!');}
  else if(p.type==='consumable'){if(p.acorns){D.acorns+=p.acorns;toast('+'+p.acorns.toLocaleString()+' acorns. Thank you!');}
   if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])D.inv[k]+=5;toast('+5 of every power-up. Thank you!');}
   if(p.id==='revive_pack'){D.inv.revive+=5;toast('+5 second chances. Thank you!');}}
@@ -1293,8 +1298,10 @@ document.addEventListener('click',async e=>{const t=e.target;
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
   else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
-function renderSettings(){document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
+function renderSettings(){$('setLinks').innerHTML=linkBtns(true);document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
+document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))NM.showPrivacyOptions();});
+let tapN=0,tapT=0;$('setTitle').onclick=()=>{const t=Date.now();tapN=t-tapT<900?tapN+1:1;tapT=t;if(tapN>=7&&NM.testCopy){tapN=0;const on=!NM.tester();NM.setTester(on);toast('Test tools '+(on?'on':'off'));}};
 document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]')){renderSettings();$('settings').classList.remove('hidden');return;}
  const b=e.target.closest('#settings [data-set] button');if(!b)return;const k=b.closest('[data-set]').dataset.set;let v=b.dataset.v;
  if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else if(k==='rem'){await setReminders(+v);return;}else D.set[k]=+v;
