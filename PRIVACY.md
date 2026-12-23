@@ -1,21 +1,50 @@
-# Privacy policy: Acorn Rush (template, fill in the [brackets])
+# Acorn Rush privacy policy
 
-Last updated: [date]
+Last updated: [DATE]
 
-Acorn Rush ("the game") is made by [your name or company] ([contact email]).
+Acorn Rush ("the game") is made by [DEVELOPER NAME] ("we"). Questions or requests: [SUPPORT EMAIL].
 
-**What the game stores.** Your progress, acorns and items are saved only on your device. We do not collect your name, email or account. Online play is described below.
+**In short:** there is no account, and we never ask for your name, email or contacts. The game shows ads, has optional online races, and keeps your progress on your device.
 
-**Ads.** The game shows ads from Google AdMob. Google may collect your device's advertising ID, IP address and app usage to show and measure ads. In the EEA, UK and some US states you are asked for consent first, and you can change it any time from "Privacy settings" in the Acorn shop. On iOS you can allow or refuse tracking in Apple's prompt. See how Google uses data: https://policies.google.com/technologies/partner-sites
+## Your age
+The first time you play, the game asks for your birth year. It keeps only an age group on your device, not the year, and sends neither to us. If you may be under 13, you get child-safe, non-personalised ads, no tracking request and no voice chat. If you may be under 16, you get non-personalised ads and no tracking request. The age group tells Google which kind of ads it may show.
 
-**Online play.** If you choose Online race, the game connects to our game server and sends a random player ID, a generated racing name such as "Brave Otter 42", your squirrel's sled, hat and scarf, and your position during a race to the other players in that race. Leaderboards store your racing name and scores. We do not collect your real name, email or contacts, and players cannot type messages.
+## Your progress
+Your level, acorns, items and settings are saved on your device. If backup through Apple's iCloud is available, your progress is also saved in your own iCloud account, which we cannot see.
 
-**Voice chat.** Voice chat is only available in private rooms that you join with a code from a friend. Your microphone is off until you turn it on, and you can mute any player. Voice goes directly between the players' devices and is not recorded or stored by us.
+## Ads
+Ads come from Google AdMob. To show, limit and measure ads and to prevent fraud, Google may collect your IP address (which can show your approximate location), device and advertising identifiers, the ads you see and tap, and crash and performance data. On iPhone the game asks before your activity is tracked, and it works the same if you say no. In places where the law requires it, you are also asked for consent, and you can change your answer under Settings > Ad privacy choices. How Google uses this data: https://policies.google.com/technologies/partner-sites
 
-**Reminders.** If you turn on reminders, your phone schedules them itself. Nothing is sent to us, and you can turn them off in the game's Settings.
+## Online races and leaderboards
+These are optional. When you use them, our server receives a random player ID, a made-up racing name such as "Brave Otter 42", your squirrel's look, and your race and score results. Other players see your racing name, look, race position and scores. Leaderboards store your player ID, racing name and scores. Players cannot type messages.
 
-**Purchases.** In-app purchases are handled by Apple App Store or Google Play. We do not receive your payment details.
+To keep races smooth, phones may connect directly to each other. This means that the other players' devices, and Google's connection service that helps set up the link, can receive your IP address.
 
-**Children.** The game is not directed at children under 13 [or: change this if you target children, and follow the Families / Kids rules].
+## Voice chat
+Voice works only in private rooms joined with a code, and never for players who may be under 13. Your microphone is off until you turn it on. Voice goes directly between the players' phones. We do not record, store or listen to it. You can mute, block or report a player.
 
-**Contact.** [contact email]
+If you report a player by email, we receive your email address and what you write, and use them only to handle the report.
+
+## Game statistics
+The game may send us anonymous counts, such as "one crash on level 4", so we can improve it. They carry no name, player ID or location. You can turn this off in Settings.
+
+## Purchases
+Apple or Google handles payments. We do not receive your name or payment details. The game keeps a record of purchases on your device so it can give you what you bought.
+
+## Reminders
+Your phone schedules reminders itself. Nothing is sent to us, and you can turn them off in Settings.
+
+## Who receives data
+We do not sell your data. It is shared only with Google (ads, and setting up direct links), the hosting company that runs our game server, and other players as described above. We require the companies that work for us to protect data at least as well as this policy does.
+
+## How long we keep it, and deleting it
+Leaderboard entries stay until you ask us to remove them. Tap Settings > Contact us: the email includes your player ID, and we delete your entries within 30 days. Deleting the game removes what is stored on your device. For data that Google holds, see the link above.
+
+## Your rights
+Depending on where you live, you can ask to see, correct or delete your data, object to its use, or withdraw consent. You can also complain to your local data protection authority.
+
+## Children
+The game is suitable for families but is not made mainly for children under 13. We do not knowingly collect names, contact details or voice from them. Their random player ID is used only to run online races and leaderboards. Parents can contact us to have a child's data deleted.
+
+## Changes
+If this policy changes, we will update this page and its date.

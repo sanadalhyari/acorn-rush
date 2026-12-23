@@ -47,7 +47,6 @@
       { id: 'starter_pack',  type: 'non-consumable', section: 'deals', title: 'Starter pack',     desc: 'No more ads between runs, 2,000 acorns and 3 of every power-up', price: '$3.99', icon: 'starter', tag: 'One time' },
       { id: 'golden_acorn',  type: 'non-consumable', section: 'deals', title: 'Golden acorn',     desc: 'Every acorn you collect counts double, forever', price: '$4.99', icon: 'golden' },
       { id: 'remove_ads',    type: 'non-consumable', section: 'deals', title: 'Remove ads',       desc: 'No more ads between runs. Bonus video ads stay optional.', price: '$2.99', icon: 'noads' },
-      { id: 'spin_plus',     type: 'non-consumable', section: 'deals', title: 'Lucky spin plus',  desc: 'A second free spin every day, and every spin prize is doubled', price: '$1.99', icon: 'spin' },
       { id: 'royal_pack',    type: 'non-consumable', section: 'packs', title: 'Royal pack',       desc: 'Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail', price: '$4.99', icon: 'royal', tag: 'Legendary' },
       { id: 'starlight_pack',type: 'non-consumable', section: 'packs', title: 'Starlight pack',   desc: 'Starlight sled (+15% acorns), Wizard hat, Galaxy scarf, Starlight trail', price: '$3.99', icon: 'starlight' },
       { id: 'ninja_pack',    type: 'non-consumable', section: 'packs', title: 'Ninja pack',       desc: 'Shadow sled (+10% acorns), Ninja headband, Midnight scarf, Smoke trail', price: '$2.99', icon: 'ninja' },

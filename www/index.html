@@ -186,6 +186,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #pows{top:calc(66px + var(--st))}
 #pows span{width:auto;min-width:26px;white-space:nowrap}#pows span.tx{font-size:15px;font-weight:700;color:#ffd34a;padding:0 2px}
 
+#ageGo:disabled{opacity:.45}
 #paused .quit{display:block;width:100%;margin-top:12px;background:#f3e4c9;color:#3a2410;box-shadow:0 4px 0 #e0caa4;text-shadow:none;font-size:17px}
 /* lucky spin */
 #wheel{transition:none!important;box-shadow:0 6px 0 #c25a0a,inset 0 0 0 4px #fff,0 0 0 4px #ffd34a}
@@ -1164,12 +1165,13 @@ function renderPremium(){
   h+=ps.map(p=>{const owned=isOwnedP(p);
    const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
    return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');
-  if(sec==='club')h+=`<div class="item wide"><div class="txt"><small>Nutmeg Club is a 1-month subscription. It renews every month at the price shown until you cancel, at least 24 hours before the month ends, in your App Store or Google Play account.</small></div></div><div class="links">${linkBtns(false)}</div>`;}
+  if(sec==='club')h+=`<div class="item wide"><div class="txt"><small>Nutmeg Club is a 1-month subscription. It renews every month at the price shown until you cancel. To stop the next payment, cancel in your ${NM.platform==='android'?'Google Play':'App Store'} account at least 24 hours before the month ends.</small></div></div><div class="links">${linkBtns(false)}</div>`;}
  if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':''}</div>`;
  return h;}
 // Links Apple needs inside the app: privacy policy, terms of use and a way to reach us.
 function linkBtns(contact){const L=NM.CONFIG.links;return (L.privacy?'<button data-link="privacy">Privacy policy</button>':'')+(L.terms?'<button data-link="terms">Terms of use</button>':'')+(contact&&L.support?'<button data-link="support">Contact us</button>':'')+(contact&&NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':'');}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush'):u);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];let id='';try{id=JSON.parse(localStorage.getItem('nutmeg-online')||'{}').id||'';}catch(x){}
+ NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush')+'&body='+encodeURIComponent('\n\n(Player ID, so we can find your leaderboard entry: '+id+')'):u);}});
 const rar=it=>it.premium?['r4','Premium']:it.price>=900?['r4','Legendary']:it.price>=400?['r3','Epic']:it.price>=150?['r2','Rare']:['r1','Common'];
 const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails'};
 function renderShop(){$('bal').textContent=D.acorns;document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===tab);const c=b.dataset.tab;if(TABN[c])b.textContent=TABN[c]+' '+D.own[c].filter(i=>find(c,i)).length+'/'+SHOP[c].length;});
@@ -1264,7 +1266,7 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  $('missions').innerHTML=m;updDots();}
 // ---- lucky spin ----
 const WSEG=[{a:25,c:'#ffd34a'},{a:60,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:100,c:'#ffb7cf'},{a:40,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:250,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
-const freeSpins=()=>D.prem.spin_plus||D.prem.mega_bundle?2:1;
+const freeSpins=()=>D.prem.spin_plus?2:1; // Lucky spin plus isn't sold in version 1 (paid random prizes count as loot boxes)
 function spinState(){if(D.spin.day!==today())D.spin={day:today(),used:0,ads:0};return D.spin;}
 const freeSpinLeft=()=>Math.max(0,freeSpins()-spinState().used);
 const adSpinLeft=()=>Math.max(0,3-spinState().ads);
@@ -1272,11 +1274,11 @@ let spinning=false,wheelRot=0;
 function drawWheel(){const n=WSEG.length,step=360/n;$('wheel').style.background=`conic-gradient(${WSEG.map((g,i)=>`${g.c} ${i*step}deg ${(i+1)*step}deg`).join(',')})`;
  const WI={shield:'🛡️',mega:'🧲',revive:'💖',head:'🚀'},WT={shield:'Shield',mega:'Magnet',revive:'Revive',head:'Boost'};
  $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a:WT[g.p]||PN[g.p]}</span>`).join('');}
-function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=(D.prem.spin_plus||D.prem.mega_bundle)?2:1;
+function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=D.prem.spin_plus?2:1;
  $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. Come back tomorrow!';
  let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
  else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
- if(!(D.prem.spin_plus||D.prem.mega_bundle))h+=`<p class="keys">Lucky spin plus in the ⭐ Premium shop: 2 free spins a day, double prizes.</p>`;
+ 
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
 function doSpin(){if(spinning)return;spinning=true;renderSpin();const tot=WSEG.reduce((t,g)=>t+(g.w||1),0);let r=Math.random()*tot,i=0;for(;i<WSEG.length;i++){r-=WSEG[i].w||1;if(r<=0)break;}i=Math.min(i,WSEG.length-1);
@@ -1286,7 +1288,7 @@ function doSpin(){if(spinning)return;spinning=true;renderSpin();const tot=WSEG.r
  (function fr(now){const k=Math.min(1,(now-t0)/dur),a=from+(to-from)*ease(k);wl.style.transform='rotate('+a+'deg)';
   const sg=Math.floor(a/step);if(sg!==lastSeg){lastSeg=sg;try{beep(900+Math.random()*80,.025,'square')}catch(e){}wr.classList.remove('tick');void wr.offsetWidth;wr.classList.add('tick');}
   if(k<1){requestAnimationFrame(fr);return;}
-  wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const g=WSEG[i],m=(D.prem.spin_plus||D.prem.mega_bundle)?2:1;let msg;
+  wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const g=WSEG[i],m=D.prem.spin_plus?2:1;let msg;
   if(g.a){D.acorns+=g.a*m;msg='You won '+g.a*m+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
   sfx('win');buzz(30);saveD();renderSpin();renderBoosts();updDots();updRes();wr.classList.add('won');$('spinMsg').textContent='🎉 '+msg;$('spinMsg').classList.add('win');})(t0);}
 // ---- open / close / claim ----
