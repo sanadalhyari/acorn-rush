@@ -967,7 +967,7 @@ function riverRow(z){const rx=(rnd()*2-1)*(W-8);add(river(z-16,curZone),'river',
 const obst=(x,z)=>{const o=ZX[curZone].obs();add(o,'hit',x,z,o.userData.r||1);};
 const inTrack=x=>Math.max(-W+1.6,Math.min(W-1.6,x));
 const gateM=[0xe8344a,0x2f7fe0].map(c=>model(0,()=>{const a=[pt(new T.PlaneGeometry(5,.5),0xffffff,0,.05,0,1,1,1,-Math.PI/2)];for(const x of[-2.7,2.7])a.push(cyl(.09,.09,3,6,0xffffff,x,1.5,0),pt(new T.BoxGeometry(1.1,.75,.06),c,x+(x>0?.6:-.6),2.55,0),ball(0xffd23f,x,3.05,0,.16,.16,.16,1));return a;}));
-let gateN=0,trickN=0;
+let gateN=0;
 function styleRow(z){const d=-z,k=LV.style,Q=STYLES[k];
  if(d<55)return;
  if(k==='bumps'){const L=TS.L,t=(((d+lvSeed)%L)+L)%L/L,dl=Math.round(d+((.75-t+1)%1)*L); // sky acorns where each bump throws you
@@ -1292,9 +1292,10 @@ function ghostResult(){if(RACE)return'';const best=loadGhost(level),t=runT;let m
 let trick=null,airTricks=[],combo=1,comboT=0,flick=null;const COMBO_T=4,TRICK={flip:{name:'Flip',pts:4,dur:.6},spin:{name:'Spin',pts:3,dur:.5}};
 // what a landing pays: each trick's points, plus a bonus for two or three in one jump, times the combo. The same in races for everyone.
 const TRICK_MULTI=[0,0,3,7],TRICK_BOOST=[0,16,22,28];let trickRun=0,tPop=null;
-const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI[airTricks.length],trickPay=c=>Math.max(1,Math.round(trickPts()*c*(STYLES[LV.style].tr||1))); // tr: tracks full of jumps pay less per trick, so they can't be farmed
+const trickPay=c=>Math.max(1,Math.round(trickPts()*c*(STYLES[LV.style].tr||1))); // tr: tracks full of jumps pay less per trick, so they can't be farmed
+const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI[airTricks.length];
 function trickName(){const n=airTricks.length,f=airTricks.filter(t=>t==='flip').length;return f===n?['','Flip!','Double flip!','Triple flip!'][n]:f===0?['','Full spin!','Double spin!','Triple spin!'][n]:n===2?'Mixed double!':'Mixed triple!';}
-function payTricks(){const n=airTricks.length,name=trickName();track('tricks',n);trickRun+=n;trickN+=n;addCombo(1);const gain=trickPay(combo);nuts+=gain;track('nuts',gain);airTricks=[];return{n,name,gain};}
+function payTricks(){const n=airTricks.length,name=trickName();track('tricks',n);trickRun+=n;addCombo(1);const gain=trickPay(combo);nuts+=gain;track('nuts',gain);airTricks=[];return{n,name,gain};}
 // The trick card: counts tricks in the air and what they are worth, then pays out on landing. Moved from the game loop, because CSS animations don't play with Reduce Motion on.
 const txt=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t;}};
 function trickCard(name,big,chips){const e=$('trick');e.classList.remove('hidden');txt(e.querySelector('b'),name);txt(e.querySelector('strong'),big);['.tc','.ts','.tn'].forEach((c,i)=>txt(e.querySelector(c),chips[i]||''));}
@@ -1342,7 +1343,7 @@ function landTricks(){ // called on touchdown; returns true for a clean landing
  if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST[p.n])));/* always a push, even right after a boost pad */
   puff(px,Y+.8,pz,14+p.n*12,7,0xffd34a);sfx('landTrick',p.n);buzz(25+p.n*10);}
  return true;}
-function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=trickN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();setPlane(FLY=!RACE&&!!LV.fly);flyReset();curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
+function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();setPlane(FLY=!RACE&&!!LV.fly);flyReset();curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
  for(let z=10;z>-200;z-=8)spawnSide(z);nextSide=-200;for(nextFence=10;nextFence>-200;nextFence-=FL)fenceAt(nextFence);setSky(curZone);placeSling();while(nextRow>-160){spawnRow(nextRow);nextRow-=14;}if(FLY)flyFinish();else add(finish(),'finish',0,-LEN,0);}
 // input
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '&&st==='aim'){pull=pullT=.8;launch();return;}if(e.key===' '&&(st==='menu'||st==='idle'||st==='win'||st==='over')&&$('shop').classList.contains('hidden'))nextRun();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
@@ -1889,7 +1890,7 @@ function askRating(clean){try{const k='acorn-rate',r=JSON.parse(localStorage.get
 // ---- star ratings: 1 star to finish, 2 for no bonks, 3 for also collecting the level's acorn target ----
 const nutGoal=l=>Math.min(30+l*6,STYLES[levelInfo(l).style].g||200); // each kind of track has a most, so it can always be reached
 // the third star: most levels ask for acorns, gate levels for gates and jumping levels for tricks
-function starGoal(l){const s=levelInfo(l).style;return s==='gates'?{n:Math.min(14,8+Math.floor(l/8)),have:gateN,t:'pass # gates'}:s==='ramps'||s==='bumps'?{n:Math.min(8,2+Math.floor(l/7)),have:trickN,t:'land # tricks'}:{n:nutGoal(l),have:nuts,t:'collect # acorns'};}
+function starGoal(l){const s=levelInfo(l).style;return s==='gates'?{n:Math.min(14,8+Math.floor(l/8)),have:gateN,t:'pass # gates'}:s==='ramps'||s==='bumps'?{n:Math.min(8,2+Math.floor(l/7)),have:trickRun,t:'land # tricks'}:{n:nutGoal(l),have:nuts,t:'collect # acorns'};}
 function starsFor(){let n=1;if(!bonked)n++;{const g=starGoal(level);if(!bonked&&g.have>=g.n)n++;}return n;}
 function totalStars(){return Object.values(D.stars||{}).reduce((a,b)=>a+b,0);}
 function showStars(n,l,prev){const e=$('stars');e.innerHTML='<b>★</b>'.repeat(n)+'☆'.repeat(3-n);e.classList.remove('hidden');
@@ -2077,7 +2078,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),tv:2, // tv: track version. 2 knows the
   g.traverse(o=>{o.frustumCulled=false;});S.add(g);return r;}};
 if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // online.js missing: everything else still works
 reset();st='menu';$('loading').remove();$('start').classList.remove('hidden');$('go').textContent=level>1?'Play level '+level:'Play';$('bestStart').textContent=startLine();renderBoosts();updDots();gateUI();applyComfort();if(canStreak()&&D.howto&&(D.runs||0)>=3){renderDaily();$('daily').classList.remove('hidden');}
-if(NM.sim)window.__dbg=()=>({LV,gateN,trickN,D,objs,nuts,runGain,st,air:Y-H(px,pz)}); // browser tests only (?sim)
+if(NM.sim)window.__dbg=()=>({LV,gateN,trickRun,D,objs,nuts,runGain,st,air:Y-H(px,pz)}); // browser tests only (?sim)
 window.__gameStarted=true;if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
 requestAnimationFrame(loop);
 }}
