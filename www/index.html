@@ -1717,7 +1717,7 @@ for(const it of SHOP.sleds){const w=SLED_PW[it.id];if(w){it.pw=w[0];it.power=w[1
 function SLP(k){if(RACE)return 0;const sl=find('sleds',D.eq.sleds);return sl&&[].concat(sl.pw).includes(k)?SPV[k]:0;}
 // ---- items taken off the shelf: not sold any more, but everything stays with the players who own it ----
 // To bring one back, take its id out of this list. Never delete an item from SHOP: saves and online looks point to it.
-const OFF_SHELF={sleds:[],hats:[],scarves:[],trails:[]};
+const OFF_SHELF={sleds:['mint','berry','jungle'],hats:['cap','party','bow','explorer','tophat'],scarves:['blue','purple','white','orange','teal','black'],trails:['leafy','bubble']};
 const sold=(cat,it)=>!(OFF_SHELF[cat]||[]).includes(it.id),shelf=cat=>SHOP[cat].filter(it=>sold(cat,it)||D.own[cat].includes(it.id));
 const PHOENIX={sleds:'phoenix',hats:'phoenix',scarves:'phoenix',trails:'embers'};
 const PACKS={dragon_pack:{sleds:'frostdragon',hats:'dragonhorns',scarves:'frostdragon',trails:'aurora'},starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
