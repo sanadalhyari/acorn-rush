@@ -3,7 +3,7 @@
 // (rooms, quick-match lobby, WebRTC signalling) and serves the leaderboards from Postgres.
 // Positions and voice normally go phone to phone; this server only relays positions when a direct link fails.
 import { SQL } from "bun";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 const PORT = Number(Bun.env.PORT) || 8080;
 const MAX_MSG = 16 * 1024;     // bytes per message
@@ -29,6 +29,13 @@ create table if not exists scores (
   primary key (device, kind, period)
 );
 create index if not exists scores_board on scores (kind, period, value desc, updated_at);
+create table if not exists stats (
+  src text not null check (src in ('live','test')),
+  day date not null,
+  k text not null,
+  n bigint not null default 0,
+  primary key (src, day, k)
+);
 `;
 const NAME_RE = /^[A-Z][a-z]{2,9} [A-Z][a-z]{2,9} [0-9]{1,2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -97,6 +104,153 @@ function turn(a: any) {
   return { urls: TURN_URLS, username, credential, ttl: TURN_TTL };
 }
 
+// ---- anonymous game statistics (www/stats.js): only totals per day are stored, never who sent them.
+// Phones POST counts to /stats. The results page is /stats#<STATS_KEY>; without STATS_KEY it is off.
+const STAT_KEY = /^(new|dau|empty|race|secs|earn|spend|ret:([1-9]|[12]\d|30)|(start|win|reach):([1-9]\d{0,2})|(crash|quit):([1-9]\d{0,2}):\d|hit:[a-z]{2,12}|ad:[a-z]{2,8}|buy:[a-z]{2,8}:[a-z0-9_]{1,16})$/;
+const STAT_BIG = new Set(["secs", "earn", "spend"]);
+const STAT_MAX_BODY = 32 * 1024, STAT_KEYS_PER_DAY = 5000, STAT_PER_MIN = 20;
+const CORS = { "access-control-allow-origin": "*", "cache-control": "no-store" };
+const statSeen = new Set<string>();             // batch numbers already counted, so a retry isn't counted twice
+const statHits = new Map<string, number>();     // uploads per address in this minute: memory only, wiped every minute
+setInterval(() => statHits.clear(), 60_000);
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+async function addStats(req: Request, ip: string) {
+  const reply = (o: any, status = 200) => Response.json(o, { status, headers: CORS });
+  if (!db) return reply({ ok: false }, 503);
+  const hits = (statHits.get(ip) || 0) + 1; statHits.set(ip, hits);
+  if (hits > STAT_PER_MIN) return reply({ ok: false }, 429);
+  if (Number(req.headers.get("content-length") || 0) > STAT_MAX_BODY) return reply({ bad: true }, 400);
+  let m: any; try { const t = await req.text(); if (t.length > STAT_MAX_BODY) throw 0; m = JSON.parse(t); } catch { return reply({ bad: true }, 400); }
+  if (!m || !/^[a-z0-9]{8,24}$/.test(String(m.id)) || (m.src !== "live" && m.src !== "test") || !m.d || typeof m.d !== "object") return reply({ bad: true }, 400);
+  if (statSeen.has(m.id)) return reply({ ok: true });
+  const lo = isoDay(Date.now() - 15 * 864e5), hi = isoDay(Date.now() + 864e5), rows: { day: string; k: string; n: number }[] = [];
+  for (const [day, ks] of Object.entries(m.d)) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(day) || day < lo || day > hi || isNaN(Date.parse(day)) || isoDay(Date.parse(day)) !== day || !ks || typeof ks !== "object") continue;
+    for (const [k, v] of Object.entries(ks as any)) {
+      const n = Math.floor(Number(v));
+      if (STAT_KEY.test(k) && n > 0) rows.push({ day, k, n: Math.min(n, STAT_BIG.has(k) ? 100_000 : 500) });
+    }
+  }
+  if (!rows.length) return reply({ ok: true });
+  if (statSeen.size > 50_000) statSeen.clear();
+  statSeen.add(m.id);
+  try {
+    // New names are only added while the day has room, so junk uploads can't fill the database.
+    await db`insert into stats (src, day, k, n)
+      select ${m.src}, r.day, r.k, r.n from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as r(day date, k text, n bigint)
+      where (select count(*) from stats s where s.src = ${m.src} and s.day = r.day) < ${STAT_KEYS_PER_DAY}
+      order by r.day, r.k
+      on conflict (src, day, k) do update set n = stats.n + excluded.n`;
+  } catch (e) { statSeen.delete(m.id); console.error("stats failed", (e as Error).message); return reply({ ok: false }, 500); }
+  return reply({ ok: true });
+}
+
+const sha = (s: string) => createHash("sha256").update(s).digest();
+async function readStats(req: Request, url: URL, ip: string) {
+  const key = Bun.env.STATS_KEY || "", hits = (statHits.get("r" + ip) || 0) + 1; statHits.set("r" + ip, hits);
+  const no = (status: number) => Response.json({ ok: false }, { status, headers: { "cache-control": "no-store" } });
+  if (!db || !key) return no(404);
+  if (hits > 60) return no(429);
+  if (!timingSafeEqual(sha(req.headers.get("x-stats-key") || ""), sha(key))) return no(403);
+  const src = url.searchParams.get("src") === "test" ? "test" : "live";
+  const days = Math.min(365, Math.max(1, Number(url.searchParams.get("days")) | 0 || 7)), from = isoDay(Date.now() - (days - 1) * 864e5);
+  const sum: Record<string, number> = {}, byDay: Record<string, Record<string, number>> = {};
+  for (const r of await db`select k, sum(n)::text as n from stats where src = ${src} and day >= ${from}::date group by k`) sum[r.k] = Number(r.n);
+  const lead = isoDay(Date.now() - (days + 30) * 864e5);
+  for (const r of await db`select day::text as day, k, n::text as n from stats where src = ${src} and day >= ${lead}::date and (k in ('new','dau') or k like 'ret:%')`)
+    (byDay[r.day] ||= {})[r.k] = Number(r.n);
+  // Came back: of the players whose Nth day after their first fell in this period (up to yesterday), how many played that day.
+  const back = [1, 3, 7, 14, 30].map(n => {
+    let came = 0, of = 0;
+    for (let i = 1; i <= days; i++) { const d = Date.now() - i * 864e5; came += byDay[isoDay(d)]?.["ret:" + n] || 0; of += byDay[isoDay(d - n * 864e5)]?.new || 0; }
+    return { n, came: Math.min(came, of), of };
+  });
+  const daily = Array.from({ length: days }, (_, i) => { const d = isoDay(Date.now() - (days - 1 - i) * 864e5); return { d, dau: byDay[d]?.dau || 0, new: byDay[d]?.new || 0 }; });
+  return Response.json({ ok: true, days, src, sum, back, daily }, { headers: { "cache-control": "no-store" } });
+}
+
+const STATS_PAGE = String.raw`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Acorn stats"><title>Acorn Rush statistics</title>
+<style>
+:root{color-scheme:light;--page:#f5f4f1;--card:#fff;--ink:#191919;--ink2:#666;--line:#e6e4df;--bar:#257de0;--track:#eef2f7;--h:37,125,224}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101010;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#2c2c2c;--bar:#338ced;--track:#24282d;--h:51,140,237}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto}h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:0 0 2px}p{margin:0}.sub{color:var(--ink2);font-size:14px;margin-bottom:12px}
+.seg{display:flex;gap:4px;background:var(--line);border-radius:10px;padding:3px;margin-bottom:8px}.seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px}.seg button[aria-pressed=true]{background:var(--card);font-weight:600}
+section{background:var(--card);border-radius:14px;padding:16px;margin-top:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.tile{background:var(--card);border-radius:14px;padding:14px 16px}.tile span{color:var(--ink2);font-size:14px;display:block}.tile b{font-size:26px;font-weight:600}
+.row .sub{margin:0}.row{display:grid;grid-template-columns:var(--c,104px) 1fr 52px;gap:10px;align-items:center;min-height:30px;font-size:15px}.row>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:14px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.lv{border-top:1px solid var(--line);padding:10px 0}.lv:first-of-type{border-top:0}.lv .top{display:flex;justify-content:space-between;gap:12px;font-size:15px}.lv .top b{white-space:nowrap}.lv .top span{color:var(--ink2);font-size:14px;text-align:right}
+.heat{display:flex;gap:2px;margin-top:8px}.heat i{flex:1;height:18px;border-radius:3px;background:var(--track)}.ends{display:flex;justify-content:space-between;color:var(--ink2);font-size:13px;margin-top:3px}
+ul{margin:6px 0 0;padding-left:20px}li{margin:6px 0}.note{color:var(--ink2);font-size:14px;margin-top:10px}
+.days{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line)}.days div{flex:1;display:flex;align-items:flex-end;justify-content:center;height:100%}.days i{width:100%;max-width:24px;background:var(--bar);border-radius:4px 4px 0 0}
+#tip{min-height:20px;color:var(--ink2);font-size:14px;margin-bottom:6px}
+</style></head><body><main>
+<h1>Acorn Rush statistics</h1>
+<div class="seg" id="src" role="group" aria-label="Which players"><button data-v="live">App Store players</button><button data-v="test">Testers</button></div>
+<div class="seg" id="days" role="group" aria-label="Period"><button data-v="1">Today</button><button data-v="7">7 days</button><button data-v="30">30 days</button><button data-v="90">90 days</button></div>
+<div id="out"><p class="sub">Loading…</p></div>
+</main><script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},store=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+// The key sits after the # so it is never sent in an address or written to a server log.
+var key=decodeURIComponent(location.hash.slice(1))||store('k')||'';if(key)store('k',key);
+var src=store('src')||'test',days=store('days')||'7',ask=0,MIN=20;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;for(var i=3;i<arguments.length;i++)if(arguments[i])e.appendChild(arguments[i]);return e}
+function pct(a,b){return b?Math.round(a/b*100):0}
+function num(n){return n>=10?Math.round(n).toLocaleString():String(Math.round(n*10)/10)}
+function sec(h,s){var e=el('section');e.appendChild(el('h2','',h));if(s)e.appendChild(el('p','sub',s));return e}
+function bar(l,v,max,t,w){var r=el('div','row'),b=el('div','bar'),i=el('i');i.style.width=(max?Math.min(100,v/max*100):0)+'%';if(!v)i.style.minWidth=0;b.appendChild(i);r.appendChild(el('span','',l));r.appendChild(b);r.appendChild(el('span','',t));if(w)r.style.setProperty('--c',w);return r}
+function group(s,p){return Object.keys(s).filter(function(k){return k.indexOf(p+':')===0}).map(function(k){return{k:k.slice(p.length+1),n:s[k]}}).sort(function(a,b){return b.n-a.n})}
+var HIT={still:'Things standing still',log:'Rolling log',swing:'Swinging pinecone',duck:'Duck'},AD={energy:'More energy',double:'Double acorns',revive:'Keep sliding',streak:'Double daily gift',spin:'Extra spin',acorns:'Free acorns',other:'Other'},
+ CAT={sleds:'Sled',hats:'Hat',scarves:'Scarf',trails:'Trail',power:'Power-up',upg:'Upgrade',energy:'Energy'};
+var cap=function(x){return x.charAt(0).toUpperCase()+x.slice(1).replace(/_/g,' ')};
+function where(b){return b<2?'near the start':b<4?'in the first half':b<6?'around the middle':b<8?'in the second half':'close to the finish'}
+function levels(s){var L={};Object.keys(s).forEach(function(k){var p=k.split(':'),l=+p[1];if(!/^(start|win|crash|quit)$/.test(p[0]))return;var o=L[l]=L[l]||{l:l,start:0,win:0,crash:0,quit:0,at:[0,0,0,0,0,0,0,0,0,0]};o[p[0]]+=s[k];if(p[0]==='crash')o.at[+p[2]]+=s[k]});
+ return Object.keys(L).map(function(l){return L[l]}).sort(function(a,b){return a.l-b.l})}
+function draw(d){
+ var s=d.sum,g=function(k){return s[k]||0},out=$('out');out.textContent='';var dau=g('dau'),i0=d.daily.findIndex(function(x){return x.dau}),span=d.days-Math.max(0,i0),L=levels(s),runs=L.reduce(function(a,o){return a+o.start},0);
+ if(!dau){out.appendChild(sec('Nothing here yet',src==='live'?'Numbers appear once players have an App Store version with statistics in it.':'Numbers appear a few minutes after a tester plays a version with statistics in it.'));return}
+ var tiles=el('div','tiles');[['Players a day',num(dau/span)],['New players',num(g('new'))],['Minutes per player a day',num(g('secs')/60/dau)],['Runs per player a day',num(runs/dau)]].forEach(function(t){tiles.appendChild(el('div','tile','',el('span','',t[0]),el('b','',t[1])))});
+ // what stands out
+ var tips=[],hard=L.filter(function(o){return o.start>=MIN}).sort(function(a,b){return a.win/a.start-b.win/b.start})[0];
+ if(hard)tips.push('Level '+hard.l+' is the hardest: '+Math.min(100,pct(hard.win,hard.start))+'% of tries reach the finish, and most crashes are '+where(hard.at.indexOf(Math.max.apply(null,hard.at)))+'.');
+ var reach=[];for(var i=1;i<=200&&s['reach:'+i];i++)reach.push(s['reach:'+i]);
+ var dl=0,dp=0;for(i=1;i<reach.length;i++)if(reach[i-1]>=MIN&&1-reach[i]/reach[i-1]>dp){dp=1-reach[i]/reach[i-1];dl=i}
+ if(dl)tips.push('The biggest drop is at level '+dl+': '+Math.round(dp*100)+'% of the new players who reach it have not finished it.');
+ var b1=d.back[0];if(b1.of>=MIN)tips.push(pct(b1.came,b1.of)+'% of new players come back the next day.');
+ if(dau>=MIN)tips.push('For every 10 players, energy runs out '+num(g('empty')/dau*10)+' times a day. '+(g('empty')/dau<.1?'Energy is hardly limiting anyone.':''));
+ if(dau>=MIN&&g('earn'))tips.push('Players earn '+num(g('earn')/dau)+' acorns a day each in runs and spend '+num(g('spend')/dau)+'.');
+ var t=sec('What stands out');if(tips.length){var ul=el('ul');tips.forEach(function(x){ul.appendChild(el('li','',x))});t.appendChild(ul)}else t.appendChild(el('p','sub','Not enough play yet to say anything reliable. The numbers below can jump around until more people play.'));
+ out.appendChild(t);out.appendChild(tiles);
+ if(d.days>1){var ds=sec('Players each day'),tip=el('p','','Tap a bar to see its day.');tip.id='tip';ds.appendChild(tip);var w=el('div','days'),mx=Math.max.apply(null,d.daily.map(function(x){return x.dau}).concat(1));
+  d.daily.forEach(function(x){var c=el('div'),i=el('i');i.style.height=x.dau/mx*100+'%';var say=x.d+': '+x.dau+' players, '+x.new+' new';c.title=say;c.onclick=c.onmouseenter=function(){tip.textContent=say};c.appendChild(i);w.appendChild(c)});ds.appendChild(w);
+  ds.appendChild(el('div','ends','',el('span','',d.daily[0].d),el('span','','Today')));out.appendChild(ds)}
+ var r=sec('Do they come back?','Share of new players who played again that many days after their first day.');d.back.forEach(function(b){r.appendChild(b.of?bar('After '+b.n+(b.n>1?' days':' day'),b.came,b.of,pct(b.came,b.of)+'%'):el('div','row','',el('span','','After '+b.n+(b.n>1?' days':' day')),el('span','sub','Too early to tell'),el('span')))});out.appendChild(r);
+ if(reach.length){var f=sec('Where do they stop?','How many new players got to each level.');reach.slice(0,25).forEach(function(n,i){f.appendChild(bar('Level '+(i+1),n,reach[0],num(n)))});f.appendChild(el('p','note','Later levels are always lower, because newer players are still on their way.'));out.appendChild(f)}
+ if(L.length){var c=sec('Where do they crash?','Each strip is the track from start to finish. Darker means more crashes.');L.slice(0,30).forEach(function(o){var x=el('div','lv');x.appendChild(el('div','top','',el('b','','Level '+o.l),el('span','',num(o.start)+(o.start===1?' try, ':' tries, ')+Math.min(100,pct(o.win,o.start))+'% finish'+(o.quit?', '+o.quit+' closed the app mid-run':''))));
+  var h=el('div','heat'),m=Math.max.apply(null,o.at);h.setAttribute('role','img');h.setAttribute('aria-label','Crashes from start to finish: '+o.at.join(', '));o.at.forEach(function(n,i){var q=el('i');q.title=i*10+' to '+(i+1)*10+'% of the track: '+n+' crashes';if(n)q.style.background='rgba(var(--h),'+(.2+.8*n/m)+')';h.appendChild(q)});x.appendChild(h);c.appendChild(x)});c.appendChild(el('div','ends','',el('span','','Start'),el('span','','Finish')));out.appendChild(c)}
+ function list(title,sub,rows,name){if(!rows.length)return;var e=sec(title,sub);rows.slice(0,12).forEach(function(q){e.appendChild(bar(name(q.k),q.n,rows[0].n,num(q.n),'150px'))});out.appendChild(e)}
+ list('What do they hit?','Crashes by obstacle.',group(s,'hit'),function(k){return HIT[k]||cap(k)});
+ var en=sec('Energy, acorns and online races');[['Ran out of energy',g('empty')],['Acorns earned in runs',g('earn')],['Acorns spent',g('spend')],['Online races played',g('race')]].forEach(function(q){var z=el('div','row','',el('span','',q[0]),el('span'),el('span','',num(q[1])));z.style.gridTemplateColumns='1fr 0 auto';en.appendChild(z)});out.appendChild(en);
+ list('What do they buy with acorns?','Real-money purchases are in App Store Connect.',group(s,'buy'),function(k){var p=k.split(':');return(CAT[p[0]]||cap(p[0]))+': '+cap(p[1])});
+ list('Which bonus videos do they watch?','Videos watched to the end.',group(s,'ad'),function(k){return AD[k]||cap(k)});
+ out.appendChild(el('p','note','These are anonymous totals. Players who switched statistics off are not included.'));
+}
+function msg(h,p){$('out').textContent='';$('out').appendChild(sec(h,p))}
+function load(){
+ document.querySelectorAll('#src button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===src)});document.querySelectorAll('#days button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===days)});
+ var me=++ask;fetch('/stats/data?src='+src+'&days='+days,{headers:{'x-stats-key':key}}).then(function(r){if(r.status===403)throw 'key';if(!r.ok)throw 'down';return r.json()}).then(function(d){if(me===ask)draw(d)}).catch(function(e){if(me!==ask)return;
+  if(e==='key')msg('This link is not complete','Open the full private link again, including everything after the # sign.');else msg('Could not load the numbers','Check your connection and try again in a minute.')})}
+['src','days'].forEach(function(i){$(i).onclick=function(e){var b=e.target.closest('button');if(!b)return;if(i==='src')src=b.dataset.v;else days=b.dataset.v;store(i,b.dataset.v);load()}});
+load();
+})();
+</script></body></html>`;
+
 async function rpc(fn: string, args: any) {
   if (fn === "turn") return turn(args || {});
   if (!db) throw new Error("leaderboards are off");
@@ -128,6 +282,11 @@ Bun.serve<WSData, {}>({
   port: PORT,
   fetch(req, server) {
     const url = new URL(req.url);
+    const ip = () => req.headers.get("x-real-ip") || server.requestIP(req)?.address || "?"; // only for the upload limit, never stored
+    if (url.pathname === "/stats" && req.method === "POST") return addStats(req, ip());
+    if (url.pathname === "/stats/data") return readStats(req, url, ip());
+    if (url.pathname === "/stats") return new Response(STATS_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'" } });
     if (url.pathname === "/health") return new Response("ok " + channels.size);
     if (server.upgrade(req, { data: { chans: new Map(), tokens: RATE, last: Date.now() } })) return;
     return new Response("Nutmeg's Leaf Slide game server", { status: 200 });
