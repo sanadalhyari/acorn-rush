@@ -1,10 +1,30 @@
 import SwiftUI
+import WebKit
 import Capacitor
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
-        CAPBridgeViewController()
+        AcornBridgeViewController()
     }
 
     public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+}
+
+/// Tells the game whether this copy came from TestFlight, so TestFlight builds show only
+/// Google's test ads and the App Store version shows real ads. App Store installs have a
+/// receipt named "receipt"; TestFlight (and development) installs have "sandboxReceipt".
+/// If the receipt can't be read, it says false, so the App Store version always gets real ads.
+final class AcornBridgeViewController: CAPBridgeViewController {
+    static var isTestFlight: Bool {
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    }
+
+    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let config = super.webViewConfiguration(for: instanceConfiguration)
+        let flag = AcornBridgeViewController.isTestFlight ? "true" : "false"
+        let script = WKUserScript(source: "window.__acornTestFlight = \(flag);",
+                                  injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        config.userContentController.addUserScript(script)
+        return config
+    }
 }
