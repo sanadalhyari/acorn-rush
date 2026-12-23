@@ -81,34 +81,59 @@
   const units = () => CONFIG.ads[platform] || CONFIG.ads.android;
 
   let adsStarted = false;
+  // ---- ad status, shown on screen in TestFlight and simulator copies so problems can be reported
+  NM.adSteps = [];
+  const step = s => { NM.adSteps.push(new Date().toTimeString().slice(3, 8) + ' ' + s); if (NM.adSteps.length > 7) NM.adSteps.shift(); log('ads:', s); drawAdDebug(); };
+  NM.adStatus = () => (CONFIG.testAds ? 'test ads' : 'real ads') + ' · ' + (NM._rewardReady ? 'video ready' : 'no video') + ' · ' + (NM.adSteps[NM.adSteps.length - 1] || 'not started');
+  const adDebug = () => native && (window.__acornTestFlight === true || window.__acornSim === true);
+  function drawAdDebug() {
+    if (!adDebug() || !document.body) return;
+    let el = document.getElementById('adDebug');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'adDebug';
+      el.style.cssText = 'position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));max-width:70vw;font:10px/1.3 -apple-system,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:6px;z-index:99998;pointer-events:none;white-space:pre-wrap';
+      document.body.appendChild(el);
+    }
+    el.textContent = 'Ads (TestFlight only): ' + (CONFIG.testAds ? 'test' : 'REAL') + ', video ' + (NM._rewardReady ? 'READY' : 'not ready') + '\n' + NM.adSteps.join('\n');
+  }
+  /** Resolves with the promise's value, or rejects after ms so a stuck native call can't freeze ad setup. */
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
+
   async function initAds() {
     if (!native || adsStarted) return;
     adsStarted = true;
     AdMob = plugin('AdMob');
-    if (!AdMob) return log('AdMob plugin missing');
+    if (!AdMob) { step('AdMob plugin missing'); return; }
+    step('starting (' + (window.__acornTestFlight === true ? 'TestFlight' : window.__acornSim === true ? 'simulator' : 'store') + ')');
+    // 1) Consent (GDPR / US states) through Google's User Messaging Platform.
+    //    Each native call has a time limit, and a consent problem never stops ads.
     try {
-      // 1) Consent (GDPR / US states) through Google's User Messaging Platform
-      // A consent problem (for example no privacy message set up in AdMob) must not stop ads.
+      const info = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
+      const after = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
+      step('consent ' + (after.status || '?') + (after.canRequestAds === false ? ', cannot request ads' : ''));
+      if (after.canRequestAds === false) { NM.adProblem = 'consent'; hooks.onChange(); return; }
+    } catch (e) { step('consent skipped: ' + ((e && e.message) || e)); }
+    // 2) iOS App Tracking Transparency prompt (never wait more than 20 s for an answer)
+    if (platform === 'ios') {
       try {
-        const info = await AdMob.requestConsentInfo({});
-        if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
-        const after = await AdMob.requestConsentInfo({});
-        NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
-        if (after.canRequestAds === false) { log('consent: cannot request ads'); NM.adProblem = 'consent'; hooks.onChange(); return; }
-      } catch (e) { log('consent check failed, continuing', e); }
-      // 2) iOS App Tracking Transparency prompt
-      if (platform === 'ios') {
-        try { const s = await AdMob.trackingAuthorizationStatus(); if (s.status === 'notDetermined') await AdMob.requestTrackingAuthorization(); } catch (e) {}
-      }
-      // 3) Start the SDK. Content rating General keeps ads family friendly.
-      await AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General' });
-    } catch (e) { log('ads init failed', e); return; }
+        const s = await withTimeout(AdMob.trackingAuthorizationStatus(), 5000, 'tracking status');
+        if (s.status === 'notDetermined') await withTimeout(AdMob.requestTrackingAuthorization(), 20000, 'tracking prompt');
+        step('tracking ' + s.status);
+      } catch (e) { step('tracking: ' + ((e && e.message) || e)); }
+    }
+    // 3) Start the SDK. Content rating General keeps ads family friendly. Loading works even if start is slow.
+    try { await withTimeout(AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General' }), 15000, 'SDK start'); step('SDK started'); }
+    catch (e) { step('SDK start: ' + ((e && e.message) || e) + ', loading anyway'); }
 
-    AdMob.addListener('onRewardedVideoAdReward', () => { rewardEarned = true; });
-    AdMob.addListener('onRewardedVideoAdDismissed', () => { finishReward(); });
-    AdMob.addListener('onRewardedVideoAdFailedToShow', () => { finishReward(); });
-    AdMob.addListener('interstitialAdDismissed', () => { finishInter(); });
-    AdMob.addListener('interstitialAdFailedToShow', () => { finishInter(); });
+    try {
+      AdMob.addListener('onRewardedVideoAdReward', () => { rewardEarned = true; });
+      AdMob.addListener('onRewardedVideoAdDismissed', () => { finishReward(); });
+      AdMob.addListener('onRewardedVideoAdFailedToShow', e => { step('video failed to show: ' + ((e && e.message) || '')); finishReward(); });
+      AdMob.addListener('interstitialAdDismissed', () => { finishInter(); });
+      AdMob.addListener('interstitialAdFailedToShow', () => { finishInter(); });
+    } catch (e) { step('listeners: ' + ((e && e.message) || e)); }
     loadRewarded(); loadInter();
     hooks.onChange();
   }
@@ -117,8 +142,9 @@
   async function loadRewarded(retry = 0) {
     if (!AdMob || rewardBusy) return;
     rewardBusy = true;
-    try { await AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }); NM._rewardReady = true; NM.adProblem = ''; hooks.onChange(); }
-    catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; log('rewarded load failed', e); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
+    step('loading video' + (retry ? ' (try ' + (retry + 1) + ')' : ''));
+    try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
+    catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; step('video failed: ' + NM.adProblem + (e && e.code ? ' (code ' + e.code + ')' : '')); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     rewardBusy = false;
   }
   let interBusy = false;
@@ -147,7 +173,10 @@
     if (sim) return new Promise(r => setTimeout(() => r(confirm('[Simulated rewarded ad]\nOK = watched to the end, Cancel = closed early')), 50));
     if (!AdMob || !NM._rewardReady || rewardResolve) {
       // Tell the player instead of doing nothing, and try loading a video again now.
-      if (!rewardResolve) { if (AdMob) loadRewarded(); if (hooks.toast) hooks.toast(NM.noVideoText()); }
+      if (!rewardResolve) {
+        if (AdMob) loadRewarded();
+        if (hooks.toast) hooks.toast(NM.noVideoText() + (adDebug() ? ' [' + (NM.adSteps[NM.adSteps.length - 1] || (AdMob ? 'ads not started' : 'no AdMob plugin')) + ']' : ''));
+      }
       return Promise.resolve(false);
     }
     return new Promise(res => {

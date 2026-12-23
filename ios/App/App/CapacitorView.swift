@@ -22,7 +22,12 @@ final class AcornBridgeViewController: CAPBridgeViewController {
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let config = super.webViewConfiguration(for: instanceConfiguration)
         let flag = AcornBridgeViewController.isTestFlight ? "true" : "false"
-        let script = WKUserScript(source: "window.__acornTestFlight = \(flag);",
+        #if targetEnvironment(simulator)
+        let sim = "true"
+        #else
+        let sim = "false"
+        #endif
+        let script = WKUserScript(source: "window.__acornTestFlight = \(flag); window.__acornSim = \(sim);",
                                   injectionTime: .atDocumentStart, forMainFrameOnly: true)
         config.userContentController.addUserScript(script)
         return config

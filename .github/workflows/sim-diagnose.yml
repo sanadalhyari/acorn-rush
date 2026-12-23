@@ -39,6 +39,7 @@ jobs:
           xcrun simctl launch "$UDID" com.acornrush.game | tee -a out/info.txt
           sleep 8;  xcrun simctl io "$UDID" screenshot out/shot-08s.png
           sleep 22; xcrun simctl io "$UDID" screenshot out/shot-30s.png
+          sleep 40; xcrun simctl io "$UDID" screenshot out/shot-70s.png
           xcrun simctl spawn "$UDID" log show --start "$START" --style compact --predicate 'process == "App"' > out/app.log || true
           grep -iE "⚡|error|exception|fatal|crash|js eval|webkit" out/app.log | head -400 > out/app-important.log || true
           ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tee -a out/info.txt
