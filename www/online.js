@@ -54,7 +54,7 @@ window.NMNet={createClient};
 const CONFIG={
   server:'wss://game-server-production-41493208.up.railway.app', // our game server (server/ folder), e.g. wss://nutmeg-server.up.railway.app
   maxPlayers:4,      // per race (voice is peer to peer, so keep this small)
-  quickWait:20,      // seconds to wait for a quick match before offering CPU squirrels
+  quickWait:20,      // (no longer used: the CPU race button shows straight away)
   ice:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],
   // Add a TURN server here for players on strict mobile networks, e.g. {urls:'turn:turn.example.com:3478',username:'u',credential:'p'}
 };
@@ -156,7 +156,9 @@ const count=el('div','hidden');count.id='onCount';document.body.appendChild(coun
 const micBtn=el('button','hidden','🎤');micBtn.id='onMic';micBtn.setAttribute('aria-pressed','false');micBtn.setAttribute('aria-label','Microphone');document.body.appendChild(micBtn);
 const deafBtn=el('button','hidden','🔈');deafBtn.id='onDeaf';deafBtn.setAttribute('aria-pressed','false');deafBtn.setAttribute('aria-label','Mute everyone');document.body.appendChild(deafBtn);
 let backTo=null; // which game screen to show again when the panel closes
-function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');ov.classList.remove('hidden');render();}
+function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');
+ if(!NO.inRace){for(const id of['hud','speed','kmh','prog','combo','ghostTag','aim'])if($(id))$(id).classList.add('hidden');if($('pows'))$('pows').innerHTML='';} // the last solo run's numbers shouldn't show behind the race panel
+ ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
 function view(nodes){card.replaceChildren(...nodes.filter(Boolean));}
 function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.onclick=fn;return b;}
@@ -417,7 +419,7 @@ async function quickMatch(){
   const ch=c.channel('nm:quick:'+PROTO,{config:{broadcast:{self:false},presence:{key:ME.id}}});
   qm={ch,stop:async()=>{done=true;clearInterval(tick);try{await c.removeChannel(ch);}catch(e){}qm=null;}};
   const note=el('p','sub','Looking for other squirrels…');const ul=el('ul','onList');
-  const acts=el('div','onActs');const bots=btn('Race CPU squirrels',async()=>{await qm.stop();botRace();},'onSoft');bots.classList.add('hidden');
+  const acts=el('div','onActs');const bots=btn('Race CPU squirrels',async()=>{await qm.stop();botRace();},'onSoft'); // offered straight away; the search for real players carries on
   acts.append(bots,btn('Cancel',async()=>{if(qm)await qm.stop();menuView();},'onSoft'));
   view([el('h1','','Quick race'),note,ul,acts]);
   const waiting=()=>{const st=ch.presenceState(),l=[];for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)l.push(m);}return l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));};
@@ -426,7 +428,6 @@ async function quickMatch(){
   ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO});});
   const tick=setInterval(async()=>{
     if(done)return;const l=waiting();
-    if(Date.now()-t0>CONFIG.quickWait*1000)bots.classList.remove('hidden');
     if(l.length<2||l[0].id!==ME.id){leadSince=0;return;}
     leadSince=leadSince||Date.now();
     if(l.length>=CONFIG.maxPlayers||Date.now()-leadSince>6000){
