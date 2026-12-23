@@ -179,7 +179,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #pauseBtn{top:calc(10px + var(--st));left:12px;transform:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(0,0,0,.3);z-index:12;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;font-size:0}
 #pauseBtn::before,#pauseBtn::after{content:"";width:6px;height:18px;border-radius:3px;background:#3a2410}
 #pauseBtn:active{transform:scale(.92)}
-#hud{left:68px}body.lefty #hud{left:12px;right:68px}body.lefty #pauseBtn{left:auto;right:12px}
+#hud{left:68px}body.lefty #hud{left:12px;right:68px}body.lefty #onStand{right:auto;left:10px}body.lefty #pauseBtn{left:auto;right:12px}
 #pows{top:calc(66px + var(--st))}
 #pows span{width:auto;min-width:26px;white-space:nowrap}#pows span.tx{font-size:15px;font-weight:700;color:#ffd34a;padding:0 2px}
 
@@ -196,6 +196,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .enMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34a,#ff9a1f);border-radius:9px;transition:width .4s}
 .enNum{font-size:20px;font-weight:700;margin:6px 0}
 #enMsg{font-size:16px}
+button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12px 18px;border-radius:18px}button.enBuy small{display:block;font-size:13px;font-weight:600;opacity:.9}
 </style>
 </head>
 <body>
@@ -298,6 +299,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 <p class="enNum"><b class="enN">40</b> / <span id="enMax">40</span></p>
 <p id="enMsg"></p>
 <button class="adbtn" id="enAd">Watch a video: +8 energy</button>
+<button id="enBuy" class="enBuy">Buy energy</button>
 <p class="keys" id="enRule"></p>
 </div></div>
 <div class="ov hidden" id="howto" role="dialog" aria-label="How to play" aria-live="polite"><div class="card">
@@ -884,7 +886,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:40,cost:4,ad:8,every:10*60*1000}; // refill: 1 energy every 10 minutes, up to max
+const EN={max:40,cost:4,ad:8,every:10*60*1000,buy:8,price:300,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<2){e.v=2;e.n=Math.min(EN.max,e.n+20);saveD();} // 2026-12-23: tank grew from 20 to 40, so earlier players get the extra 20
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
@@ -896,7 +898,12 @@ function enUI(){const n=enNow(),w=enWait();document.querySelectorAll('.enN').for
   $('enMsg').textContent=(n<EN.cost?'You need '+EN.cost+' energy to play. ':'')+(w?'Next energy in '+mmss(w)+'.':'Your energy is full.')+(n<EN.max?' Full in '+mmss(w+(EN.max-n-1)*EN.every)+'.':'');}}
 let enPending=null;
 function openEnergy(then){enPending=then||null;$('enMax').textContent=EN.max;$('enAd').textContent='Watch a video: +'+EN.ad+' energy'+(NM.enabled&&!NM.rewardReady()?' (loading…)':'');$('enAd').classList.toggle('hidden',!NM.enabled);
- $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();}
+ $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();}
+const enBuysLeft=()=>{if(D.en.bd!==today()){D.en.bd=today();D.en.bn=0;}return Math.max(0,EN.buysPerDay-(D.en.bn||0));};
+function enBuyUI(){const b=$('enBuy');if(!b)return;const left=enBuysLeft(),can=left>0&&D.acorns>=EN.price;b.disabled=!can;
+ b.innerHTML='Buy +'+EN.buy+' energy for 🌰 '+EN.price+'<small>'+(left?left+' of '+EN.buysPerDay+' left today'+(D.acorns<EN.price?' · you have '+D.acorns+' acorns':''):'All '+EN.buysPerDay+' used today. More tomorrow!')+'</small>';}
+$('enBuy').onclick=()=>{if(enBuysLeft()<1||D.acorns<EN.price)return;D.acorns-=EN.price;D.en.bn=(D.en.bn||0)+1;D.en.n=enNow()+EN.buy;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.buy+' energy ⚡');sfx('coin');updRes();enBuyUI();
+ if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 function withEnergy(fn){if(enSpend())fn();else{sfx('bonk');openEnergy(fn);}}
 $('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
  if(ok){D.en.n=enNow()+EN.ad;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.ad+' energy ⚡');sfx('coin');enUI();
@@ -942,6 +949,7 @@ const PSVG={shield:'<circle cx="60" cy="32" r="24" fill="#8fe0ff" opacity=".55" 
  magnet:'<path d="M40 14 v20 a20 20 0 0 0 40 0 v-20 h-11 v20 a9 9 0 0 1-18 0 v-20z" fill="#3a7bd5"/><circle cx="96" cy="20" r="6" fill="#b06a2a"/><circle cx="24" cy="44" r="5" fill="#b06a2a"/>',
  pads:'<rect x="34" y="6" width="52" height="52" rx="6" fill="#ffc928"/><path d="M44 40 l16-14 16 14 v-8 l-16-14-16 14z M44 54 l16-14 16 14 v-8 l-16-14-16 14z" fill="#8a5a10"/>',
  lucky:'<g fill="#3d8a3a"><circle cx="52" cy="24" r="11"/><circle cx="68" cy="24" r="11"/><circle cx="52" cy="40" r="11"/><circle cx="68" cy="40" r="11"/></g><path d="M60 40 q8 10 4 20" stroke="#2d6a2a" stroke-width="3" fill="none"/>',
+ jump:'<path d="M60 2 l10 11 h-6 v7 h-8 v-7 h-6z" fill="#2fa37f"/><rect x="34" y="22" width="52" height="9" rx="4" fill="#d2481c"/><path d="M40 33 h40 M40 33 l40 6 l-40 6 l40 6 l-40 6 h40" stroke="#8a9aa8" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
  grip:'<ellipse cx="60" cy="40" rx="14" ry="12" fill="#e07a2e"/><circle cx="44" cy="22" r="6" fill="#e07a2e"/><circle cx="56" cy="16" r="6" fill="#e07a2e"/><circle cx="68" cy="16" r="6" fill="#e07a2e"/><circle cx="78" cy="24" r="6" fill="#e07a2e"/>'};
 const AC=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="4" rx="7" ry="9" fill="#c47a34"/><path d="M-8 -1 a8 6 0 0 1 16 0z" fill="#6b4220"/><rect x="-1" y="-9" width="2" height="4" fill="#6b4220"/></g>`;
 const PREMSVG={pouch:`<path d="M42 26 q18-8 36 0 l6 26 q-24 10-48 0z" fill="#c9a66b"/><path d="M44 26 q16-6 32 0" stroke="#7a5a32" stroke-width="3" fill="none"/>${AC(56,18,.9)}${AC(66,20,.9)}`,

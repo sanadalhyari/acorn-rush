@@ -141,6 +141,11 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onMic{position:fixed;left:14px;bottom:calc(40px + var(--sb,0px));z-index:26;margin:0;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font-size:24px;background:rgba(30,20,10,.6);box-shadow:none}
 #onMic[aria-pressed=true]{background:#2fa37f}
 #onPlace{background:#3a7bd5}
+#onStand{position:fixed;right:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
+#onStand li{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:8px;line-height:1.25;white-space:nowrap}
+#onStand li.me{background:rgba(255,255,255,.22);font-weight:700}
+#onStand .p{width:14px;text-align:center;opacity:.85}#onStand .n{flex:1;max-width:70px;overflow:hidden;text-overflow:ellipsis}#onStand .m{opacity:.95;font-variant-numeric:tabular-nums}
+#onStand .lead .p{color:#ffd34a;opacity:1}
 #onDeaf{position:fixed;left:78px;bottom:calc(44px + var(--sb,0px));z-index:26;margin:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:20px;background:rgba(30,20,10,.6);box-shadow:none}
 #onDeaf[aria-pressed=true]{background:#d2481c}
 #onMic{transition:box-shadow .08s}
@@ -453,7 +458,7 @@ function nameTag(text){
   x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
   x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,236);
-  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(2.6,.65,1);s.position.y=2.9;s.renderOrder=10;return s;
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true,sizeAttenuation:false}));s.scale.set(.2,.05,1);s.position.y=2.9;s.renderOrder=10;return s;
 }
 // a green speech bubble with a speaker, shown above a rival while they talk
 let spkTex=null;
@@ -471,7 +476,20 @@ function addRival(id,name,eq,bot){
   const r={id,name,obj,spk,bot:!!bot,s:null,d:{x:0,z:0,h:0,vx:0},done:false,left:false};
   rivals.set(id,r);return r;
 }
-function clearRivals(){for(const r of rivals.values())r.obj.remove();rivals.clear();placeEl&&placeEl.classList.add('hidden');$('dist')&&$('dist').classList.remove('hidden');}
+let standEl=null;
+function standings(race,s){
+  if(!standEl){standEl=el('ul','');standEl.id='onStand';document.body.append(standEl);}
+  const rows=[{id:ME.id,nm:'You',z:s.z,f:room.fins.get(ME.id)}];
+  for(const r of rivals.values())if(!r.left&&r.s)rows.push({id:r.id,nm:String(r.name||'Squirrel').split(' ')[0],z:r.d.z,f:room.fins.get(r.id)});
+  rows.sort((a,b)=>a.f&&b.f?a.f.time-b.f.time:a.f?-1:b.f?1:a.z-b.z);
+  let show=rows.slice(0,4);const mi=rows.findIndex(r=>r.id===ME.id);if(mi>=4)show=rows.slice(0,3).concat(rows[mi]);
+  standEl.replaceChildren(...show.map(r=>{const i=rows.indexOf(r),li=el('li',(r.id===ME.id?'me ':'')+(i===0?'lead':''));
+    const m=Math.round((s.z-r.z)*.5);
+    li.append(el('span','p',i===0?'👑':String(i+1)),el('span','n',r.nm),el('span','m',r.id===ME.id?(r.f?'✓':''):r.f?'✓':(m>0?'+':m<0?'−':'')+Math.abs(m)+' m'));return li;}));
+  standEl.classList.remove('hidden');
+}
+function hideStand(){standEl&&standEl.classList.add('hidden');}
+function clearRivals(){hideStand();for(const r of rivals.values())r.obj.remove();rivals.clear();placeEl&&placeEl.classList.add('hidden');$('dist')&&$('dist').classList.remove('hidden');}
 function onPos(m){const r=rivals.get(m.f);if(!r||!room||!room.race||m.k!==room.race.k)return;r.s={x:m.x,h:m.h,z:m.z,vx:m.vx,sp:m.sp,b:m.b,n:m.n,t:now()};}
 let placeEl=null;
 function placePill(){if(placeEl)return placeEl;const hud=$('hud');if(!hud)return null;placeEl=el('span','pill hidden');placeEl.id='onPlace';hud.insertBefore(placeEl,hud.firstChild);return placeEl;}
@@ -540,6 +558,7 @@ NO.tick=function(t,dt){
     r.obj.pose(d.x,d.h,d.z,d.vx,d.h>.05,!!r.s.b,t);
     if(room.fins.has(r.id)?(!race.my||room.fins.get(r.id).time<race.my.time):d.z<s.z)ahead++;
   }
+  if(race.start&&!race.shown&&t-(race.standT||0)>250){race.standT=t;standings(race,s);}
   const pe=placePill();if(pe&&race.start){pe.classList.remove('hidden');$('dist').classList.add('hidden');pe.textContent=race.my?'Finished':('Place '+(ahead+1)+'/'+total);}
   // results once everyone is in, or 25 s after the first finisher
   if(race.my||room.fins.size){race.firstFin=race.firstFin||t;}
@@ -557,7 +576,7 @@ NO.onFinish=function(nuts){
   room.send('fin',{time,n:nuts});NG.toast('Finished! Waiting for the others…');
 };
 function resultsView(){
-  if(!room||!room.race)return;
+  if(!room||!room.race)return;hideStand();
   NG.raceHold();
   const race=room.race,rows=[];
   for(const id of race.ids){const f=room.fins.get(id);const nm=id===ME.id?ME.name:(rivals.get(id)||{}).name||'Squirrel';rows.push({id,nm,f,bot:rivals.get(id)&&rivals.get(id).bot,left:rivals.get(id)&&rivals.get(id).left});}
