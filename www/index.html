@@ -1386,18 +1386,22 @@ function payTricks(){const n=airTricks.length,name=trickName();track('tricks',n)
 const txt=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t;}};
 function trickCard(name,big,chips){const e=$('trick');e.classList.remove('hidden');txt(e.querySelector('b'),name);txt(e.querySelector('strong'),big);['.tc','.ts','.tn'].forEach((c,i)=>txt(e.querySelector(c),chips[i]||''));}
 function trickDone(){sfx('trickEnd',airTricks.length);buzz(15);tPop={t:0,air:true,n:airTricks.length};}
-function trickLanded(p){dropTrickNuts();tPop={t:0,gain:p.gain,fly:[]};trickCard(p.name,'+0 🌰',['Combo x'+combo,'⚡ Speed boost!',trickRun===1?'1 trick this run':trickRun+' tricks this run']);}
-function dropTrickNuts(){if(tPop&&tPop.fly)for(const f of tPop.fly)f.e.remove();$('nuts').style.scale='';}
-function hideTrick(){if(!tPop)return;dropTrickNuts();tPop=null;$('trick').classList.add('hidden');}
+function trickLanded(p){tPop={t:0,gain:p.gain};trickCard(p.name,'+0 🌰',['Combo x'+combo,'⚡ Speed boost!',trickRun===1?'1 trick this run':trickRun+' tricks this run']);}
+// acorns flying to the counter keep their own list: the card is replaced by the next trick while they are still in the air
+let trickNuts=[],nutBump=0;
+function dropTrickNuts(){for(const f of trickNuts)f.e.remove();trickNuts=[];nutBump=0;$('nuts').style.scale='';}
+function flyTrickNuts(dt){if(!trickNuts.length&&!nutBump||st==='paused'||st==='resume')return;if(st!=='play'){dropTrickNuts();return;}
+ trickNuts=trickNuts.filter(f=>{f.t+=dt;const k=Math.max(0,Math.min(1,f.t/.55)),q=k*k;if(k===1){f.e.remove();nutBump=1;return false;}
+  f.e.style.opacity=f.t>0?1:0;f.e.style.transform='translate('+(f.x+(f.tx-f.x)*q)+'px,'+(f.y+(f.ty-f.y)*q+Math.sin(k*Math.PI)*36)+'px) scale('+(1.2-.4*k)+')';return true;});
+ nutBump=Math.max(0,nutBump-dt*5);$('nuts').style.scale=nutBump?1+.22*nutBump:'';}
+function hideTrick(){if(!tPop)return;tPop=null;$('trick').classList.add('hidden');}
 function trickTick(dt){if(!tPop||st==='paused'||st==='resume')return;const p=tPop,e=$('trick');
  if(st!=='play'||(p.air&&!airTricks.length)){hideTrick();return;}
  p.t+=dt;const pop=1+.45*Math.exp(-7*p.t)*Math.cos(15*p.t);
  if(p.air){trickCard(trickName(),'×'+p.n,['Land it: +'+trickPay(Math.min(5,combo+1))+' 🌰']);e.style.opacity=1;e.style.scale=pop;return;}
  const out=Math.max(0,Math.min(1,(p.t-1.5)/.3));e.style.opacity=1-out;e.style.scale=pop*(1-out*.3);txt(e.querySelector('strong'),'+'+Math.round(p.gain*Math.min(1,p.t/.4))+' 🌰');
  if(p.t>.45&&!p.sent){p.sent=true;const a=e.querySelector('strong').getBoundingClientRect(),c=$('nuts').getBoundingClientRect(),n=gfxQ===0?4:Math.min(9,3+Math.round(p.gain/8));
-  for(let i=0;i<n;i++){const d=document.createElement('div');d.className='trickNut';d.textContent='🌰';d.style.opacity=0;document.body.appendChild(d);p.fly.push({e:d,t:-i*.05,x:a.left+a.width*(i+.5)/n-12,y:a.top+a.height/2-12,tx:c.left+c.width/2-12,ty:c.top+c.height/2-12});}}
- for(const f of p.fly){f.t+=dt;const k=Math.max(0,Math.min(1,f.t/.55)),q=k*k;f.e.style.opacity=f.t>0&&k<1?1:0;f.e.style.transform='translate('+(f.x+(f.tx-f.x)*q)+'px,'+(f.y+(f.ty-f.y)*q+Math.sin(k*Math.PI)*36)+'px) scale('+(1.2-.4*k)+')';if(k===1&&!f.hit){f.hit=true;p.bump=1;}}
- if(p.bump>0){p.bump=Math.max(0,p.bump-dt*5);$('nuts').style.scale=1+.22*p.bump;}
+  for(let i=0;i<n;i++){const d=document.createElement('div');d.className='trickNut';d.textContent='🌰';d.style.opacity=0;document.body.appendChild(d);trickNuts.push({e:d,t:-i*.05,x:a.left+a.width*(i+.5)/n-12,y:a.top+a.height/2-12,tx:c.left+c.width/2-12,ty:c.top+c.height/2-12});}}
  if(p.t>1.85)hideTrick();}
 function showCombo(pop){const e=$('combo');e.classList.toggle('hidden',combo<2);e.querySelector('b').textContent='x'+combo;if(pop){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 function addCombo(n,msg){combo=Math.min(5,combo+n);if(combo>1)setTimeout(()=>sfx('combo',combo),120);comboT=COMBO_T;showCombo(true);if(msg)toast(msg+(combo>1?'  x'+combo:''));}
@@ -1795,7 +1799,7 @@ const SHOP_HUD=['hud','prog','kmh','speed','combo','pows','ghostTag','pauseBtn',
 function clearShopView(){P.position.x=Math.max(-2.5,Math.min(2.5,P.position.x));const x=P.position.x,z=P.position.z;shopHid=[];for(const ob of objs){if(!ob.o||!ob.o.visible)continue;if(ob.z>z-7&&ob.z<z+9&&Math.abs(ob.x-x)<4.5){ob.o.visible=false;shopHid.push(ob);}}
  shopHud=SHOP_HUD.filter(id=>$(id)&&!$(id).classList.contains('hidden'));shopHud.forEach(id=>$(id).classList.add('hidden'));if(ghostR)ghostR.g.visible=false;}
 function restoreShopView(){for(const ob of shopHid)if(ob.kind!=='gone'&&!ob.got&&!ob.used)ob.o.visible=true;shopHid=[];shopHud.forEach(id=>$(id).classList.remove('hidden'));shopHud=[];}
-function openShop(){shopFrom=$('start').classList.contains('hidden')?'over':'start';$(shopFrom).classList.add('hidden');$('shop').classList.remove('hidden');pv={};shopPrev=st;st='shop';setPlane(false);clearShopView();renderShop();}
+function openShop(){FX.clear();shopFrom=$('start').classList.contains('hidden')?'over':'start';$(shopFrom).classList.add('hidden');$('shop').classList.remove('hidden');pv={};shopPrev=st;st='shop';setPlane(false);clearShopView();renderShop();}
 let shopPrev='menu';
 function closeShop(){$('shop').classList.add('hidden');restoreShopView();pv={};previewTrail=null;applyLook();setPlane(FLY);P.rotation.set(0,0,0);st=shopPrev==='over'?'idle':shopPrev;hog.rotation.set(0,0,0);renderBoosts();updRevive();$(shopFrom).classList.remove('hidden');if(shopFrom==='start')$('bestStart').textContent=startLine();}
 $('shopClose').onclick=closeShop;
@@ -2062,7 +2066,7 @@ let last=performance.now();
 let hitStop=0,bendNow=0;
 function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.05);last=now;const rdt=dt;if(hitStop>0){hitStop-=dt;dt*=.08;}
  NO.tick(now,dt); // ONLINE
- trickTick(rdt);
+ trickTick(rdt);flyTrickNuts(rdt);
  let sp=0;
  if(st==='play'){
   hopCd=Math.max(0,hopCd-dt);steerTilt();const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);if(kx){tx=Math.max(-W+1,Math.min(W-1,tx+kx*30*dt));}
