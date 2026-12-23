@@ -10,8 +10,6 @@
     code: 'ar', name: 'العربية', dir: 'rtl',
     extra(s) {
       if (ADJ[s] || ANI[s]) return ADJ[s] || ANI[s];
-      const tricks = /^((?:Flip|Spin)(?: \+ (?:Flip|Spin))*)! \+(\d+) 🌰$/.exec(s); // on the wheel "Spin" is another word
-      if (tricks) return tricks[1].replace(/Flip/g, 'شقلبة').replace(/Spin/g, 'دورة') + '! +' + tricks[2] + ' 🌰';
       const m = /^([A-Z][a-z]+) ([A-Z][a-z]+) (\d+)$/.exec(s);
       return m && ADJ[m[1]] && ANI[m[2]] ? ANI[m[2]] + ' ' + ADJ[m[1]] + ' ' + m[3] : null;
     },
@@ -55,7 +53,9 @@
       'Pull back and let go!': 'اسحب للخلف ثم اترك!', 'Pull back further!': 'اسحب أكثر!', 'Max power! Let go!': 'أقصى قوة! اترك!', 'Max power!': 'أقصى قوة!', 'Let go to launch!': 'اترك لتنطلق!',
       'Swipe to steer': 'اسحب إصبعك للتوجيه', 'Lift your finger to hop': 'ارفع إصبعك لتقفز',
       'Rocket': 'صاروخ', 'Shield': 'درع', 'Magnet': 'مغناطيس', 'Double acorns': 'بلوط مضاعف', 'Super jump': 'قفزة خارقة', 'Rocket used up': 'انتهى الصاروخ',
-      'Flip': 'شقلبة', 'Spin!': 'لِفّ!', 'Sloppy landing!': 'هبوط غير متقن!', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
+      'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
+      'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '⚡ Speed boost!': '⚡ دفعة سرعة!', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
+      'Spin!': 'لِفّ!', 'Knocked off! Finish your flip': 'سقطت جوزة! أكمل الشقلبة', 'Sloppy landing!': 'هبوط غير متقن!',
       'Big air!': 'طيران عالٍ!', 'Perfect landing!': 'هبوط مثالي!', 'Close call! +{n} 🌰': 'نجوت بأعجوبة! +{n} 🌰',
       'Acorn chain ×{n}! +{n2} 🌰': 'سلسلة بلوط ×{n}! +{n2} 🌰', 'Lucky acorn ×3': 'بلوطة الحظ ×3',
       'Smash!': 'تحطيم!', 'Shield popped!': 'انفجر الدرع!', 'Bonk! Keep going': 'طاخ! واصل التزلج',
@@ -67,7 +67,7 @@
       'Next up: level {n} in {x}.': 'التالي: المستوى {n} في {x}.', 'You have {n} acorns to spend.': 'رصيدك {n:acornP}.', 'Doubled!': 'تضاعفت!',
       'Time {n} s.': 'الزمن {n} ث.', 'Time {n} s (best {n2} s).': 'الزمن {n} ث (الأفضل {n2} ث).', 'New best, {n} s faster!': 'رقم جديد، أسرع بـ {n} ث!',
       'Your ghost is updated.': 'تم تحديث شبحك.', 'Your ghost will race you next time': 'سيسابقك شبحك في المرة القادمة',
-      'For 3 stars: {a} and {b}.': 'للحصول على 3 نجوم: {a} و{b}.', 'For 3 stars: {a}.': 'للحصول على 3 نجوم: {a}.', 'finish without a bonk': 'أنهِ المستوى دون اصطدام', 'collect {n} acorns': 'اجمع {n:acorn}', 'Perfect level!': 'مستوى مثالي!',
+      'For 3 stars: {a} and {b}.': 'للحصول على 3 نجوم: {a} و{b}.', 'For 3 stars: {a}.': 'للحصول على 3 نجوم: {a}.', 'finish without a bonk': 'أنهِ المستوى دون اصطدام', 'collect {n} acorns': 'اجمع {n:acorn}', 'Perfect level!': 'مستوى مثالي!', 'Perfect!': 'مثالي!', 'Level complete!': 'اكتمل المستوى!', 'Boss beaten!': 'هزمت الزعيم!', 'Jackpot!': 'الجائزة الكبرى!',
       'So close! Only {n} m from the finish!': 'كنت قريبًا جدًا! بقي {n} م فقط على خط النهاية!', 'Only {n} m from the finish!': 'بقي {n} م فقط على خط النهاية!',
       'You were {n} s ahead of your best!': 'كنت متقدمًا على أفضل زمن لك بـ {n} ث!', 'Only {n} s off your best!': 'ينقصك {n} ث فقط عن أفضل زمن لك!',
       'New furthest on this level: {n}%!': 'أبعد مسافة لك في هذا المستوى: {n}%!', '{n}% short of your best ({n2}%).': 'ينقصك {n}% عن أفضل نتيجة لك ({n2}%).',
@@ -85,7 +85,7 @@
       'Launch with the slingshot': 'انطلق بالمقلاع', 'Put your finger on the screen, pull down to stretch the rope, then let go. The further you pull, the faster you launch.': 'ضع إصبعك على الشاشة واسحب للأسفل لتشدّ الحبل ثم اتركه. كلما سحبت أكثر انطلقت أسرع.',
       'Slide your finger left or right anywhere on the screen. Prefer tilting the phone? Switch it in ⚙ Settings.': 'حرّك إصبعك يمينًا أو يسارًا في أي مكان على الشاشة. تفضّل إمالة الهاتف؟ غيّرها من ⚙ الإعدادات.',
       'Let go of the screen and Nutmeg hops. Let go again in the air for one more lift to reach higher acorns.': 'ارفع إصبعك عن الشاشة فتقفز جوزة. ارفعه مرة أخرى في الهواء لتعلو أكثر وتصل إلى البلوط المرتفع.',
-      'Tricks and combos': 'الحركات والكومبو', 'In the air, flick up to flip or flick sideways to spin, and land it for bonus acorns. Tricks, close calls and big air build your combo, which multiplies your bonuses up to x5.': 'في الهواء، اسحب بسرعة للأعلى لتتشقلب أو إلى الجانب لتدور، واهبط بسلام لتربح بلوطًا إضافيًا. الحركات والنجاة بأعجوبة والطيران العالي ترفع الكومبو الذي يضاعف مكافآتك حتى 5 مرات.',
+      'Tricks and combos': 'الحركات والكومبو', 'In the air, flick up to flip or flick sideways to spin, and land it for bonus acorns and a burst of speed. Doubles and triples pay more, but land in the middle of a flip and Nutmeg is knocked off. Tricks, close calls and big air build your combo, which multiplies your bonuses up to x5.': 'في الهواء، اسحب بسرعة للأعلى لتتشقلب أو إلى الجانب لتدور، واهبط بسلام لتربح بلوطًا إضافيًا ودفعة سرعة. الحركتان والثلاث في قفزة واحدة تربح أكثر، لكن إن هبطت في منتصف الشقلبة فستسقط جوزة عن الزلاجة. الحركات والنجاة بأعجوبة والطيران العالي ترفع الكومبو الذي يضاعف مكافآتك حتى 5 مرات.',
       'Grab acorns, ride the pads': 'اجمع البلوط واركب لوحات التسريع', 'Yellow pads shoot you down a trail of acorns, ramps fly you over rivers, and power-up rings give you a 🚀 rocket, 🛡️ shield, 🧲 magnet, ✖2 acorns or 🦘 super jump. Once a level, a golden ramp reaches the acorn ceiling, where golden acorns count double.': 'اللوحات الصفراء تدفعك على طريق من البلوط، ومنصّات القفز تطير بك فوق الأنهار، وحلقات القوى تمنحك 🚀 صاروخًا أو 🛡️ درعًا أو 🧲 مغناطيسًا أو ✖2 بلوطًا مضاعفًا أو 🦘 قفزة خارقة. ومرة في كل مستوى، تصل بك منصّة ذهبية إلى سقف البلوط حيث تُحسب البلوطة الذهبية باثنتين.',
       "Don't bonk!": 'احذر الاصطدام!', 'Dodge pumpkins, crates and other obstacles. Reach the 🏁 finish to unlock the next world, then spend your acorns in the shop.': 'تفادَ اليقطين والصناديق وغيرها من العوائق. صِل إلى خط النهاية 🏁 لتفتح العالم التالي، ثم أنفق بلوطاتك في المتجر.',
       // ---- energy ----
@@ -178,6 +178,9 @@
       'Finished!': 'وصلت!', 'Waiting for the others…': 'بانتظار الآخرين…', 'left': 'غادر', 'did not finish': 'لم يُكمل', 'You won!': 'فزت!', 'You came #{n}': 'حللت في المركز {n}', 'Race over': 'انتهى السباق', 'Race again': 'سباق آخر', 'Back to room': 'العودة إلى الغرفة',
       'You collected {n} acorns.': 'جمعت {n:acorn}.', 'They are in your shop.': 'أُضيفت إلى رصيدك.', 'Wins against other players count on the Race wins leaderboard.': 'الفوز على لاعبين آخرين يُحتسب في قائمة مرات الفوز.',
       'Microphone': 'الميكروفون', 'Mute everyone': 'كتم الجميع', 'Turn microphone off': 'إغلاق الميكروفون', 'Turn microphone on': 'تشغيل الميكروفون', 'Hear everyone again': 'سماع الجميع مجددًا', 'Voice chat is not available on this device': 'المحادثة الصوتية غير متاحة على هذا الجهاز', 'Microphone is blocked': 'الميكروفون محظور',
+      // the short break before an ad between runs
+      'Snack break!': 'وقت التسالي!', 'Nutmeg is catching their breath': 'جوزة تلتقط أنفاسها', 'Polishing the sled': 'جوزة تلمّع الزلاجة', 'Enjoying the view': 'جوزة تستمتع بالمنظر',
+      'A short ad, then back to the slope.': 'إعلان قصير، ثم نعود إلى المنحدر.',
     },
   });
 })();
