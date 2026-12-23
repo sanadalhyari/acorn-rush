@@ -86,6 +86,23 @@
   let AdMob = null, runsSinceAd = 0, lastInterAt = 0, runs = 0;
   const units = () => CONFIG.ads[platform] || CONFIG.ads.android;
 
+  // Age group from the one-time birth-year question. Only the group is saved, never the year:
+  // 'kid' (may be under 13): child-safe ads, no tracking prompt, no voice chat.
+  // 'teen' (may be under 16): no personalised ads and no tracking prompt. 'adult': everything.
+  const AGE = 'acorn-age';
+  const readAge = () => { try { const g = localStorage.getItem(AGE); return /^(kid|teen|adult)$/.test(g) ? g : ''; } catch (e) { return ''; } };
+  let age = readAge();
+  NM.askAge = () => NM.enabled && !age;
+  NM.voiceAllowed = !NM.enabled || (!!age && age !== 'kid');
+  /** Saves the group for a birth year. Someone who may still be 12 or 15 counts as the younger group. */
+  NM.setBirthYear = year => {
+    const max = new Date().getFullYear() - year; // the oldest they turn this year
+    age = max <= 13 ? 'kid' : max <= 16 ? 'teen' : 'adult';
+    try { localStorage.setItem(AGE, age); } catch (e) {}
+    NM.voiceAllowed = age !== 'kid';
+    if (native) initAds();
+  };
+
   let adsStarted = false;
   // ---- ad status, shown on screen in TestFlight and simulator copies so problems can be reported
   NM.adSteps = [];
@@ -117,7 +134,8 @@
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 
   async function initAds() {
-    if (!native || adsStarted) return;
+    if (!native || adsStarted || !age) return; // no ads or tracking before the age question is answered
+    const young = age !== 'adult';
     adsStarted = true;
     AdMob = plugin('AdMob');
     if (!AdMob) { step('AdMob plugin missing'); return; }
@@ -125,15 +143,15 @@
     // 1) Consent (GDPR / US states) through Google's User Messaging Platform.
     //    Each native call has a time limit, and a consent problem never stops ads.
     try {
-      const info = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      const info = await withTimeout(AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: young }), 10000, 'consent');
       if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
-      const after = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      const after = await withTimeout(AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: young }), 10000, 'consent');
       NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
       step('consent ' + (after.status || '?') + (after.canRequestAds === false ? ', cannot request ads' : ''));
       if (after.canRequestAds === false) { NM.adProblem = 'consent'; hooks.onChange(); return; }
     } catch (e) { step('consent skipped: ' + ((e && e.message) || e)); }
     // 2) iOS App Tracking Transparency prompt (never wait more than 20 s for an answer)
-    if (platform === 'ios') {
+    if (platform === 'ios' && !young) {
       try {
         const s = await withTimeout(AdMob.trackingAuthorizationStatus(), 5000, 'tracking status');
         if (s.status === 'notDetermined') await withTimeout(AdMob.requestTrackingAuthorization(), 20000, 'tracking prompt');
@@ -141,7 +159,7 @@
       } catch (e) { step('tracking: ' + ((e && e.message) || e)); }
     }
     // 3) Start the SDK. Content rating General keeps ads family friendly. Loading works even if start is slow.
-    try { await withTimeout(AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General' }), 15000, 'SDK start'); step('SDK started'); }
+    try { await withTimeout(AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General', tagForChildDirectedTreatment: age === 'kid', tagForUnderAgeOfConsent: age === 'teen' }), 15000, 'SDK start'); step('SDK started'); }
     catch (e) { step('SDK start: ' + ((e && e.message) || e) + ', loading anyway'); }
 
     try {
@@ -160,7 +178,7 @@
     if (!AdMob || rewardBusy) return;
     rewardBusy = true;
     step('loading video' + (retry ? ' (try ' + (retry + 1) + ')' : ''));
-    try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
+    try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds, npa: age !== 'adult' }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
     catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; step('video failed: ' + NM.adProblem + (e && e.code ? ' (code ' + e.code + ')' : '')); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     rewardBusy = false;
   }
@@ -168,7 +186,7 @@
   async function loadInter(retry = 0) {
     if (!AdMob || interBusy || hooks.isRemoveAds()) return;
     interBusy = true;
-    try { await AdMob.prepareInterstitial({ adId: units().interstitial, isTesting: CONFIG.testAds }); NM._interReady = true; }
+    try { await AdMob.prepareInterstitial({ adId: units().interstitial, isTesting: CONFIG.testAds, npa: age !== 'adult' }); NM._interReady = true; }
     catch (e) { NM._interReady = false; log('interstitial load failed', e); setTimeout(() => loadInter(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     interBusy = false;
   }

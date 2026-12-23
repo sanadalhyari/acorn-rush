@@ -282,6 +282,13 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p class="center" id="spinMsg"></p>
 <div class="center" id="spinAct"></div>
 </div></div>
+<div class="ov ov2 hidden" id="ageQ" role="dialog" aria-label="Your birth year" style="z-index:40"><div class="card">
+<h1>Welcome!</h1>
+<p class="center">What year were you born?</p>
+<p class="center"><select id="ageY" aria-label="Birth year" style="font:inherit;font-size:20px;padding:10px 16px;min-height:48px;border-radius:14px;border:2px solid #e3cfae;background:#fff;color:#3a2410"><option value="">Choose a year</option></select></p>
+<p class="keys center">This sets up ads and online features for you. The year itself is not saved.</p>
+<div class="center"><button id="ageGo" disabled>Continue</button></div>
+</div></div>
 <div class="ov ov2 hidden" id="settings" role="dialog" aria-label="Settings"><div class="card">
 <button class="x" data-close="settings" aria-label="Close">✕</button>
 <h1 id="setTitle">Settings</h1>
@@ -1298,6 +1305,10 @@ document.addEventListener('click',async e=>{const t=e.target;
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
   else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
+if(NM.askAge()){const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
+ $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};
+ $('ageGo').onclick=()=>{const v=+$('ageY').value;if(!v)return;NM.setBirthYear(v);$('ageQ').classList.add('hidden');};
+ $('ageQ').classList.remove('hidden');}
 function renderSettings(){$('setLinks').innerHTML=linkBtns(true);document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
 document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))NM.showPrivacyOptions();});
