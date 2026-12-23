@@ -162,7 +162,7 @@ button.ghost,.tabs button,.seg button,.chip,.x,.gear,.hnav .back,.hskip,.links b
 .topbar .gear{position:static;flex:none;font-weight:700}
 .res{display:inline-flex;align-items:center;gap:4px;background:#3a2410;color:#fff;border-radius:999px;padding:6px 12px 6px 8px;font-weight:700;font-size:16px;white-space:nowrap;line-height:1.1}
 .res small{font-size:12px;font-weight:600;color:#ffd97a;margin-left:2px}
-.res.acorn{margin-left:auto}.res.acorn::before{content:"";display:inline-block;width:.85em;height:1em;margin-right:2px;border-radius:50% 50% 45% 45%/40% 40% 60% 60%;background:linear-gradient(#6b4220 38%,#c47a34 38%)}
+.topbar{gap:6px}.topbar .res{flex:none;font-size:15px;padding:6px 10px 6px 7px}.res.acorn{margin-inline-start:auto}.res.acorn::before{flex:none;content:"";display:inline-block;width:.85em;height:1em;margin-right:2px;border-radius:50% 50% 45% 45%/40% 40% 60% 60%;background:linear-gradient(#6b4220 38%,#c47a34 38%)}
 button.res{margin:0;min-height:36px;box-shadow:none;text-shadow:none;font:700 16px Fredoka,sans-serif;background:#3a2410;padding:6px 12px 6px 8px}button.res.gem{background:#4a2a7a}
 .res .bolt{color:#ffd34a;font-size:17px}
 .res.low{background:#c0391b}
@@ -240,7 +240,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div id="lines"></div><div id="zone"></div>
 <div id="speed" class="hidden"><i></i></div><div id="pows"></div><div id="ghostTag" class="hidden"></div><div id="combo" class="hidden"><b>x2</b><span>COMBO</span><i></i></div><div id="trick" class="hidden"><b></b><strong></strong><div><span class="tc"></span><span class="ts"></span><span class="tn"></span></div></div><div id="bossEdge"></div><div id="boss" class="hidden"><b></b><i><i></i></i></div><div id="kmh" class="hidden" aria-live="off"><em></em><b>0</b><small>km/h</small></div><div id="prog" class="hidden"><i></i><b>🏁</b><em id="pct">0%</em></div><div id="aim" class="hidden"><div class="arrow">👇</div><div class="pw"><i></i></div><span id="aimTxt">Pull back and let go!</span></div>
 <div class="ov hidden" id="start"><div class="card">
-<div class="topbar"><button class="gear" data-settings aria-label="Settings">⚙</button><button class="gear" data-howto aria-label="How to play">?</button><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn acN">0</span><button class="res gem" data-gems aria-label="Diamonds">💎<b class="gmN">0</b></button></div>
+<div class="topbar"><button class="gear" data-settings aria-label="Settings">⚙</button><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn acN">0</span><button class="res gem" data-gems aria-label="Diamonds">💎<b class="gmN">0</b></button></div>
 <div class="hero" aria-hidden="true">🐿️</div>
 <h1 class="logo">Acorn Rush<small>Nutmeg's sled adventure</small></h1>
 <p id="bestStart" class="lvLine"></p>
@@ -701,12 +701,12 @@ const wing=(par,s,x,y,z)=>{const g=new T.Group();g.position.set(s*x,y,z);par.add
 // a six-sided crystal with a pointed tip and flat faces
 const crys=()=>{const g=new T.LatheGeometry([[0,-1],[.8,-.8],[1,.45],[0,1]].map(p=>new T.Vector2(...p)),6).toNonIndexed();g.computeVertexNormals();return g;};
 { // Crystal sled (diamonds): a cluster of crystals at the front, along both sides and at the back
- const g=gearG('sleds','crystal',sled),lil=TM(0xb98cff),pink=TM(0xff8fe0),aqua=BM(0x9ff0ff),pale=BM(0xf8ecff),C=[lil,pink,pale,aqua];
+ const g=gearG('sleds','crystal',sled),lil=TM(0x9a6cff),pink=TM(0xff8fe0),aqua=BM(0x9ff0ff),pale=BM(0xf8ecff),C=[lil,pink,pale,aqua];
  [[0,1,-.55,1.25,.2,2],[-.55,1,-.5,.95,.16,0],[.55,1,-.5,.95,.16,1],[-1,.75,-.35,.7,.13,3],[1,.75,-.35,.7,.13,3],[-.3,.75,-1,.75,.13,1],[.3,.75,-1,.75,.13,0]].forEach(([x,y,z,l,w,c])=>quill(g,C[c],[x*.25,.45,-1.5],[x,y,z],l,w,w,crys()));
  for(const s of[-1,1])for(let i=0;i<5;i++)quill(g,C[(i+(s>0?1:0))%4],[s*.68,.38,-.75+i*.42],[s*1,.75+(i%2)*.5,(i-2)*.12],.5+(i%2)*.22,.1+(i%2)*.025,.1+(i%2)*.025,crys());
  [[0,1,.7,.95,.15,0],[-.7,.8,.8,.7,.12,1],[.7,.8,.8,.7,.12,3]].forEach(([x,y,z,l,w,c])=>quill(g,C[c],[x*.4,.4,1.15],[x,y,z],l,w,w,crys()));
  bake(g,true);}
-{const g=hatG('crystal'),C=[TM(0xb98cff),BM(0xf8ecff),TM(0xff8fe0)]; // Crystal crown (diamonds): a silver band with tall and short crystals
+{const g=hatG('crystal'),C=[TM(0x9a6cff),BM(0xf8ecff),TM(0xff8fe0)]; // Crystal crown (diamonds): a silver band with tall and short crystals
  const b=new T.Mesh(new T.TorusGeometry(.36,.06,8,28),TM(0xdfe4f5));b.rotation.x=Math.PI/2;b.position.y=.42;g.add(b);
  for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,t=i%2;quill(g,C[i%3],[Math.cos(a)*.35,.42,Math.sin(a)*.35],[Math.cos(a)*.28,1,Math.sin(a)*.28],t?.34:.56,t?.07:.09,t?.07:.09,crys());}
  quill(g,BM(0x7af0ff),[0,.34,-.43],[0,1,0],.26,.09,.06,gem());}
