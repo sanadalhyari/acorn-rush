@@ -1205,7 +1205,7 @@ function trickDone(){sfx('trickEnd');buzz(15);tPop={t:0,air:true,n:airTricks.len
 function trickLanded(p){dropTrickNuts();tPop={t:0,gain:p.gain,fly:[]};trickCard(p.name,'+0 🌰',['Combo x'+combo,'⚡ Speed boost!',trickRun===1?'1 trick this run':trickRun+' tricks this run']);}
 function dropTrickNuts(){if(tPop&&tPop.fly)for(const f of tPop.fly)f.e.remove();$('nuts').style.scale='';}
 function hideTrick(){if(!tPop)return;dropTrickNuts();tPop=null;$('trick').classList.add('hidden');}
-function trickTick(dt){if(!tPop||st==='paused')return;const p=tPop,e=$('trick');
+function trickTick(dt){if(!tPop||st==='paused'||st==='resume')return;const p=tPop,e=$('trick');
  if(st!=='play'||(p.air&&!airTricks.length)){hideTrick();return;}
  p.t+=dt;const pop=1+.45*Math.exp(-7*p.t)*Math.cos(15*p.t);
  if(p.air){trickCard(trickName(),'×'+p.n,['Land it: +'+trickPay(Math.min(5,combo+1))+' 🌰']);e.style.opacity=1;e.style.scale=pop;return;}
