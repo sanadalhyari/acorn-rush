@@ -16,9 +16,9 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | Product ID | Type | Gives | Suggested price |
 |---|---|---|---|
 | `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $9.99 |
-| `starter_pack` | Non-consumable | Remove ads + 10,000 acorns + 3 of each power-up | $3.99 |
+| `starter_pack` | Non-consumable | No ads + 20 video rewards a day without the video + 10,000 acorns + 3 of each power-up | $3.99 |
 | `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
-| `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
+| `remove_ads` | Non-consumable | No interstitials + 20 video rewards a day without the video (`INST` in `index.html`; Lucky spins excluded, no paid random prizes) + energy refills twice as fast + Sunrise scarf and trail | $2.99 |
 | `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
 | `dragon_pack` | Non-consumable | Frost dragon set: sled, hat, scarf and trail. Its sled must stay exactly as strong as the Phoenix sled sold for acorns | $14.99 |
 | `royal_pack` | Non-consumable | Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail | $4.99 |
