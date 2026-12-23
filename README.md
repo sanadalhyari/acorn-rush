@@ -64,7 +64,7 @@ Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs w
 **Retention features**
 - Daily missions: 3 new missions every day (easy, medium, hard) from 9 kinds (acorns, boost pads, big jumps, mid-air acorns, levels, distance, ramps, clean level, shop). Finishing all 3 gives a bonus. Club members get double rewards.
 - Login streak: a 7-day reward calendar that grows each day (power-ups on days 3, 5, 6 and 7). It opens by itself on the first launch each day. A rewarded video claims it twice.
-- Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus up to 3 extra spins a day by watching a video.
+- Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus as many extra spins as you like by watching a video for each.
 - Red dots on the Daily missions and Lucky spin buttons show when something is waiting.
 
 Other mobile touches: portrait lock, safe areas for notches, pause button, auto-pause when the app goes to the background, Android back button (closes the shop, pauses), app icon and splash screen (placeholders in `assets/`, regenerate with `npm run assets`).

@@ -311,6 +311,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="wrap"><div id="wheel"></div><div class="hub"></div><div class="pin"></div></div>
 <p class="center" id="spinMsg"></p>
 <div class="center" id="spinAct"></div>
+<p class="keys center" id="spinOdds">Every spin wins a prize. 2,500 acorns: about 5%. Every other prize: about 14% each.</p>
 </div></div>
 <div class="ov ov2 hidden" id="ageQ" role="dialog" aria-label="Your birth year" style="z-index:40"><div class="card">
 <h1>Welcome!</h1>
@@ -1832,7 +1833,7 @@ function grant(p,txId){
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
-function refreshUI(){updDots();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
+function refreshUI(){updDots();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- progress backup (cloudsave.js): the player's own iCloud ----
 function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
@@ -1910,19 +1911,21 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  m+=`<div class="mis" style="border-color:#ffd34a"><div class="t">Finish all 3<small>Bonus: 150 acorns + a mystery power-up</small></div>${D.daily.bonus?'<button disabled>Done</button>':all?'<button data-claimbonus>Claim</button>':'<button disabled>'+D.daily.ms.filter(q=>q.claimed).length+'/3</button>'}</div>`;
  $('missions').innerHTML=m;updDots();}
 // ---- lucky spin ----
-const WSEG=[{a:25,c:'#ffd34a'},{a:60,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:100,c:'#ffb7cf'},{a:40,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:250,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
+// An average spin is worth about 700 acorns with the power-ups counted: worth a video, but well below what the video after a good round adds (about 2,000), so spinning is no shortcut.
+// AdMob asks for the chances to be shown before the video, so change #spinOdds together with these.
+const WSEG=[{a:250,c:'#ffd34a'},{a:600,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:1000,c:'#ffb7cf'},{a:400,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:2500,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
 const freeSpins=()=>D.prem.spin_plus?2:1; // Lucky spin plus isn't sold in version 1 (paid random prizes count as loot boxes)
 function spinState(){if(D.spin.day!==today())D.spin={day:today(),used:0,ads:0};return D.spin;}
 const freeSpinLeft=()=>Math.max(0,freeSpins()-spinState().used);
-const adSpinLeft=()=>Math.max(0,3-spinState().ads);
 let spinning=false,wheelRot=0;const WICON={shield:'🛡️',mega:'🧲',revive:'💖',head:'🚀'};
 function drawWheel(){const n=WSEG.length,step=360/n;$('wheel').style.background=`conic-gradient(${WSEG.map((g,i)=>`${g.c} ${i*step}deg ${(i+1)*step}deg`).join(',')})`;
  const WI=WICON,WT={shield:'Shield',mega:'Magnet',revive:'Revive',head:'Boost'};
- $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a:WT[g.p]||PN[g.p]}</span>`).join('');}
-function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=D.prem.spin_plus?2:1;
- $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. Come back tomorrow!';
- let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
- else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
+ $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a.toLocaleString():WT[g.p]||PN[g.p]}</span>`).join('');}
+function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),mult=D.prem.spin_plus?2:1;
+ $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. '+(NM.enabled?'Watch videos to keep spinning!':'Come back tomorrow!');
+ spinBtns();}
+function spinBtns(){const f=freeSpinLeft();let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
+ else if(NM.enabled)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again${NM.rewardReady()?'':' (loading…)'}</button>`;
  
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
@@ -1935,9 +1938,9 @@ function doSpin(){if(spinning)return;FX.clear();spinning=true;renderSpin();const
   const sg=Math.floor(a/step);if(sg!==lastSeg){lastSeg=sg;try{beep(900+Math.random()*80,.025,'square')}catch(e){}wr.classList.remove('tick');void wr.offsetWidth;wr.classList.add('tick');}
   if(k<1){requestAnimationFrame(fr);return;}
   wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const had=D.acorns,g=WSEG[i],m=D.prem.spin_plus?2:1;let msg;
-  if(g.a){D.acorns+=g.a*m;msg='You won '+g.a*m+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
+  if(g.a){D.acorns+=g.a*m;msg='You won '+(g.a*m).toLocaleString()+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
   sfx('win');buzz(30);saveD();renderSpin();renderBoosts();updDots();updRes();wr.classList.add('won');$('spinMsg').textContent='🎉 '+msg;$('spinMsg').classList.add('win');
-  if(!$('spinOv').classList.contains('hidden'))FX.spin({wheel:wl,card:wr.parentNode,msg:$('spinMsg'),pill:$('spinBal'),i,n,icon:g.a?'🌰':WICON[g.p]||'🎁',acorns:!!g.a,amount:(g.a||1)*m,before:had,after:D.acorns,big:g.a>=250});})(t0);}
+  if(!$('spinOv').classList.contains('hidden'))FX.spin({wheel:wl,card:wr.parentNode,msg:$('spinMsg'),pill:$('spinBal'),i,n,icon:g.a?'🌰':WICON[g.p]||'🎁',acorns:!!g.a,amount:(g.a||1)*m,before:had,after:D.acorns,big:g.a>=2500});})(t0);}
 // ---- open / close / claim ----
 var dailyReady=false;
 function updDots(){if(!dailyReady)return;ensureDay();const md=canStreak()||canClub()||D.daily.ms.some(q=>q.done&&!q.claimed)||(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed));
@@ -1952,7 +1955,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const cm=t.closest('[data-claimm]');if(cm){const q=D.daily.ms[+cm.dataset.claimm];if(q&&q.done&&!q.claimed){q.claimed=true;D.acorns+=mRew(q);saveD();toast('+'+mRew(q)+' acorns');sfx('coin');FX.reward(mRew(q));}renderDaily();return;}
  if(t.closest('[data-claimbonus]')){if(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed)){D.daily.bonus=true;const k=['shield','head','mega','revive'][Math.floor(Math.random()*4)];D.acorns+=150;D.inv[k]++;saveD();toast('+150 acorns + '+PN[k]);sfx('reveal');FX.reward(150,WICON[k],true);renderBoosts();}renderDaily();return;}
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
-  else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
+  else{sp.disabled=true;const ok=await NM.showRewarded();if(ok)doSpin();else renderSpin();}return;}});
 ensureDay();dailyReady=true;
 NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
  $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};
