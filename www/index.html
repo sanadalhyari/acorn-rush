@@ -177,6 +177,8 @@ button.play{display:flex;align-items:center;justify-content:center;gap:10px;widt
 button.play:active{box-shadow:0 2px 0 #c2560a}
 [data-cost]::after{content:"⚡ " attr(data-cost);font-size:15px;background:rgba(80,30,0,.28);border-radius:999px;padding:3px 10px;text-shadow:none;margin-left:10px;vertical-align:3px}
 button.play[data-cost]::after{margin-left:0}
+#retryLv{display:block;width:100%;margin:12px 0 4px;padding:11px;font-size:18px;background:#fff;color:#3a2410;box-shadow:0 0 0 2px #f1e2c8,0 5px 0 #e8d3ae}
+#retryLv:active{box-shadow:0 0 0 2px #f1e2c8,0 2px 0 #e8d3ae}#retryLv.hidden{display:none}#retryLv::after{background:#f7ead2;color:#7a4a10}
 .tiles{display:flex;gap:10px;margin-top:14px}.tiles>button{flex:1 1 0}
 .tiles.sm{gap:8px}
 button.tile{position:relative;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px 8px;min-height:82px;border-radius:20px;background:#fff;color:#3a2410;font-size:14px;line-height:1.15;border:2px solid #f1e2c8;box-shadow:0 4px 0 #ead6b4;text-shadow:none}
@@ -263,6 +265,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p class="gemGain hidden" id="gemGain"></p>
 <p class="goal hidden" id="goal"></p>
 <button id="again" class="bigAgain play" data-cost="4">Try again</button>
+<button id="retryLv" class="hidden" data-cost="4">Retry level</button>
 <button id="adDouble" class="adbtn hidden">Watch a video: double your acorns</button>
 <button id="adRevive" class="adbtn hidden">Watch a video: keep sliding</button>
 <button id="gemRevive" class="gemb hidden"></button>
@@ -1729,6 +1732,9 @@ setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
 function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{snackEnd();busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
+// after a win, level already points at the next one, so the retry goes back to the level just finished
+let wonLv=0;
+$('retryLv').onclick=()=>{if(busy||st!=='win'||!wonLv)return;withEnergy(()=>{level=wonLv;nextRun2();});};
 function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;ST.earn(add);runGain+=add;banked=nuts;saveD();}
 // ---- the short break before an ad between runs: Nutmeg rests on the sled, then the ad starts by itself ----
 // NM.maybeInterstitial calls snackBreak only when an ad is loaded. The screen stays up behind the ad, and snackEnd clears it.
@@ -2108,11 +2114,11 @@ function gemLine(w){const a=[];if(w.b)a.push('First win against this boss: +'+w.
 function updRes(){gemUI();document.querySelectorAll('.acN').forEach(e=>e.textContent=D.acorns.toLocaleString());enUI();}
 let quickRetry=false,freeRetry=false;
 function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){gemLine(gemSync());gemUI();ST.crash(level,-pz/LEN,ob&&ob.mv&&ob.mv.type);countRun();quickRetry=true;freeRetry=-pz/LEN<.2;$('again').dataset.cost=freeRetry?'free':EN.cost;D.fails[level]=(D.fails[level]||0)+1;}$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');$('ghostTag').classList.add('hidden');combo=1;comboT=0;trick=null;airTricks=[];wipeEnd();showCombo();if(RACE)return raceBonk();NO.soloEnded(nuts);st='over';bonked=true;bank();sfx('bonk');$('ovTitle').textContent=why||'Bonk!';$('final').textContent=Math.round(Math.min(1,-pz/LEN)*100)+'%';
- sumNow=()=>'Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';$('sum').textContent=sumNow();goalLine(true);$('again').textContent='Try again';renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();overBal(true);}},300);}
+ sumNow=()=>'Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';$('sum').textContent=sumNow();goalLine(true);$('again').textContent='Try again';$('retryLv').classList.add('hidden');renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();overBal(true);}},300);}
 let winT=0; // seconds since the finish line, for Nutmeg's victory jump
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;if(trick&&trick.t/trick.dur>.72)airTricks.push(trick.type);trick=null;if(airTricks.length){const p=payTricks();toast(p.name+' +'+p.gain+' 🌰');}/* crossed the line mid-trick: it still pays */hideTrick();if(RACE){$('combo').classList.add('hidden');st='win';winT=0;bank();sfx('win');FX.cross({race:true});NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';winT=0;buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;gemLine(gemSync());gemUI();if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
  const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
- sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();$('again').textContent='Next level';
+ sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();$('again').textContent='Next level';wonLv=stL;$('retryLv').dataset.cost=EN.cost;$('retryLv').classList.remove('hidden');
  updAds();FX.cross({word:bw?'Boss beaten!':stN===3?'Perfect!':'Level complete!',secs:1.5});
  setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();overBal(true);FX.card({card:$('over').firstElementChild,stars:$('stars'),n:stN,final:$('final'),again:$('again'),title:$('ovTitle'),boss:!!bw});}},1500);askRating(!bonked&&!(BS&&!BS.won));}
 // ---- Apple's own rating box: only just after a win (never a crash), after a few good runs, at most every 40 days from our side.
