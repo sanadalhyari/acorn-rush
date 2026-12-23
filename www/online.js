@@ -141,6 +141,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onMic{position:fixed;left:14px;bottom:calc(40px + var(--sb,0px));z-index:26;margin:0;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font-size:24px;background:rgba(30,20,10,.6);box-shadow:none}
 #onMic[aria-pressed=true]{background:#2fa37f}
 #onPlace{background:#3a7bd5}
+#onl .onMore{flex:none;margin:0 0 0 6px;width:34px;height:30px;min-height:0;padding:0;border-radius:10px;font-size:18px;line-height:1;background:rgba(0,0,0,.06);color:inherit;box-shadow:none}
 #onStand{position:fixed;right:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
 #onStand li{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:8px;line-height:1.25;white-space:nowrap}
 #onStand li.me{background:rgba(255,255,255,.22);font-weight:700}
@@ -262,6 +263,7 @@ class Room{
     pc.onicecandidate=e=>{if(e.candidate)this.send('ice',{c:e.candidate.toJSON()},id);};
     pc.ondatachannel=e=>this.wire(p,e.channel);
     pc.ontrack=e=>{
+      if(!voiceWith(this,id))return; // blocked player or voice off: never play them
       if(!p.audio){p.audio=new Audio();p.audio.autoplay=true;p.audio.setAttribute('playsinline','');document.body.appendChild(p.audio);p.audio.style.display='none';}
       p.audio.srcObject=e.streams[0]||new MediaStream([e.track]);p.audio.muted=p.muted||deaf;playAudio(p);
       watchLevel(p);
@@ -272,7 +274,7 @@ class Room{
       else if(s==='connected'||s==='completed'){clearTimeout(p.rt);p.tries=0;p.failed=false;}
       if(this.onChange&&!this.race)this.onChange();};
     if(ME.id<id){
-      if(this.voice){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
+      if(voiceWith(this,id)){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
       this.wire(p,pc.createDataChannel('pos',{ordered:false,maxRetransmits:0}));
       pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:pc.localDescription.toJSON()},id)).catch(e=>console.warn('[online] offer',e));
     }
@@ -293,7 +295,8 @@ class Room{
         await pc.setRemoteDescription(m.d);
         if(m.d.type==='offer'){
           const tr=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio');
-          if(tr&&this.voice){tr.direction='sendrecv';p.sender=tr.sender;if(mic.track)await p.sender.replaceTrack(mic.track);}
+          if(tr&&!voiceWith(this,m.f))tr.direction='inactive';
+          if(tr&&voiceWith(this,m.f)){tr.direction='sendrecv';p.sender=tr.sender;if(mic.track)await p.sender.replaceTrack(mic.track);}
           await pc.setLocalDescription(await pc.createAnswer());this.send('sdp',{d:pc.localDescription.toJSON()},m.f);
         }
         for(const c of p.cands)await pc.addIceCandidate(c).catch(()=>{});p.cands=[];
@@ -328,11 +331,37 @@ class Room{
 const mic={track:null,stream:null,an:null,buf:null,lvl:0};
 let deaf=false,micDenied=false;
 const isMuted=id=>(ME.muted||[]).includes(id);
+// ---------- safety: block, report, and voice off for younger players (App Store guideline 1.2) ----------
+const isBlocked=id=>(ME.blocked||[]).includes(id);
+const voiceOK=()=>!(window.NM&&window.NM.voiceAllowed===false);       // a missing value means allowed
+const voiceWith=(r,id)=>!!(r&&r.voice&&voiceOK()&&!isBlocked(id));
+function setBlocked(id,on){
+  ME.blocked=(ME.blocked||[]).filter(x=>x!==id);if(on)ME.blocked.push(id);ME.blocked=ME.blocked.slice(-100);saveMe();
+  const p=room&&room.peers&&room.peers.get(id);
+  if(p&&on){ // cut the voice link both ways at once: stop playing them, stop sending my mic
+    if(p.audio){p.audio.muted=true;p.audio.srcObject=null;p.audio.remove();p.audio=null;}
+    if(p.sender)p.sender.replaceTrack(null).catch(()=>{});p.sender=null;p.an=null;}
+}
+function supportAddr(){try{return(window.NM&&NM.CONFIG&&NM.CONFIG.links&&NM.CONFIG.links.support)||'';}catch(e){return'';}}
+function reportPlayer(id,name){
+  const to=supportAddr();if(!to)return;
+  const body=['I want to report a player in Acorn Rush.','','Racing name: '+name,'Player id: '+id,'Room: '+((room&&room.code)||'-'),'Time: '+new Date().toISOString(),'My player id: '+ME.id,'','What happened:',''].join('\n');
+  const u='mailto:'+to+'?subject='+encodeURIComponent('Report a player: '+name)+'&body='+encodeURIComponent(body);
+  if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())location.href=u;else window.open(u,'_blank');
+}
+function playerView(id,name,back){
+  const b=isBlocked(id),acts=el('div','onActs');
+  acts.append(btn(b?'Unblock':'🚫 Block',()=>{setBlocked(id,!b);NG.toast(b?name+' unblocked':name+' blocked. You won’t hear them or be matched with them.');back();},b?'onSoft':'onBtn'));
+  if(supportAddr())acts.append(btn('⚠️ Report',()=>reportPlayer(id,name),'onSoft'));
+  acts.append(btn('Back',back,'onSoft'));
+  view([el('h1','',name),el('p','sub',b?'You have blocked this player.':'Blocking stops their voice and keeps them out of your quick races. Report sends our team an email about them.'),acts]);
+}
+function moreBtn(id,name,back){const b=btn('⋯',()=>playerView(id,name,back),'onMore');b.setAttribute('aria-label','Report or block '+name);return b;}
 function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;ME.muted=(ME.muted||[]).filter(x=>x!==p.id);if(on)ME.muted.push(p.id);ME.muted=ME.muted.slice(-50);saveMe();}
 // phones can block a voice that starts without a tap: retry on the next tap anywhere
 function playAudio(p){if(!p.audio)return;const pr=p.audio.play();if(pr&&pr.catch)pr.catch(()=>{p.blocked=true;});}
 addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});},true);
-async function micOn(){
+async function micOn(){if(!voiceOK())return false;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){NG.toast('Voice chat is not available on this device');return false;}
   try{
     mic.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
@@ -352,7 +381,7 @@ micBtn.onclick=toggleMic;
 function toggleDeaf(){deaf=!deaf;deafBtn.setAttribute('aria-pressed',String(deaf));deafBtn.textContent=deaf?'🔇':'🔈';deafBtn.setAttribute('aria-label',deaf?'Hear everyone again':'Mute everyone');
   if(room&&room.peers)for(const p of room.peers.values())if(p.audio)p.audio.muted=p.muted||deaf;if(room&&room.onChange&&!room.race)room.onChange();}
 deafBtn.onclick=toggleDeaf;
-function showMic(){const v=!!(room&&room.voice);micBtn.classList.toggle('hidden',!v);deafBtn.classList.toggle('hidden',!v);}
+function showMic(){const v=!!(room&&room.voice&&voiceOK());micBtn.classList.toggle('hidden',!v);deafBtn.classList.toggle('hidden',!v);}
 // the mic never stays on in the background
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mic.track){micOff();}});
 // who is talking: levels from each friend's voice, held briefly so the highlight doesn't flicker
@@ -389,22 +418,23 @@ async function joinRoom(code){
 NO.leave=async function(){await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();}; // from the in-race pause menu
 async function leaveRoom(){if(room){const r=room;room=null;await r.leave();}micOff();micBtn.classList.add('hidden');deafBtn.classList.add('hidden');clearRivals();NO.inRace=false;}
 function lobbyView(){
-  if(!room||room.race)return;
+  if(!room||room.race)return;showMic();if(!voiceOK()&&mic.track)micOff();
   const r=room,ul=el('ul','onList');
   for(const m of r.members){
     const li=el('li',m.id===ME.id?'me':'');const dot=el('span','onDot');dot.style.background=hx((m.eq&&deckOf(m.eq))||0xb5542a);
     li.append(dot,el('span','nm',m.name+(m.id===r.host?' · host':'')+(m.id===ME.id?' (you)':'')+(m.busy?' · racing':'')));
     const p=r.peers.get(m.id);
-    if(p&&r.voice){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    if(p&&voiceWith(r,m.id)){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    if(m.id!==ME.id){if(isBlocked(m.id))li.querySelector('.nm').textContent+=' · blocked';li.append(moreBtn(m.id,m.name,lobbyView));}
     ul.append(li);
   }
   const acts=el('div','onActs');
   if(r.isHost){const s=btn(r.members.length>1?'Start race':'Start (waiting for friends)',()=>hostStart(),'onBtn');s.disabled=r.members.length<2;acts.append(s);}
   else acts.append(el('p','onNote','Waiting for the host to start…'));
-  if(r.voice){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
+  if(r.voice&&voiceOK()){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
   if(!r.quick&&CONFIG.server)acts.append(btn('📨 Invite a friend',()=>inviteView(r),'onSoft'));
   acts.append(btn('Leave',async()=>{await leaveRoom();menuView();},'onSoft'));
-  const hint=r.voice&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
+  const hint=r.voice&&voiceOK()&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
   view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,hint,acts,
     r.members.length>=CONFIG.maxPlayers&&el('p','onNote','The room is full.')]);
 }
@@ -431,13 +461,16 @@ async function quickMatch(){
   const waiting=()=>{const st=ch.presenceState(),l=[];for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)l.push(m);}return l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));};
   ch.on('presence',{event:'sync'},()=>{const l=waiting();ul.replaceChildren(...l.map(m=>{const li=el('li',m.id===ME.id?'me':'');const d=el('span','onDot');d.style.background=hx(deckOf(m.eq)||0xb5542a);li.append(d,el('span','nm',m.name+(m.id===ME.id?' (you)':'')));return li;}));note.textContent=l.length>1?'Starting soon…':'Looking for other squirrels…';});
   ch.on('broadcast',{event:'match'},async({payload})=>{if(done||!payload.ids.includes(ME.id))return;await qm.stop();const r=await enter(payload.code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,payload.ids);};lobbyView();autoStart(r,payload.ids);}});
-  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO});});
+  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO,bl:(ME.blocked||[]).slice(-50)});});
   const tick=setInterval(async()=>{
     if(done)return;const l=waiting();
     if(l.length<2||l[0].id!==ME.id){leadSince=0;return;}
     leadSince=leadSince||Date.now();
     if(l.length>=CONFIG.maxPlayers||Date.now()-leadSince>6000){
-      const ids=l.slice(0,CONFIG.maxPlayers).map(m=>m.id),code='Q'+newCode()+newCode();
+      const clash=(a,b)=>(a.bl||[]).includes(b.id)||(b.bl||[]).includes(a.id)||isBlocked(a.id)||isBlocked(b.id);
+      const pick=[l[0]];for(const m of l.slice(1)){if(pick.length>=CONFIG.maxPlayers)break;if(!pick.some(x=>x!==m&&clash(x,m)))pick.push(m);}
+      if(pick.length<2)return;
+      const ids=pick.map(m=>m.id),code='Q'+newCode()+newCode();
       ch.send({type:'broadcast',event:'match',payload:{ids,code}});
       await qm.stop();const r=await enter(code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,ids);};lobbyView();autoStart(r,ids);}
     }
@@ -584,7 +617,7 @@ function resultsView(){
   rows.sort((a,b)=>(a.f?a.f.time:1e12)-(b.f?b.f.time:1e12));
   const ul=el('ul','onList');let myRank=0;
   rows.forEach((r,i)=>{const li=el('li',r.id===ME.id?'me':'');if(r.id===ME.id)myRank=i+1;
-    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));ul.append(li);});
+    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));if(!r.bot&&r.id!==ME.id)li.append(moreBtn(r.id,r.nm,resultsView));ul.append(li);});
   const humans=race.ids.filter(id=>!String(id).startsWith('b')).length;
   if(myRank===1&&race.my&&humans>=2&&!race.counted){race.counted=true;submit('wins',1);}
   const title=myRank===1?'You won!':myRank?('You came #'+myRank):'Race over';
