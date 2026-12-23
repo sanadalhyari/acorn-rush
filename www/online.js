@@ -238,7 +238,7 @@ class Room{
     this.ch.on('presence',{event:'sync'},()=>this.sync());
     this.ch.on('broadcast',{event:'m'},({payload})=>this.onMsg(payload,'srv'));
     await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),10000);this.ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);res();}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s));}});});
-    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:false});
+    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:false});
   }
   sync(){
     const st=this.ch.presenceState();const list=[];
@@ -324,7 +324,7 @@ class Room{
     }
     if(viaSrv&&t-(this.lastSrv||0)>=1000/POS_HZ_SERVER){this.lastSrv=t;this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});}
   }
-  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:b}).catch(()=>{});}
+  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:b}).catch(()=>{});}
   async leave(){this.closed=true;for(const id of[...this.peers.keys()])this.drop(id);try{await this.ch.untrack();}catch(e){}try{await client().removeChannel(this.ch);}catch(e){}}
 }
 
@@ -442,8 +442,9 @@ function lobbyView(){
 function hostStart(){
   const r=room;if(!r||!r.isHost)return;
   const ids=r.members.filter(m=>!m.busy).slice(0,CONFIG.maxPlayers).map(m=>m.id);
-  const world=(Math.random()*NG.worlds.length)|0;
+  const world=(Math.random()*5)|0; // builds from before the new worlds only have these five, and take the world from the level
   const g={seed:(Math.random()*2**31)|0,world,level:2+world,ids,delay:3500,k:(Math.random()*1e9)|0};
+  if(r.members.filter(m=>ids.includes(m.id)).every(m=>m.id===ME.id||m.tv>=2))g.map=NG.raceMap(g.seed); // new tracks only when everyone has them
   r.send('go',g);onGo(Object.assign({f:ME.id},g));
 }
 
@@ -534,13 +535,13 @@ function onGo(g){
   if(!room||room.race&&room.race.k===g.k)return;
   if(!g.ids.includes(ME.id)){if(room.onChange)room.onChange();return;}// a race started without us (we joined late): wait for the next one
   clearRivals();
-  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
+  room.race={seed:g.seed,world:g.world,map:NG.mapOK(g.map)?g.map:null,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
   for(const id of g.ids){if(id===ME.id)continue;const m=room.members.find(x=>x.id===id);const r=addRival(id,m?m.name:'Squirrel',m&&m.eq);r.s={x:gridX(g.ids,id),h:0,z:0,vx:0,sp:0,t:now()};}
   beginCountdown(g.delay);
 }
 function beginCountdown(ms){
   const race=room.race;NO.inRace=true;ov.classList.add('hidden');room.setBusy&&room.setBusy(true);
-  NG.raceStart({seed:race.seed,world:race.world,level:race.level,x:gridX(race.ids,ME.id)});
+  NG.raceStart({seed:race.seed,world:race.world,map:race.map,level:race.level,x:gridX(race.ids,ME.id)});
   count.classList.remove('hidden');const end=now()+ms;
   const step=()=>{if(!room||room.race!==race)return count.classList.add('hidden');const left=end-now();
     if(left<=0){count.textContent='Go!';NG.go();race.start=now();NG.sfx(990,.25,'triangle');setTimeout(()=>count.classList.add('hidden'),700);return;}
@@ -553,8 +554,8 @@ async function botRace(){
   if(room)await leaveRoom();
   room={code:'CPU',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,
     send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
-  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*NG.worlds.length)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
-  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
+  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*5)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
+  room.race={seed:g.seed,world:g.world,map:NG.raceMap(g.seed),level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
   const used=new Set([ME.name]);
   for(const id of['b1','b2','b3']){let n;do n=newName();while(used.has(n));used.add(n);
     const r=addRival(id,n,NG.randomLook(),true);r.ai={skill:.86+Math.random()*.16,wob:Math.random()*6,x:gridX(g.ids,id),tx:gridX(g.ids,id),stun:0,z:0,sp:16};r.s={x:r.ai.x,h:0,z:0,vx:0,sp:0,t:now()};}
@@ -638,11 +639,12 @@ function resultsView(){
 // ---------- weekly event: one special track a week, its own leaderboard, a prize hat ----------
 // Everyone gets the same track all week (seed and world come from the week). Score = acorns in one run.
 // Collecting EVENT.goal acorns on it wins the Champion laurel hat (index.html: SHOP hats 'laurel', NG.giveItem).
-const EVENT={goal:250,hat:'laurel'};
+const EVENT={goal:250,hat:'laurel',wideFrom:'2027-W02'};
 function eventInfo(){
   const w=isoWeek(),n=parseInt(w.slice(6),10)||1;let h=2166136261;for(const ch of'acorn-event-'+w)h=Math.imul(h^ch.charCodeAt(0),16777619);
-  const world=n%NG.worlds.length,d=new Date(),day=d.getUTCDay()||7,ends=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+8-day);
-  return{week:w,seed:(h>>>0)%2147483647,world,level:world+6,name:NG.worlds[world],ends};
+  // From this week on the event visits all the worlds. Before it, the first five, so a week never changes its track halfway.
+  const wide=w>=EVENT.wideFrom,world=n%(wide?NG.worlds.length:5),d=new Date(),day=d.getUTCDay()||7,ends=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+8-day);
+  return{week:w,seed:(h>>>0)%2147483647,world,level:world%5+6,map:wide?{z:world,s:'classic',m:'day'}:null,name:NG.worlds[world],ends};
 }
 function endsIn(ms){const h=Math.max(1,Math.round((ms-Date.now())/36e5));return h>=48?Math.round(h/24)+' days':h+' hours';}
 const hasPrize=()=>NG.owns?NG.owns('hats',EVENT.hat):ME.prize===EVENT.hat;
@@ -666,7 +668,7 @@ async function eventRace(){
   const e=eventInfo();
   room={code:'EVENT',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,event:e,
     send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
-  room.race={seed:e.seed,world:e.world,level:e.level,ids:[ME.id],k:1,start:0,my:null,firstFin:0};
+  room.race={seed:e.seed,world:e.world,map:e.map,level:e.level,ids:[ME.id],k:1,start:0,my:null,firstFin:0};
   beginCountdown(3000);
 }
 function eventResults(){
