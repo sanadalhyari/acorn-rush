@@ -1135,7 +1135,7 @@ addEventListener('pointerup',()=>{if(aimDrag&&st==='aim')launch();aimDrag=null;}
 // sound
 // ---- sound: a small synth engine (effects bus + music bus + speed-linked wind), no audio files needed ----
 let ac=null,AU=null;
-function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){return;}
+function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});}catch(e){return;}
  if(AU||!ac)return;const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.connect(ac.destination);
  const sfx=ac.createGain(),mus=ac.createGain();sfx.connect(comp);mus.connect(comp);
  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -1145,7 +1145,25 @@ function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioCont
  wsrc.connect(wf).connect(wg).connect(sfx);wsrc.connect(sf).connect(sg).connect(sfx);wsrc.start();
  AU={sfx,mus,nb,wf,wg,sf,sg,next:0,step:0,on:false};audioVol();}
 function audioVol(){if(!AU)return;const t=ac.currentTime;AU.sfx.gain.setTargetAtTime(D.set.snd?1:0,t,.05);AU.mus.gain.setTargetAtTime(D.set.mus!==0?.55:0,t,.2);}
-addEventListener('pointerdown',()=>{if(!AU)audioInit();else if(ac.state==='suspended')ac.resume();},{capture:true});
+// ---- keep the sound alive. iOS stops web audio after ads, calls, Control Center, headphone or microphone changes, and does not
+// restart it: the state is then 'interrupted' (not 'suspended'), or still says 'running' while the audio clock stands still.
+// So sound is checked twice a second and on every tap, and restarted unless the game means to be silent (paused, in the background, ad on screen).
+const SND={active:true,ad:false,clock:-1,moved:0,tried:0,fails:0};
+function sndWanted(){return SND.active&&!SND.ad&&!document.hidden&&st!=='paused';}
+function sndSleep(){try{ac&&ac.suspend().catch(()=>{});}catch(e){}}
+function sndCheck(tap){if(!AU||!sndWanted()){SND.clock=-1;SND.fails=0;return;}const now=performance.now();
+ if(ac.state==='running'){const c=ac.currentTime;if(c!==SND.clock){if(SND.clock>=0)SND.fails=0;SND.clock=c;SND.moved=now;return;}if(now-SND.moved<1500)return;}
+ // several restarts did not help: on a tap, start over with a new audio engine
+ if(ac.state==='closed'||tap&&SND.fails>=3){const old=ac;ac=AU=null;SND.fails=0;SND.clock=-1;try{old.close().catch(()=>{});}catch(e){}audioInit();return;}
+ if(!tap&&now-SND.tried<1000)return;if(now-SND.tried>=1000)SND.fails++;SND.tried=now;
+ // a stuck 'running' engine only restarts after being suspended first
+ try{if(ac.state==='running'){SND.moved=now;ac.suspend().then(()=>{if(sndWanted())return ac.resume();}).catch(()=>{});}else ac.resume().catch(()=>{});}catch(e){}}
+function sndTap(){SND.active=true;SND.ad=false; // a tap that reaches the game means it is in front and no ad covers it
+ if(!AU){if(sndWanted())audioInit();}else sndCheck(true);}
+for(const ev of['pointerdown','touchend'])addEventListener(ev,sndTap,{capture:true,passive:true});
+for(const ev of['focus','pageshow'])addEventListener(ev,()=>sndCheck());
+setInterval(sndCheck,500);
+NM.onAdScreen=on=>{SND.ad=on;if(on)sndSleep();else sndCheck();};
 function ok(){return AU&&ac.state==='running'&&D.set.snd;}
 // one shaped tone: f -> f2 slide, attack/decay envelope
 function tone(f,dur,type,vol,f2,delay,dest){if(!AU||ac.state!=='running')return;try{const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);
@@ -1654,10 +1672,9 @@ function resume(){if(RACE&&st!=='paused'){$('paused').classList.add('hidden');re
   e.textContent=n;e.classList.remove('hidden','pop');void e.offsetWidth;e.classList.add('pop');beep(n===1?880:660,.12,'triangle');buzz(10);n--;cdT=setTimeout(tick,700);};tick();}
 let cdT=0;
 $('pauseBtn').onclick=pause;$('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());$('leaveRace').onclick=()=>{$('paused').classList.add('hidden');if(NO.leave)NO.leave();};$('resume').onclick=resume;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){RM.sync();if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
-addEventListener('touchend',()=>{if(!AU)audioInit();else if(ac.state==='suspended'&&st!=='paused'&&!document.hidden)ac.resume();},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){RM.sync();if(!RACE)pause();sndSleep();}else sndCheck();});
 if(NM.native){try{const Cap=window.Capacitor,App=Cap.registerPlugin('App');const safe=p=>{try{p&&p.catch&&p.catch(()=>{});}catch(e){}};
- safe(App.addListener('appStateChange',s=>{if(s.isActive)RM.resumed();else RM.sync();if(!s.isActive){if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}}));
+ safe(App.addListener('appStateChange',s=>{SND.active=s.isActive;if(s.isActive)RM.resumed();else RM.sync();if(!s.isActive){if(!RACE)pause();sndSleep();}else sndCheck();}));
  safe(App.addListener('backButton',()=>{if(!$('shop').classList.contains('hidden'))closeShop();else if(st==='play')pause();else if(st==='paused')resume();else safe(App.minimizeApp());}));
  safe(Cap.registerPlugin('StatusBar').hide());}catch(e){console.warn('native setup',e);}}
 const skyC=new T.Color(),fogC=new T.Color();
