@@ -162,7 +162,8 @@ const count=el('div','hidden');count.id='onCount';document.body.appendChild(coun
 const micBtn=el('button','hidden','🎤');micBtn.id='onMic';micBtn.setAttribute('aria-pressed','false');micBtn.setAttribute('aria-label','Microphone');document.body.appendChild(micBtn);
 const deafBtn=el('button','hidden','🔈');deafBtn.id='onDeaf';deafBtn.setAttribute('aria-pressed','false');deafBtn.setAttribute('aria-label','Mute everyone');document.body.appendChild(deafBtn);
 let backTo=null; // which game screen to show again when the panel closes
-function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');
+function openPanel(render){if(window.FX)FX.clear(); // a win celebration ends when the screen changes
+  const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');
  if(!NO.inRace){for(const id of['hud','speed','kmh','prog','combo','ghostTag','aim'])if($(id))$(id).classList.add('hidden');if($('pows'))$('pows').innerHTML='';} // the last solo run's numbers shouldn't show behind the race panel
  ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}

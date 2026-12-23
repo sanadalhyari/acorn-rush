@@ -33,7 +33,7 @@
   }
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; raf = 0;
-    step(dt);
+    try { step(dt); } catch (e) { console.warn('celebration', e); clear(); return; } // never leave a frozen picture on the screen
     if (bits.length || acts.length) raf = requestAnimationFrame(frame); else stop();
   }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; } }
@@ -176,7 +176,7 @@
     const line = window.I18N ? I18N.src(o.final) : o.final.textContent, m = /\d[\d,]*/.exec(line); // whatever the line says, its first number counts up
     if (m) { const to = +m[0].replace(/,/g, ''); if (to) count(o.final, 0, to, .25, Math.min(1.1, .3 + to / 60), v => line.replace(m[0], v.toLocaleString())); }
     [...o.stars.querySelectorAll('b')].forEach((b, i) => {
-      b.style.animation = 'none'; b.style.scale = 0; const d = .4 + i * .38; undo.push(() => { b.style.scale = b.style.rotate = ''; });
+      b.style.animation = 'none'; b.style.scale = 0; const d = .4 + i * .38; undo.push(() => { b.style.scale = b.style.rotate = b.style.opacity = ''; });
       act(d, .24, k => { const e = k * k; b.style.scale = 4 - 3 * e; b.style.opacity = cl(k * 3); b.style.rotate = (1 - e) * -200 + 'deg'; }, () => {
         b.style.scale = b.style.rotate = b.style.opacity = ''; const p = mid(b); sparks(p.x, p.y, 22, 420); ring(p.x, p.y, 60, '#ffd34a'); pop(b, 0, .35, .5); shake(o.card, 3 + i * 2); H.sfx('star', i); H.buzz(15 + i * 12);
       });
