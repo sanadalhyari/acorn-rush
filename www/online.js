@@ -117,7 +117,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onl{z-index:30}
 #onl .card{max-width:420px;text-align:left}
 #onl h1{font-size:34px;text-align:center}
-#onl .onActs button{flex:1 1 140px;border-radius:18px}
+#onl .onActs button{flex:1 1 140px;border-radius:18px;white-space:nowrap}
 #onl .sub{text-align:center;font-size:15px;opacity:.8;margin:2px 0 10px}
 .onSeg{display:flex;gap:6px;justify-content:center;margin:8px 0}
 .onList{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -591,6 +591,7 @@ function resultsView(){
   if(room.bots)acts.append(btn('Race again',()=>botRace(),'onBtn'));
   else acts.append(btn(room.isHost?'Race again':'Back to room',()=>{room.race=null;clearRivals();NO.inRace=false;NG.raceQuit(false);room.setBusy(false);lobbyView();},'onBtn'));
   acts.append(btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
+  {const sb=btn('⚙️ Settings',()=>{},'onSoft');sb.setAttribute('data-settings','');acts.append(sb);} // opens the game's settings (index.html click handler)
   ov.classList.remove('hidden');
   view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
     humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
