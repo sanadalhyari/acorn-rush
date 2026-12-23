@@ -123,6 +123,9 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 .premhead{grid-column:1/-1;font-weight:700;font-size:17px;color:#d2481c;margin:8px 2px 0}
 .inc{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}.inc i{font-style:normal;font-size:12px;background:#f1e2c8;border-radius:999px;padding:2px 8px}
 .item small em.pw{display:block;font-style:normal;font-weight:700;color:#2f7fd5;margin-top:3px}
+#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;pointer-events:none;font:800 140px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:6px #3a2410;paint-order:stroke;text-shadow:0 8px 0 rgba(58,36,16,.35)}
+#cd.hidden{display:none}#cd.pop{animation:cdPop .7s ease-out both}
+@keyframes cdPop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.85);opacity:0}}
 .item.flash{border-color:#ff8a1f;box-shadow:0 0 0 4px #ffd34a}
 .rar{font-size:11px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:1px 8px;align-self:flex-start;color:#fff}
 .r1{background:#8a9aa8}.r2{background:#3a7bd5}.r3{background:#8a5ad6}.r4{background:linear-gradient(90deg,#f4a020,#e8251a)}
@@ -256,6 +259,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="x" data-close="map" aria-label="Close">✕</button>
 <h1>Levels</h1><p class="keys" id="mapTot"></p><div id="mapBody"></div>
 </div></div>
+<div id="cd" class="hidden" aria-live="assertive"></div>
 <div class="ov hidden" id="paused"><div class="card">
 <div class="enBig" aria-hidden="true">⏸️</div>
 <h1 id="pTitle">Paused</h1>
@@ -1470,7 +1474,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]
 // ---- anonymous game statistics (stats.js): on by default, with a switch in Settings ----
 if(D.set.stat==null)D.set.stat=1;
 $('statRow').classList.toggle('hidden',!ST.enabled);
-ST.init({on:()=>!!D.set.stat,runs:D.runs||0,playing:()=>!RACE&&(st==='play'||st==='paused'),progress:()=>-pz/LEN});
+ST.init({on:()=>!!D.set.stat,runs:D.runs||0,playing:()=>!RACE&&(st==='play'||st==='paused'||st==='resume'),progress:()=>-pz/LEN});
 // ---- phone reminders (reminders.js): on by default; the phone's permission question comes after a run, once the spin is unlocked ----
 if(!D.set.remV){D.set.remV=1;D.set.rem=1;} // build 8 and 9 saves had reminders off by default
 if(!window.RM)window.RM={enabled:false,on:()=>false,energyWorth:()=>false,undecided:()=>false,init(){},sync(){},resumed(){},allow:async()=>false}; // reminders.js missing: everything else still works
@@ -1538,9 +1542,13 @@ function goalLine(crashed){const g=[],L=level;if(crashed){const nm=nearMiss();if
  const e=$('goal');e.textContent=g.join(' ');e.classList.toggle('hidden',!g.length);}
 function showZone(){const z=$('zone');z.textContent='Level '+level+' · '+(BS?bossLine(level):ZONES[curZone].name);z.style.opacity=1;setTimeout(()=>z.style.opacity=0,1800);}
 // ---- pause (button, app switch, Android back) ----
-function pause(){if(st!=='play')return;drag=null;const r=!!RACE;$('pTitle').textContent=r?'Race menu':'Paused';$('pText').textContent=r?'The race keeps going for everyone else while this is open.':'Nutmeg is waiting on the slope.';
+function pause(){if(st==='resume'){clearTimeout(cdT);$('cd').classList.add('hidden');st='play';}if(st!=='play')return;drag=null;const r=!!RACE;$('pTitle').textContent=r?'Race menu':'Paused';$('pText').textContent=r?'The race keeps going for everyone else while this is open.':'Nutmeg is waiting on the slope.';
  $('resume').textContent=r?'Keep racing':'Keep sliding';$('leaveRace').classList.toggle('hidden',!(r&&NO.leave));$('paused').classList.remove('hidden');if(r)return;st='paused';try{ac&&ac.suspend()}catch(e){}}
-function resume(){if(RACE&&st!=='paused'){$('paused').classList.add('hidden');return;}if(st!=='paused')return;$('paused').classList.add('hidden');last=performance.now();st='play';try{ac&&ac.resume()}catch(e){}}
+function resume(){if(RACE&&st!=='paused'){$('paused').classList.add('hidden');return;}if(st!=='paused')return;$('paused').classList.add('hidden');try{ac&&ac.resume()}catch(e){}
+ // solo runs count down 3, 2, 1 before Nutmeg moves again (Sanad, 2026-12-23); races never stop, so they have no countdown
+ st='resume';let n=3;const e=$('cd');const tick=()=>{if(st!=='resume')return;if(n===0){e.classList.add('hidden');last=performance.now();st='play';sfx('go');return;}
+  e.textContent=n;e.classList.remove('hidden','pop');void e.offsetWidth;e.classList.add('pop');beep(n===1?880:660,.12,'triangle');buzz(10);n--;cdT=setTimeout(tick,700);};tick();}
+let cdT=0;
 $('pauseBtn').onclick=pause;$('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());$('leaveRace').onclick=()=>{$('paused').classList.add('hidden');if(NO.leave)NO.leave();};$('resume').onclick=resume;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){RM.sync();if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
 addEventListener('touchend',()=>{if(!AU)audioInit();else if(ac.state==='suspended'&&st!=='paused'&&!document.hidden)ac.resume();},{capture:true,passive:true});
@@ -1609,7 +1617,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   hog.scale.set(.68*(1+pull*.14),.68*(1-pull*.16),.68);hog.position.y=HY-pull*.06;hog.rotation.set(pull*.25,0,0);
   tail.rotation.x=Math.sin(now/200)*.12-.3-pull*.3;head.rotation.set(-.1,0,Math.sin(now/400)*.08);
   $('aim').querySelector('i').style.width=Math.round(pull*100)+'%';$('aimTxt').textContent=pull>.9?'Max power! Let go!':pullT>.05?'Let go to launch!':'Pull back and let go!';
- }else if(st==='paused'||st==='count'){}else if(st==='over'){hog.rotation.z+=dt*6;bossOver(dt,now);}else if(st==='win'){v*=Math.pow(air?.995:.97,dt*60);pz-=v*dt;const gw=H(px,pz); // finish line crossed mid-jump: fly on and land, no snap to the ground
+ }else if(st==='paused'||st==='count'||st==='resume'){}else if(st==='over'){hog.rotation.z+=dt*6;bossOver(dt,now);}else if(st==='win'){v*=Math.pow(air?.995:.97,dt*60);pz-=v*dt;const gw=H(px,pz); // finish line crossed mid-jump: fly on and land, no snap to the ground
   if(air){vy-=18*dt;Y+=vy*dt;if(Y<=gw){Y=gw;air=false;squash=.6;puff(px,Y,pz,8,4,SPRAY[curZone]);}}else Y=gw;py=Y-gw;
   P.position.set(px,Y,pz);pitch+=((air?Math.atan2(vy,Math.max(v,1))*.8:Math.atan(slopeAt(px,pz)))-pitch)*Math.min(1,dt*10);P.rotation.set(pitch,0,0);
   squash=Math.max(0,squash-dt*3.5);hog.scale.setScalar(.68);{const k=Math.round(v*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.querySelector('em').textContent='';e.className=e.classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width=Math.min(100,v/64*100)+'%';}}hog.position.y=HY+(air?.08:Math.abs(Math.sin(now/150))*.4);}
@@ -1673,7 +1681,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),ground:H,len:()=>LEN,toast,sfx:beep,
   S.add(g);return r;}};
 if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // online.js missing: everything else still works
 reset();st='menu';$('loading').remove();$('start').classList.remove('hidden');$('go').textContent=level>1?'Play level '+level:'Play';$('bestStart').textContent=startLine();renderBoosts();updDots();gateUI();applyComfort();if(canStreak()&&D.howto&&(D.runs||0)>=3){renderDaily();$('daily').classList.remove('hidden');}
-if(NM.sim)window.__dbg=()=>({D,objs,nuts,runGain,air:Y-H(px,pz)}); // browser tests only (?sim)
+if(NM.sim)window.__dbg=()=>({D,objs,nuts,runGain,st,air:Y-H(px,pz)}); // browser tests only (?sim)
 window.__gameStarted=true;if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
 requestAnimationFrame(loop);
 }}
