@@ -141,7 +141,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onMic{position:fixed;left:14px;bottom:calc(40px + var(--sb,0px));z-index:26;margin:0;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font-size:24px;background:rgba(30,20,10,.6);box-shadow:none}
 #onMic[aria-pressed=true]{background:#2fa37f}
 #onPlace{background:#3a7bd5}
-#onStand{position:fixed;left:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
+#onStand{position:fixed;right:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
 #onStand li{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:8px;line-height:1.25;white-space:nowrap}
 #onStand li.me{background:rgba(255,255,255,.22);font-weight:700}
 #onStand .p{width:14px;text-align:center;opacity:.85}#onStand .n{flex:1;max-width:70px;overflow:hidden;text-overflow:ellipsis}#onStand .m{opacity:.95;font-variant-numeric:tabular-nums}
