@@ -151,3 +151,9 @@ Optional: purchases are trusted on the device. If you want server-side receipt c
 - The privacy policy template now has Online play and Voice chat sections.
 
 **Test online play in a browser:** `npm run serve`, then open `http://localhost:8080/` in two different browsers (for example Chrome and Firefox, so each gets its own player), create a room in one and join it from the other. A browser on another device works too, if it can reach your computer.
+
+## Ship levels
+- Levels 6, 14, 21, 27, 37, 42 and 49, and now and then after 50: `sea` in the `LEVELS` table of `www/index.html`. Never in races.
+- Slide sideways to steer, down to dive, up to come back and leap out. A quick tap dives, comes up, or flips in the air.
+- The code is the block "ship levels". `spath(d)` is the safe line that acorns and rings sit on; `seaWalls` are the log booms (dive) and reefs (come up).
+- Ship designs: make a group with `shipG(id)`, put moving parts in `SHIPFX`, show it with `showShip(id)`. Nose towards -z, about 4 long and 2 wide, seat ring at (0, 1.1, .16), waterline at y = .3. All designs collide the same.

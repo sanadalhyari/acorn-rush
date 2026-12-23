@@ -64,6 +64,10 @@
       'Fly through the rings!': 'طِر عبر الحلقات!', 'Slide your finger to fly up, down and sideways': 'حرّك إصبعك لتطير لأعلى ولأسفل وعلى الجانبين', 'Tilt to steer, slide up or down to climb or dive': 'أمِل الهاتف للتوجيه، وحرّك إصبعك لأعلى أو لأسفل للصعود والنزول',
       'Tap to do a barrel roll': 'انقر لتلتفّ الطائرة حول نفسها', 'Ring! +{n} 🌰': 'حلقة! +{n} 🌰', 'Barrel roll! +{n} 🌰': 'لفّة بهلوانية! +{n} 🌰', 'Ring streak ×{n}! +{n2} 🌰': 'حلقات متتالية ×{n}! +{n2} 🌰',
       'On ✈️ levels Nutmeg flies a plane.': 'في مستويات ✈️ تقود جوزة طائرة.',
+      // ---- ship levels ----
+      'Ship and dive': 'السفينة والغوص', 'Dive under the logs, then leap back out!': 'اغطس تحت جذوع الخشب ثم اقفز خارج الماء!', 'Dive under the logs!': 'اغطس تحت جذوع الخشب!', 'Come up over the reef!': 'اصعد فوق الشعاب!',
+      'Slide your finger to steer, down to dive and up to leap': 'حرّك إصبعك للتوجيه، لأسفل لتغطس ولأعلى لتقفز', 'Tilt to steer, slide down to dive and up to leap': 'أمِل الهاتف للتوجيه، وحرّك إصبعك لأسفل لتغطس ولأعلى لتقفز', 'A quick tap dives and comes back up': 'نقرة سريعة للغطس وأخرى للصعود',
+      'Treasure! +{n} 🌰': 'كنز! +{n} 🌰', 'Dolphin flip! +{n} 🌰': 'شقلبة الدلفين! +{n} 🌰',
       'Big air!': 'طيران عالٍ!', 'Perfect landing!': 'هبوط مثالي!', 'Close call! +{n} 🌰': 'نجوت بأعجوبة! +{n} 🌰',
       'Acorn chain ×{n}! +{n2} 🌰': 'سلسلة بلوط ×{n}! +{n2} 🌰', 'Lucky acorn ×3': 'بلوطة الحظ ×3',
       'Smash!': 'تحطيم!', 'Shield popped!': 'انفجر الدرع!', 'Bonk! Keep going': 'طاخ! واصل التزلج',
