@@ -177,8 +177,10 @@
 
     try {
       AdMob.addListener('onRewardedVideoAdReward', () => { rewardEarned = true; });
+      AdMob.addListener('onRewardedVideoAdShowed', () => { adScreen(true); });
       AdMob.addListener('onRewardedVideoAdDismissed', () => { finishReward(); });
       AdMob.addListener('onRewardedVideoAdFailedToShow', e => { step('video failed to show: ' + ((e && e.message) || '')); finishReward(); });
+      AdMob.addListener('interstitialAdShowed', () => { adScreen(true); });
       AdMob.addListener('interstitialAdDismissed', () => { finishInter(); });
       AdMob.addListener('interstitialAdFailedToShow', () => { finishInter(); });
     } catch (e) { step('listeners: ' + ((e && e.message) || e)); }
@@ -204,9 +206,12 @@
     interBusy = false;
   }
 
+  // The game goes quiet while a full-screen ad is up and brings its sound back when the ad closes.
+  const adScreen = on => { try { if (NM.onAdScreen) NM.onAdScreen(on); } catch (e) { log('ad screen hook', e); } };
+
   let rewardEarned = false, rewardResolve = null;
   function finishReward() {
-    const r = rewardResolve; rewardResolve = null; NM._rewardReady = false;
+    const r = rewardResolve; rewardResolve = null; NM._rewardReady = false; adScreen(false);
     if (r) r(rewardEarned);
     rewardEarned = false; loadRewarded(); hooks.onChange();
   }
@@ -228,13 +233,13 @@
       return Promise.resolve(false);
     }
     return new Promise(res => {
-      rewardResolve = res; rewardEarned = false;
+      rewardResolve = res; rewardEarned = false; adScreen(true);
       AdMob.showRewardVideoAd().then(() => { rewardEarned = true; }).catch(() => finishReward());
     });
   };
 
   let interResolve = null;
-  function finishInter() { const r = interResolve; interResolve = null; NM._interReady = false; lastInterAt = Date.now(); if (r) r(); loadInter(); }
+  function finishInter() { const r = interResolve; interResolve = null; NM._interReady = false; adScreen(false); lastInterAt = Date.now(); if (r) r(); loadInter(); }
   /** Call when a run ends (crash or finish line). */
   NM.runEnded = () => { runs++; runsSinceAd++; };
   /** Call before starting the next run. Shows an interstitial when pacing allows; resolves when it's closed. */

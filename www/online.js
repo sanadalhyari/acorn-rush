@@ -361,7 +361,7 @@ function moreBtn(id,name,back){const b=btn('⋯',()=>playerView(id,name,back),'o
 function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;ME.muted=(ME.muted||[]).filter(x=>x!==p.id);if(on)ME.muted.push(p.id);ME.muted=ME.muted.slice(-50);saveMe();}
 // phones can block a voice that starts without a tap: retry on the next tap anywhere
 function playAudio(p){if(!p.audio)return;const pr=p.audio.play();if(pr&&pr.catch)pr.catch(()=>{p.blocked=true;});}
-addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});},true);
+addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state!=='running')actx.resume().catch(()=>{});},true);
 async function micOn(){if(!voiceOK())return false;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){NG.toast('Voice chat is not available on this device');return false;}
   try{
