@@ -20,6 +20,7 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
 | `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
 | `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
+| `dragon_pack` | Non-consumable | Frost dragon set: sled, hat, scarf and trail. Its sled must stay exactly as strong as the Phoenix sled sold for acorns | $14.99 |
 | `royal_pack` | Non-consumable | Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail | $4.99 |
 | `starlight_pack` | Non-consumable | Starlight sled (+15%), Wizard hat, Galaxy scarf, Starlight trail | $3.99 |
 | `ninja_pack` | Non-consumable | Shadow sled (+10%), Ninja headband, Ninja-night scarf, Smoke trail | $2.99 |

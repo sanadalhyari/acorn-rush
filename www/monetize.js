@@ -42,12 +42,13 @@
     // type: 'consumable' (buy many times) or 'non-consumable' (buy once, restorable).
     // price is only a fallback label; the real local price comes from the store.
     products: [
-      // section: deals | packs | acorns | power | club   (sets where it shows in the Premium tab)
-      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Everything bundle', desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$9.99', icon: 'mega', tag: 'Best deal' },
+      // section: deals | legend | packs | acorns | power | club   (sets where it shows in the Premium tab)
+      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Mega bundle',       desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$9.99', icon: 'mega', tag: 'Best deal' },
       { id: 'starter_pack',  type: 'non-consumable', section: 'deals', title: 'Starter pack',     desc: 'No more ads between runs, 2,000 acorns and 3 of every power-up', price: '$3.99', icon: 'starter', tag: 'One time' },
       { id: 'golden_acorn',  type: 'non-consumable', section: 'deals', title: 'Golden acorn',     desc: 'Every acorn you collect counts double, forever', price: '$4.99', icon: 'golden' },
       { id: 'remove_ads',    type: 'non-consumable', section: 'deals', title: 'Remove ads',       desc: 'No more ads between runs. Bonus video ads stay optional.', price: '$2.99', icon: 'noads' },
-      { id: 'royal_pack',    type: 'non-consumable', section: 'packs', title: 'Royal pack',       desc: 'Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail', price: '$4.99', icon: 'royal', tag: 'Legendary' },
+      { id: 'dragon_pack',   type: 'non-consumable', section: 'legend', title: 'Frost dragon set', desc: 'Frost dragon sled (+25% acorns), Dragon horns, Dragon scales, Northern lights trail', price: '$14.99', icon: 'dragon' },
+      { id: 'royal_pack',    type: 'non-consumable', section: 'packs', title: 'Royal pack',       desc: 'Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail', price: '$4.99', icon: 'royal' },
       { id: 'starlight_pack',type: 'non-consumable', section: 'packs', title: 'Starlight pack',   desc: 'Starlight sled (+15% acorns), Wizard hat, Galaxy scarf, Starlight trail', price: '$3.99', icon: 'starlight' },
       { id: 'ninja_pack',    type: 'non-consumable', section: 'packs', title: 'Ninja pack',       desc: 'Shadow sled (+10% acorns), Ninja headband, Midnight scarf, Smoke trail', price: '$2.99', icon: 'ninja' },
       { id: 'holiday_pack',  type: 'non-consumable', section: 'packs', title: 'Holiday pack',     desc: 'Candy-cane sled (+10% acorns), Santa hat, Peppermint scarf, Snowflake trail', price: '$2.99', icon: 'holiday', tag: 'Seasonal' },

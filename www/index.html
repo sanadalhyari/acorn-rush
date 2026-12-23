@@ -57,6 +57,7 @@ button:focus-visible{outline:3px solid #3a2410;outline-offset:3px}
 #shopClose{margin:0;padding:8px 20px;font-size:17px;min-height:44px}
 .tabs{flex:none;display:flex;gap:6px;margin:12px 0 10px;padding:2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs button{line-height:1.2;white-space:nowrap;margin:0;background:#f1e2c8;color:#3a2410;box-shadow:none;font-size:16px;padding:8px 16px;min-height:42px;flex:none}.tabs button[aria-selected=true]{background:#3a2410;color:#fff}
+.grid .item.legend{border-color:#e08a00;background:linear-gradient(160deg,#fff8dc,#ffe3a0)}.grid .item.legend.sel{border-color:#d2481c}.item.full{grid-column:1/-1}.item.full svg{height:96px}.rar.r5{background:linear-gradient(90deg,#d2481c,#a8248a)}
 .tabs button[data-tab=premium]{background:linear-gradient(135deg,#ffd75a,#ff9d2e);color:#3a2410}.tabs button[data-tab=premium][aria-selected=true]{background:#3a2410;color:#ffd75a}
 .grid{flex:1;min-height:0;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;overflow-y:auto;padding-bottom:calc(18px + var(--sb));align-content:start;touch-action:pan-y}
 .item{background:#fff;border:2px solid #f1e2c8;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:border-color .15s,transform .15s;position:relative}
@@ -270,7 +271,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div id="shop" class="hidden" role="dialog" aria-label="Acorn shop">
 <div class="shopTop"><h2>Acorn shop</h2><span class="bal" id="bal">0</span><button id="shopClose">Done</button></div>
 <div class="tabs" role="tablist">
-<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="upg">Upgrades</button>
+<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="legend" aria-selected="false">👑 Legendary</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="upg">Upgrades</button>
 </div>
 <div class="grid" id="grid"></div>
 </div>
@@ -583,6 +584,56 @@ const HATS={};const hatG=id=>{const g=new T.Group();head.add(g);HATS[id]=g;retur
  const ring=new T.Mesh(new T.TorusGeometry(.3,.04,8,24),gm);ring.rotation.x=Math.PI/2;ring.position.y=.5;g.add(ring);
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(Math.abs(Math.sin(a/2))<.12)continue;const l=new T.Mesh(new T.SphereGeometry(.075,6,4),gm);l.scale.set(.55,.35,1.5);l.position.set(Math.cos(a)*.31,.55,Math.sin(a)*.31);l.rotation.set(0,-a,.6);g.add(l);}
  const gem=new T.Mesh(new T.OctahedronGeometry(.075),new T.MeshToonMaterial({color:0x2fd08f,emissive:0x0a3a22}));gem.position.set(0,.52,.32);g.add(gem);}
+// ---- legendary gear: extra parts on the sled and at the neck. Each joins into two or three meshes, and only shows when worn ----
+const GEAR={sleds:{},scarves:{}},WINGS=[],BM=c=>new T.MeshBasicMaterial({color:c}),UP=new T.Vector3(0,1,0);
+const gearG=(cat,id,par)=>{const g=new T.Group();par.add(g);GEAR[cat][id]=g;return g;};
+// a long flat feather, scale or crystal from a point, along a direction
+const quill=(par,m,p,d,len,w,th,geo)=>{const o=new T.Mesh(geo||new T.SphereGeometry(1,10,7),m),v=new T.Vector3(...d).normalize();o.quaternion.setFromUnitVectors(UP,v);o.position.set(...p).addScaledVector(v,len*.46);o.scale.set(w,len/2,th);par.add(o);return o;};
+const gem=()=>new T.OctahedronGeometry(1);
+const wing=(par,s,x,y,z)=>{const g=new T.Group();g.position.set(s*x,y,z);par.add(g);WINGS.push({g,s});return g;};
+{ // Phoenix sled: a golden-beaked figurehead, wings of flame and three tail plumes
+ const g=gearG('sleds','phoenix',sled),red=TM(0xe8341a),org=TM(0xff7a1f),fire=BM(0xe63a1c),flame=BM(0xff7f24),gold=BM(0xffcf4a),pale=BM(0xfff0b0);
+ SP(.2,red,0,.62,-1.6,1,1.25,1,g);SP(.17,org,0,.82,-1.7,1,1.2,1,g);SP(.21,red,0,1,-1.78,1,.95,1.05,g);
+ const bk=new T.Mesh(new T.ConeGeometry(.085,.26,10),gold);bk.position.set(0,.96,-2.05);bk.rotation.x=-Math.PI/2-.25;g.add(bk);
+ for(const x of[-1,1]){SP(.05,WHITE,x*.13,1.05,-1.92,1,1.1,.7,g);SP(.03,DARK,x*.14,1.05,-1.955,1,1.2,.7,g);}
+ [-.35,0,.35].forEach((a,i)=>quill(g,i===1?gold:org,[a*.2,1.12,-1.7],[a,1,.55],i===1?.5:.4,.06,.05));
+ for(const x of[-1,0,1]){quill(g,x?org:red,[x*.3,.42,1.05],[x*.3,.32,1],1.2,.13,.05);quill(g,gold,[x*.52,.68,1.95],[x*.3,.4,1],.42,.11,.06);SP(.055,red,x*.585,.77,2.13,1,1,1,g);}
+ for(const s of[-1,1]){const w=wing(g,s,.66,.42,.1);
+  for(let i=0;i<7;i++){const a=1.42-i*.23;quill(w,i%2?flame:fire,[0,0,i*.05],[s*Math.cos(a),Math.sin(a),.3],1.4-i*.09,.135,.035);quill(w,gold,[0,0,i*.05],[s*Math.cos(a),Math.sin(a),.3],.92-i*.06,.105,.055);}
+  for(let i=0;i<4;i++){const a=1.3-i*.36;quill(w,pale,[0,0,.05+i*.06],[s*Math.cos(a),Math.sin(a),.3],.5,.09,.075);}
+  SP(.16,red,0,.02,.12,1,1,1.5,w);bake(w);}
+ bake(g,true);}
+{ // Frost dragon sled: a horned figurehead, ice wings and a spiked tail
+ const g=gearG('sleds','frostdragon',sled),blu=TM(0x3f6fe0),deep=TM(0x26398f),ice=BM(0x9ff0ff),film=BM(0x5cc4ee),pale=BM(0xe6fbff);
+ SP(.2,deep,0,.62,-1.6,1,1.25,1,g);SP(.17,blu,0,.82,-1.7,1,1.2,1,g);SP(.21,blu,0,1,-1.76,1,.9,1.05,g);SP(.14,blu,0,.93,-1.99,.95,.7,1.15,g);
+ for(const x of[-1,1]){SP(.05,pale,x*.13,1.06,-1.9,1,1.1,.7,g);SP(.028,DARK,x*.14,1.06,-1.94,.7,1.4,.7,g);SP(.022,DARK,x*.06,.98,-2.14,1,1,.6,g);
+  quill(g,pale,[x*.12,1.13,-1.7],[x*.35,.75,1],.42,.05,.05,new T.ConeGeometry(1,2,8));quill(g,ice,[x*.18,.98,-1.68],[x,.35,.7],.3,.08,.03);}
+ for(let i=0;i<3;i++)quill(g,ice,[0,1.12-i*.17,-1.6+i*.07],[0,.7,1],.24,.07,.03,gem());
+ g.add(plume([[0,.42,1],[0,.42,1.5],[.12,.55,1.95],[.05,.85,2.3]],t=>.15*(1-t*.72),blu,24));
+ for(let i=0;i<4;i++)quill(g,ice,[i>2?.1:i*.03,.52+i*i*.03,1.2+i*.27],[0,1,.45],.28-i*.03,.07,.03,gem());
+ quill(g,ice,[.05,.82,2.27],[0,.85,.6],.46,.15,.06,gem());
+ for(const s of[-1,1]){const w=wing(g,s,.64,.42,.15),X=(x,y)=>[s*x,y],sh=new T.Shape(),tip=[[.95,1.35],[1.32,.78],[1.22,.2]];
+  sh.moveTo(0,-.05);sh.lineTo(...X(.3,.85));sh.lineTo(...X(...tip[0]));sh.quadraticCurveTo(...X(.92,.98),...X(...tip[1]));sh.quadraticCurveTo(...X(.95,.55),...X(...tip[2]));sh.quadraticCurveTo(...X(.6,.2),0,-.05);
+  const m=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:false,curveSegments:6}),film);w.add(m);
+  const bone=(a,b,r)=>{const d=[s*(b[0]-a[0]),b[1]-a[1],0],l=Math.hypot(d[0],d[1]);quill(w,deep,[s*a[0],a[1],.02],d,l*1.06,r,r);};
+  bone([0,-.05],[.3,.85],.075);tip.forEach(t=>bone([.3,.85],t,.045));
+  tip.forEach(t=>quill(w,pale,[s*(t[0]-.05),t[1]-.03,.02],[s*(t[0]-.3),t[1]-.75,0],.26,.06,.05,gem()));quill(w,pale,[s*.3,.85,.02],[-s*.2,1,0],.3,.065,.06,gem());
+  w.rotation.y=-s*.28;bake(w);}
+ bake(g,true);}
+{const g=hatG('phoenix'),gold=BM(0xffcf4a),red=TM(0xe8341a),org=TM(0xff7a1f); // Phoenix crest: a gold band with a fan of flame feathers
+ const b=new T.Mesh(new T.TorusGeometry(.47,.055,8,28),gold);b.rotation.x=Math.PI/2.25;b.position.y=.27;g.add(b);
+ for(let i=-3;i<=3;i++){const a=i*.3;quill(g,i%2?red:org,[a*.32,.36,-.12],[Math.sin(a),Math.cos(a),.28],.92-Math.abs(i)*.09,.11,.045);quill(g,gold,[a*.32,.36,-.13],[Math.sin(a),Math.cos(a),.28],.55-Math.abs(i)*.05,.07,.06);}
+ quill(g,BM(0xff3d5a),[0,.33,-.45],[0,1,.2],.2,.075,.05,gem());}
+{const g=hatG('dragonhorns'),pale=TM(0xe6fbff),blu=TM(0x3f6fe0),ice=BM(0x9ff0ff); // Dragon horns: a silver band, two curved ice horns and a crystal
+ const b=new T.Mesh(new T.TorusGeometry(.47,.055,8,28),TM(0xc4d4ee));b.rotation.x=Math.PI/2.25;b.position.y=.27;g.add(b);
+ for(const x of[-1,1]){g.add(plume([[x*.2,.36,-.1],[x*.36,.66,-.02],[x*.42,.95,.16],[x*.3,1.2,.38]],t=>.105*(1-t*.85),pale,18));for(let i=0;i<3;i++){const t=new T.Mesh(new T.TorusGeometry(.1-i*.016,.024,6,14),blu);t.position.set(x*(.25+i*.065),.45+i*.13,-.07+i*.035);t.rotation.set(Math.PI/2,x*.4,0);g.add(t);}
+  quill(g,ice,[x*.46,.2,.02],[x,.55,.35],.36,.1,.03);}
+ quill(g,ice,[0,.33,-.45],[0,1,.2],.3,.085,.06,gem());}
+for(const[id,cs,geo]of[['phoenix',[0xe8341a,0xff7a1f,0xffcf4a],0],['frostdragon',[0x3f6fe0,0x74d4f5,0xe6fbff],1]]){const g=gearG('scarves',id,hog); // collars: two rows round the neck, longer at the back
+ for(let k=0;k<2;k++)for(let i=0;i<14;i++){const a=(i+k*.5)/14*Math.PI*2,back=(1+Math.sin(a))/2;if(Math.abs(Math.sin(a)+1)<.1)continue;quill(g,(k?BM:TM)(cs[k?2:i%2]),[Math.cos(a)*.3,.3+k*.05,-.05+Math.sin(a)*.3],[Math.cos(a),-.55+k*.25,Math.sin(a)],(k?.2:.3)+back*(k?.08:.2),geo?.08:.085,.035,geo?gem():undefined);}
+ bake(g);}
+const showGear=(e,q)=>{for(const c in GEAR)for(const k in GEAR[c]){const g=GEAR[c][k];(q?q(g):g).visible=e[c]===k;}};
+const flap=(now,inAir,q)=>{for(const w of WINGS){const g=q?q(w.g):w.g;if(g.parent.visible)g.rotation.z=w.s*(Math.sin(now/(inAir?90:260))*(inAir?.2:.09)+(inAir?.12:0));}};
 for(const k in HATS)bake(HATS[k]);
 const bubble=new T.Mesh(new T.SphereGeometry(1.35,24,16),new T.MeshLambertMaterial({color:0x8fe0ff,transparent:true,opacity:.28,emissive:0x2a6a8a,depthWrite:false}));bubble.position.y=.9;bubble.visible=false;P.add(bubble);
 P.traverse(o=>{if(o.isMesh&&o!==bubble&&o.material.type!=='MeshBasicMaterial')o.castShadow=true});
@@ -934,7 +985,9 @@ const SHOP={
   {id:'royal',name:'Royal carriage',desc:'Premium. Purple and gold. Earns +20% acorns.',premium:'royal_pack',deck:0x5a2a8a,run:0xf4c430,glow:0x6a4a00,deckGlow:0x1a0a2a,bonus:.2},
   {id:'shadow',name:'Shadow sled',desc:'Premium. Black with violet glow. Earns +10% acorns.',premium:'ninja_pack',deck:0x1a1a22,run:0x9a6aff,glow:0x3a1a8a,bonus:.1},
   {id:'candy',name:'Candy cane',desc:'Premium. Peppermint red and white. Earns +10% acorns.',premium:'holiday_pack',deck:0xe8304a,run:0xffffff,glow:0x2a0a0a,bonus:.1},
-  {id:'star',name:'Starlight',desc:'Premium. A night-sky deck with shining gold rails. Earns +15% acorns.',premium:'starlight_pack',deck:0x2a1f6c,run:0xffe27a,glow:0x806010,deckGlow:0x1a1048,bonus:.15}],
+  {id:'star',name:'Starlight',desc:'Premium. A night-sky deck with shining gold rails. Earns +15% acorns.',premium:'starlight_pack',deck:0x2a1f6c,run:0xffe27a,glow:0x806010,deckGlow:0x1a1048,bonus:.15},
+  {id:'phoenix',name:'Phoenix sled',desc:'Wings of flame and a golden beak.',legend:true,price:1,deck:0xc8321a,run:0xffcf4a,glow:0x6a4200,deckGlow:0x2a0600,bonus:.25},
+  {id:'frostdragon',name:'Frost dragon sled',desc:'Ice wings and a crystal tail.',legend:true,premium:'dragon_pack',deck:0x2f46a8,run:0x9ff0ff,glow:0x1a6a90,deckGlow:0x0a1238,bonus:.25}],
  hats:[{id:'none',name:'No hat',desc:'Just those fluffy ears.',price:0},{id:'beanie',name:'Knit beanie',desc:'Red and cosy with a pom-pom.',price:80},
   {id:'cap',name:'Sporty cap',desc:'Blue cap for speedy days.',price:100},{id:'party',name:'Party hat',desc:'Every run is a celebration.',price:120},
   {id:'bow',name:'Big bow',desc:'A bright pink ribbon.',price:160},{id:'goggles',name:'Aviator goggles',desc:'For those big ramp jumps.',price:220},
@@ -943,19 +996,23 @@ const SHOP={
   {id:'viking',name:'Viking helmet',desc:'Horns for the brave.',price:650},{id:'crown',name:'Royal crown',desc:'Queen of the slopes.',price:1000},{id:'laurel',name:'Champion laurel',desc:'Weekly event prize. Win it in Online race → Weekly event.',price:0,event:true},
   {id:'diamond',name:'Diamond crown',desc:'Premium. Silver set with sparkling gems.',premium:'royal_pack'},{id:'ninja',name:'Ninja headband',desc:'Premium. Swift and silent.',premium:'ninja_pack'},
   {id:'santa',name:'Santa hat',desc:'Premium. Ho ho ho.',premium:'holiday_pack'},{id:'headphones',name:'Club headphones',desc:'Nutmeg Club members only.',premium:'nutmeg_club'},
-  {id:'wizard',name:'Wizard hat',desc:'Premium. Sprinkled with tiny gold stars.',premium:'starlight_pack'}],
+  {id:'wizard',name:'Wizard hat',desc:'Premium. Sprinkled with tiny gold stars.',premium:'starlight_pack'},
+  {id:'phoenix',name:'Phoenix crest',desc:'A fan of flame feathers.',legend:true,price:1},{id:'dragonhorns',name:'Dragon horns',desc:'Curved ice horns and a crystal.',legend:true,premium:'dragon_pack'}],
  scarves:[{id:'green',name:'Forest green',price:0,color:0x2fa37f},{id:'red',name:'Cherry red',price:60,color:0xd23a3a},{id:'blue',name:'Ocean blue',price:60,color:0x3a7bd5},
   {id:'yellow',name:'Sunny yellow',price:80,color:0xffc928},{id:'pink',name:'Bubblegum',price:80,color:0xff8fb8},{id:'purple',name:'Plum',price:100,color:0x8a5ad6},
   {id:'white',name:'Snow white',price:120,color:0xf4f4f4},{id:'orange',name:'Pumpkin orange',price:60,color:0xff8a1f},{id:'teal',name:'Lagoon teal',price:90,color:0x1fb5a8},{id:'black',name:'Midnight black',price:110,color:0x22222a},
   {id:'galaxy',name:'Galaxy',desc:'Premium. Deep space blue.',premium:'starlight_pack',color:0x3b2fb0},{id:'royalcape',name:'Royal cape',desc:'Premium. Velvet purple.',premium:'royal_pack',color:0x6a2a9a},
-  {id:'midnight',name:'Ninja night',desc:'Premium. Dark as a shadow.',premium:'ninja_pack',color:0x1a1a3a},{id:'peppermint',name:'Peppermint',desc:'Premium. Candy red.',premium:'holiday_pack',color:0xe8304a},{id:'none',name:'No scarf',price:0}],
+  {id:'midnight',name:'Ninja night',desc:'Premium. Dark as a shadow.',premium:'ninja_pack',color:0x1a1a3a},{id:'peppermint',name:'Peppermint',desc:'Premium. Candy red.',premium:'holiday_pack',color:0xe8304a},
+  {id:'phoenix',name:'Phoenix collar',desc:'Warm feathers in red and gold.',legend:true,price:1,color:0xe8341a},{id:'frostdragon',name:'Dragon scales',desc:'A collar of icy scales.',legend:true,premium:'dragon_pack',color:0x3f6fe0},{id:'none',name:'No scarf',price:0}],
  trails:[{id:'classic',name:'Classic groove',desc:'Simple sled marks.',price:0,c:null},{id:'sparkle',name:'Gold sparkle',desc:'A glittering golden line.',price:150,c:[0xffd34a,0xfff3b0]},
   {id:'frost',name:'Frost',desc:'Icy blue shimmer.',price:200,c:[0x9fe0ff,0xffffff]},{id:'leafy',name:'Leafy',desc:'Green leaves swirl behind you.',price:250,c:[0x5ea84d,0x98d482]},
   {id:'bubble',name:'Bubblegum',desc:'Pink and mint.',price:300,c:[0xff8fb8,0x8ff0d0]},
   {id:'rainbow',name:'Rainbow',desc:'Premium. Every colour at once.',premium:'trail_pack',c:'rainbow'},{id:'fire',name:'Fire',desc:'Premium. Leave flames behind.',premium:'trail_pack',c:[0xff3d0a,0xff8a1f,0xffd34a]},
   {id:'hearts',name:'Hearts',desc:'Premium. Pink love trail.',premium:'trail_pack',c:[0xff4f8a,0xff9fc0]},{id:'starlight',name:'Starlight',desc:'Premium. Violet and gold.',premium:'starlight_pack',c:[0x8a6aff,0xffe27a]},
   {id:'golddust',name:'Gold dust',desc:'Premium. Pure royal gold.',premium:'royal_pack',c:[0xf4c430,0xffe9a0,0xc89a10]},{id:'smoke',name:'Smoke',desc:'Premium. A ninja vanishes.',premium:'ninja_pack',c:[0x6a6a7a,0x9a8ab0]},
-  {id:'snowflake',name:'Snowflake',desc:'Premium. A winter flurry.',premium:'holiday_pack',c:[0xffffff,0xc8e8ff]}],
+  {id:'snowflake',name:'Snowflake',desc:'Premium. A winter flurry.',premium:'holiday_pack',c:[0xffffff,0xc8e8ff]},
+  {id:'embers',name:'Phoenix embers',desc:'Glowing embers rise behind you.',legend:true,price:1,c:[0xe8341a,0xf0501c,0xff7a1f,0xffa030,0xffcf4a,0xffa030,0xff7a1f,0xf0501c],spark:[0xffcf4a,0xff7a1f,0xfff0b0]},
+  {id:'aurora',name:'Northern lights',desc:'Green, blue and violet lights rise behind you.',legend:true,premium:'dragon_pack',c:[0x4af0b0,0x4ad8e0,0x5aa8ff,0x8a7aff,0xc07aff,0x8a7aff,0x5aa8ff,0x4ad8e0],spark:[0x9ff0ff,0x8affc8,0xd8b0ff]}],
  power:[{id:'shield',name:'Bubble shield',desc:'Bounce off one bump in a run.',price:60},{id:'head',name:'Head start',desc:'Rocket off the line and smash through anything for 3 s.',price:50},
   {id:'mega',name:'Mega magnet',desc:'Pulls in acorns from far away for one run.',price:70},{id:'revive',name:'Second chance',desc:'Keep sliding after a crash.',price:120}],
  upg:[{id:'magnet',name:'Acorn magnet',desc:'Pull in acorns from a little farther each level.',costs:[80,160,300,500,800]},
@@ -964,22 +1021,31 @@ const SHOP={
   {id:'grip',name:'Grippy paws',desc:'Sharper, quicker steering.',costs:[60,130,250,400,650]},
   {id:'jump',name:'Bouncy sled',desc:'Launch higher off ramps and bumps to reach sky acorns.',costs:[90,190,340,540,880]}]};
 // ---- economy (2026-12-23 rebalance): prices scale up so the shop stays worth playing for; owned items are kept ----
+for(const c of['sleds','hats','scarves','trails'])for(const it of SHOP[c])it.rank=it.price; // rarity labels go by the original price
 const PRICE_X={sleds:4,hats:3,scarves:3,trails:3,power:2},UPG_X=2.5;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
+// legendary set for acorns: priced on its own, not by PRICE_X. A best run pays about 2,000 acorns and a typical one 400,
+// so the sled takes about 30 best runs or 150 typical ones
+const LEGEND_PRICE={sleds:60000,hats:40000,scarves:25000,trails:30000};
+for(const c in LEGEND_PRICE)for(const it of SHOP[c])if(it.legend&&!it.premium)it.price=LEGEND_PRICE[c];
 for(const u of SHOP.upg)u.costs=u.costs.map(c=>Math.round(c*UPG_X/10)*10);
 // acorns banked per run shrink a little on later levels (level 13 pays about 60%), so late levels don't flood the shop
 const earnX=l=>1/(1+Math.max(0,l-1)*.055); // applied per acorn picked up, so the run counter always matches what reaches the balance
 // ---- sled powers: every sled does something. Solo runs only, so online races stay fair ----
+// the two legendary sleds must stay exactly equal: one is bought with acorns, the other with money
+const LEGEND_PW=[['jump','speed'],'Jumps higher, goes faster and earns +25% acorns.'];
 const SLED_PW={wood:['','Steady and simple.'],maple:['launch','Faster slingshot launch.'],mint:['grip','Sharper steering.'],berry:['jump','Jumps higher off ramps and bumps.'],
  jungle:['river','No slow-down in rivers.'],snow:['speed','Higher top speed.'],night:['reach','Pulls in nearby acorns.'],rocket:['pad','Boost pads push harder.'],
- gold:['','Earns +10% acorns.'],royal:['jump','Jumps higher and earns +20% acorns.'],shadow:['grip','Sharper steering and +10% acorns.'],candy:['launch','Faster launch and +10% acorns.'],star:['speed','Higher top speed and +15% acorns.']};
+ gold:['','Earns +10% acorns.'],royal:['jump','Jumps higher and earns +20% acorns.'],shadow:['grip','Sharper steering and +10% acorns.'],candy:['launch','Faster launch and +10% acorns.'],star:['speed','Higher top speed and +15% acorns.'],
+ phoenix:LEGEND_PW,frostdragon:LEGEND_PW};
 const SPV={launch:.25,grip:.45,jump:.15,river:1,speed:.07,reach:2.4,pad:.25};
 for(const it of SHOP.sleds){const w=SLED_PW[it.id];if(w){it.pw=w[0];it.power=w[1];it.desc=it.desc.replace(/ ?Earns \+\d+% acorns\./,'');}}
-function SLP(k){if(RACE)return 0;const sl=find('sleds',D.eq.sleds);return sl&&sl.pw===k?SPV[k]:0;}
-const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
+function SLP(k){if(RACE)return 0;const sl=find('sleds',D.eq.sleds);return sl&&[].concat(sl.pw).includes(k)?SPV[k]:0;}
+const PHOENIX={sleds:'phoenix',hats:'phoenix',scarves:'phoenix',trails:'embers'};
+const PACKS={dragon_pack:{sleds:'frostdragon',hats:'dragonhorns',scarves:'frostdragon',trails:'aurora'},starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
- prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
+ prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,dragon_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
  daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
@@ -992,9 +1058,13 @@ const club=()=>D.clubUntil>Date.now()||!!(NM.subActive&&NM.subActive('nutmeg_clu
 const noAds=()=>!!(D.prem.remove_ads||D.prem.starter_pack||D.prem.mega_bundle||club());
 const ownsPremium=it=>it.premium==='nutmeg_club'?club():!!D.prem[it.premium];
 function applyLook(pv){const e=Object.assign({},D.eq,pv||{});const sl=find('sleds',e.sleds)||SHOP.sleds[0];deckM.color.setHex(sl.deck).multiplyScalar(1.2);runM.color.setHex(sl.run);runM.emissive.setHex(sl.glow||0);deckM.emissive.setHex(sl.deckGlow||0);
- for(const k in HATS)HATS[k].visible=k===e.hats;const sc=find('scarves',e.scarves);scarf.visible=tailEnd.visible=!!(sc&&sc.color);if(sc&&sc.color)scarfM.color.setHex(sc.color);}
+ for(const k in HATS)HATS[k].visible=k===e.hats;const sc=find('scarves',e.scarves);scarf.visible=tailEnd.visible=!!(sc&&sc.color);if(sc&&sc.color)scarfM.color.setHex(sc.color);showGear(e);}
 applyLook();
 function trailColor(i,id){const tr=find('trails',id||previewTrail||D.eq.trails)||SHOP.trails[0];if(!tr.c)return null;if(tr.c==='rainbow'){const c=new T.Color();c.setHSL((i*.035)%1,.85,.6);return c.getHex();}return tr.c[i%tr.c.length];}
+// legendary trails also leave sparks that float up, in the air too
+let spkAcc=0;
+function trailSparks(x,y,z,vz,dt){const tr=find('trails',previewTrail||D.eq.trails);if(!tr||!tr.spark)return;spkAcc+=dt*(gfxQ===0?14:36);
+ while(spkAcc>=1){spkAcc--;emit(x+(Math.random()-.5)*1.7,y+.3+Math.random()*.5,z+.8+Math.random()*.8,(Math.random()-.5)*1.6,.8+Math.random()*1.8,vz,.6+Math.random()*.6,.1+Math.random()*.16,tr.spark[Math.random()*tr.spark.length|0],1,false,-1.5);}}
 let lookBack=0,topKmh=0,kmhShown=-1,firstPow=false,runCounted=false;
 // ---- ghost races: your best time on each level is saved as a replay and raced as a see-through Nutmeg ----
 let runT=0,recT=0,rec=[],ghost=null,ghostR=null,ghostTagT=0;const GK=l=>'acorn-ghost-'+l,GDT=.1;
@@ -1236,7 +1306,9 @@ const HATSVG={none:'',beanie:'<path d="M38 34 a22 22 0 0 1 44 0z" fill="#d23a3a"
  diamond:'<path d="M44 30 V14 l8 6 8-10 8 10 8-6 V30z" fill="#e8eef5" stroke="#9aa8b8"/><path d="M60 18 l4 5-4 5-4-5z" fill="#7af0ff"/>',
  ninja:'<rect x="38" y="30" width="44" height="6" fill="#d8262e"/><path d="M82 32 l12 6 -2 4z M82 34 l10 10 -4 2z" fill="#d8262e"/>',
  headphones:'<path d="M36 44 q0-34 24-34 q24 0 24 34" stroke="#f4c430" stroke-width="5" fill="none"/><rect x="30" y="38" width="10" height="16" rx="4" fill="#2a1a12"/><rect x="80" y="38" width="10" height="16" rx="4" fill="#2a1a12"/>',
- wizard:'<ellipse cx="60" cy="29" rx="28" ry="5" fill="#3b2a8a"/><path d="M46 29 L60 -2 L74 29z" fill="#3b2a8a"/><circle cx="60" cy="0" r="3.5" fill="#ffe27a"/><circle cx="56" cy="18" r="2" fill="#ffe27a"/><circle cx="64" cy="10" r="1.6" fill="#ffe27a"/><circle cx="66" cy="24" r="1.8" fill="#ffe27a"/>'};
+ wizard:'<ellipse cx="60" cy="29" rx="28" ry="5" fill="#3b2a8a"/><path d="M46 29 L60 -2 L74 29z" fill="#3b2a8a"/><circle cx="60" cy="0" r="3.5" fill="#ffe27a"/><circle cx="56" cy="18" r="2" fill="#ffe27a"/><circle cx="64" cy="10" r="1.6" fill="#ffe27a"/><circle cx="66" cy="24" r="1.8" fill="#ffe27a"/>',
+ phoenix:'<path d="M60 30 Q34 20 36 2 Q48 8 52 14 Q52 2 60 -8 Q68 2 68 14 Q72 8 84 2 Q86 20 60 30z" fill="#e8341a"/><path d="M60 30 Q46 22 46 12 Q54 16 60 4 Q66 16 74 12 Q74 22 60 30z" fill="#ffb02e"/><path d="M39 32 q21-9 42 0" stroke="#ffcf4a" stroke-width="5" fill="none"/><path d="M60 22 l4 5-4 6-4-6z" fill="#ff3d5a"/>',
+ dragonhorns:'<path d="M44 30 Q30 18 38 -4 Q42 14 54 26z M76 30 Q90 18 82 -4 Q78 14 66 26z" fill="#d8f6ff" stroke="#3f6fe0" stroke-width="2"/><path d="M39 32 q21-9 42 0" stroke="#c4d4ee" stroke-width="5" fill="none"/><path d="M60 16 l5 8-5 9-5-9z" fill="#5ad8f5"/>'};
 const PSVG={shield:'<circle cx="60" cy="32" r="24" fill="#8fe0ff" opacity=".55" stroke="#4ab0e0" stroke-width="3"/><path d="M50 22 q6-6 14-4" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
  head:'<path d="M30 46 l20-14-20-14z M52 46 l20-14-20-14z M74 46 l20-14-20-14z" fill="#ffc928" stroke="#8a5a10" stroke-width="2"/>',
  mega:'<path d="M40 14 v20 a20 20 0 0 0 40 0 v-20 h-11 v20 a9 9 0 0 1-18 0 v-20z" fill="#d23a3a"/><rect x="40" y="10" width="11" height="9" fill="#ddd"/><rect x="69" y="10" width="11" height="9" fill="#ddd"/>',
@@ -1247,7 +1319,9 @@ const PSVG={shield:'<circle cx="60" cy="32" r="24" fill="#8fe0ff" opacity=".55" 
  jump:'<path d="M60 2 l10 11 h-6 v7 h-8 v-7 h-6z" fill="#2fa37f"/><rect x="34" y="22" width="52" height="9" rx="4" fill="#d2481c"/><path d="M40 33 h40 M40 33 l40 6 l-40 6 l40 6 l-40 6 h40" stroke="#8a9aa8" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>',
  grip:'<ellipse cx="60" cy="40" rx="14" ry="12" fill="#e07a2e"/><circle cx="44" cy="22" r="6" fill="#e07a2e"/><circle cx="56" cy="16" r="6" fill="#e07a2e"/><circle cx="68" cy="16" r="6" fill="#e07a2e"/><circle cx="78" cy="24" r="6" fill="#e07a2e"/>'};
 const AC=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="4" rx="7" ry="9" fill="#c47a34"/><path d="M-8 -1 a8 6 0 0 1 16 0z" fill="#6b4220"/><rect x="-1" y="-9" width="2" height="4" fill="#6b4220"/></g>`;
-const PREMSVG={pouch:`<path d="M42 26 q18-8 36 0 l6 26 q-24 10-48 0z" fill="#c9a66b"/><path d="M44 26 q16-6 32 0" stroke="#7a5a32" stroke-width="3" fill="none"/>${AC(56,18,.9)}${AC(66,20,.9)}`,
+const WINGSVG={phoenix:'<path d="M58 22 Q30 16 26 -4 Q38 2 44 6 Q42 -4 48 -10 Q54 0 57 6 Q62 -2 70 -6 Q72 10 58 22z" fill="#e8341a"/><path d="M58 22 Q42 14 40 4 Q50 8 53 10 Q58 2 63 2 Q64 14 58 22z" fill="#ffcf4a"/><circle cx="102" cy="22" r="7" fill="#e8341a"/><path d="M108 19 l10 4-10 4z" fill="#ffcf4a"/><circle cx="104" cy="20" r="1.6" fill="#fff"/>',
+ frostdragon:'<path d="M58 22 L46 0 L20 -8 Q30 2 26 10 Q36 8 38 18 Q48 14 58 22z" fill="#74d4f5" stroke="#26398f" stroke-width="2" stroke-linejoin="round"/><path d="M46 0 L26 10 M46 0 L38 18" stroke="#26398f" stroke-width="2"/><circle cx="101" cy="22" r="7" fill="#3f6fe0"/><rect x="101" y="21" width="15" height="7" rx="3.5" fill="#3f6fe0"/><path d="M100 16 l-9-7 3 10z" fill="#e6fbff"/><circle cx="104" cy="20" r="1.6" fill="#fff"/>'};
+const PREMSVG={get dragon(){return `<g transform="translate(6 10)">${sledSVG(find('sleds','frostdragon'))}</g>`;},pouch:`<path d="M42 26 q18-8 36 0 l6 26 q-24 10-48 0z" fill="#c9a66b"/><path d="M44 26 q16-6 32 0" stroke="#7a5a32" stroke-width="3" fill="none"/>${AC(56,18,.9)}${AC(66,20,.9)}`,
  basket:`<path d="M32 30 h56 l-7 26 h-42z" fill="#b5782f"/><path d="M36 38 h48 M38 46 h44" stroke="#8a5a20" stroke-width="2"/>${AC(44,24,1)}${AC(56,20,1)}${AC(68,22,1)}${AC(78,26,1)}${AC(50,28,1)}${AC(64,28,1)}`,
  chest:`<rect x="30" y="28" width="60" height="30" rx="4" fill="#9a5a2a"/><path d="M30 28 q30-22 60 0z" fill="#b5692f"/><rect x="56" y="34" width="8" height="10" rx="2" fill="#f4c430"/>${AC(42,24,.9)}${AC(54,18,.9)}${AC(66,18,.9)}${AC(78,24,.9)}<path d="M28 14 l4 4 M92 12 l-4 4 M60 4 v6" stroke="#ffd75a" stroke-width="3" stroke-linecap="round"/>`,
  starter:`<rect x="34" y="22" width="52" height="38" rx="5" fill="#ff8a1f"/><rect x="56" y="22" width="8" height="38" fill="#ffd75a"/><rect x="34" y="34" width="52" height="7" fill="#ffd75a"/><path d="M60 22 q-16-16-20-4 q4 8 20 4 q16-16 20-4 q-4 8-20 4z" fill="#d2481c"/>`,
@@ -1265,21 +1339,25 @@ const PREMSVG={pouch:`<path d="M42 26 q18-8 36 0 l6 26 q-24 10-48 0z" fill="#c9a
  rpack:`<path d="M60 56 C30 36 34 12 50 12 c6 0 10 6 10 6 s4-6 10-6 c16 0 20 24-10 44z" fill="#ff5a7a"/><text x="60" y="40" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">×5</text>`,
  club:`<circle cx="60" cy="34" r="26" fill="#3a2410"/><path d="M40 40 q0-22 20-22 q20 0 20 22" stroke="#f4c430" stroke-width="4" fill="none"/><rect x="35" y="36" width="9" height="13" rx="3" fill="#f4c430"/><rect x="76" y="36" width="9" height="13" rx="3" fill="#f4c430"/>${AC(60,42,1)}`,
  video:`<rect x="30" y="12" width="60" height="40" rx="8" fill="#3a7bd5"/><path d="M53 22 l16 10-16 10z" fill="#fff"/>${AC(92,46,1.2)}`};
-function icon(cat,it){if(cat==='sleds')return SVG(`<path d="M14 46 h82 q12 0 12-12" stroke="rgba(0,0,0,.25)" stroke-width="8.5" fill="none" stroke-linecap="round"/><path d="M28 30 v16 M86 30 v16" stroke="rgba(0,0,0,.25)" stroke-width="7.5"/><path d="M14 46 h82 q12 0 12-12" stroke="${hx(it.run)}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M28 30 v16 M86 30 v16" stroke="${hx(it.run)}" stroke-width="5"/><rect x="18" y="20" width="80" height="13" rx="5" fill="${hx(it.deck)}" stroke="rgba(0,0,0,.15)"/>`);
+const sledSVG=it=>`<path d="M14 46 h82 q12 0 12-12" stroke="rgba(0,0,0,.25)" stroke-width="8.5" fill="none" stroke-linecap="round"/><path d="M28 30 v16 M86 30 v16" stroke="rgba(0,0,0,.25)" stroke-width="7.5"/><path d="M14 46 h82 q12 0 12-12" stroke="${hx(it.run)}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M28 30 v16 M86 30 v16" stroke="${hx(it.run)}" stroke-width="5"/><rect x="18" y="20" width="80" height="13" rx="5" fill="${hx(it.deck)}" stroke="rgba(0,0,0,.15)"/>`+(WINGSVG[it.id]||'');
+function icon(cat,it){if(cat==='sleds')return SVG(it.legend?`<g transform="translate(0 10)">${sledSVG(it)}</g>`:sledSVG(it));
  if(cat==='hats')return SVG(headSVG+HATSVG[it.id]);
  if(cat==='scarves')return SVG(headSVG+(it.color?`<path d="M38 58 q22 10 44 0 v6 q-22 8-44 0z" fill="${hx(it.color)}"/><rect x="70" y="58" width="9" height="12" rx="2" fill="${hx(it.color)}"/>`:'<path d="M40 60 q20 8 40 0" stroke="#bbb" stroke-width="3" stroke-dasharray="4 4" fill="none"/>'));
  if(cat==='premium')return SVG(PREMSVG[it.icon]||'');
  if(cat==='trails'){const cs=it.c===null?['#3a2410']:it.c==='rainbow'?['#e8251a','#ff8a1f','#ffd34a','#2fa37f','#3a7bd5','#8a5ad6']:it.c.map(hx);const op=it.c===null?.35:1;
-  return SVG(cs.map((c,i)=>`<path d="M8 ${54-i*(it.c==='rainbow'?3:6)} q32-34 62-14 t46-22" stroke="${c}" stroke-width="${it.c==='rainbow'?3.4:6}" fill="none" stroke-linecap="round" opacity="${op}"/>`).join(''));}
+  return SVG(cs.map((c,i)=>`<path d="M8 ${54-i*(cs.length>4?3:6)} q32-34 62-14 t46-22" stroke="${c}" stroke-width="${cs.length>4?3.4:6}" fill="none" stroke-linecap="round" opacity="${op}"/>`).join(''));}
  return SVG(PSVG[it.id]);}
-const price=n=>`<span class="price">${n}</span>`;
+const price=n=>`<span class="price">${n.toLocaleString()}</span>`;
 const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dstr(new Date()),yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d);};
 const freeLeft=()=>NM.CONFIG.freeAcornAdsPerDay-(D.adDay===today()?D.adN:0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SECT=[['deals','Best deals'],['packs','Cosmetic packs'],['acorns','Acorns'],['power','Power-ups'],['club','Membership']];
+const SECT=[['deals','Best deals'],['legend','Legendary'],['packs','Cosmetic packs'],['acorns','Acorns'],['power','Power-ups'],['club','Membership']];
 const isOwnedP=p=>p.type==='subscription'?club():p.type!=='consumable'&&!!D.prem[p.id];
 function packChips(p){const pk=PACKS[p.id];if(!pk)return'';const names=[];for(const c of['sleds','hats','scarves','trails'])if(pk[c])[].concat(pk[c]).forEach(i=>{const it=find(c,i);if(it)names.push(it.name)});return `<div class="inc">${names.map(n=>`<i>${esc(n)}</i>`).join('')}</div>`;}
+function prodCard(p){const owned=isOwnedP(p);
+   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
+   return `<div class="item pitem${p.section==='legend'?' legend full':''}" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}
 function renderPremium(){
  let h='';
  if(NM.enabled){const fl=freeLeft(),rr=NM.rewardReady();
@@ -1287,9 +1365,7 @@ function renderPremium(){
  else h+=`<div class="item wide pitem">${SVG(PREMSVG.starlight)}<div class="txt"><b>Buy these in the app</b><small>Get Acorn Rush on iOS or Android to buy them. You can preview any pack here: tap it to try it on Nutmeg.</small></div></div>`;
  const prods=NM.products();
  for(const[sec,title]of SECT){const ps=prods.filter(p=>(p.section||'deals')===sec);if(!ps.length)continue;h+=`<div class="premhead">${title}</div>`;
-  h+=ps.map(p=>{const owned=isOwnedP(p);
-   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
-   return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');
+  h+=ps.map(prodCard).join('');
   if(sec==='club')h+=`<div class="item wide"><div class="txt"><small>Nutmeg Club is a 1-month subscription. It renews every month at the price shown until you cancel. To stop the next payment, cancel in your ${NM.platform==='android'?'Google Play':'App Store'} account at least 24 hours before the month ends.</small></div></div><div class="links">${linkBtns(false)}</div>`;}
  if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':''}</div>`;
  return h;}
@@ -1297,24 +1373,30 @@ function renderPremium(){
 function linkBtns(contact){const L=NM.CONFIG.links;return (L.privacy?'<button data-link="privacy">Privacy policy</button>':'')+(L.terms?'<button data-link="terms">Terms of use</button>':'')+(contact&&L.support?'<button data-link="support">Contact us</button>':'')+(contact&&NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':'');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];let id='';try{id=JSON.parse(localStorage.getItem('nutmeg-online')||'{}').id||'';}catch(x){}
  NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush')+'&body='+encodeURIComponent('\n\n(Player ID, so we can find your leaderboard entry: '+id+')'):u);}});
-const rar=it=>it.premium?['r4','Premium']:it.price>=900?['r4','Legendary']:it.price>=400?['r3','Epic']:it.price>=150?['r2','Rare']:['r1','Common'];
+const rar=it=>it.legend?['r5','Legendary']:it.premium?['r4','Premium']:it.rank>=400?['r3','Epic']:it.rank>=150?['r2','Rare']:['r1','Common'];
 const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails'};
 let balShown=null,balAnim=0;
 function showBal(){const e=$('bal'),to=D.acorns,from=balShown===null?to:balShown;balShown=to;cancelAnimationFrame(balAnim);if(from===to){e.textContent=to.toLocaleString();return;}
  const d=to-from,t0=performance.now(),tag=document.createElement('span');tag.className='balDelta'+(d>0?' up':'');tag.textContent=(d>0?'+':'−')+Math.abs(d).toLocaleString();e.parentNode.appendChild(tag);setTimeout(()=>tag.remove(),1100);
  e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');
  (function f(n){const k=Math.min(1,(n-t0)/450);e.textContent=Math.round(from+d*(1-Math.pow(1-k,3))).toLocaleString();if(k<1)balAnim=requestAnimationFrame(f);})(t0);}
+let sureBuy='';
+function itemCard(cat,it){let info='',btn='';
+  if(cat==='power'){info=`<span class="tag">You have ${D.inv[it.id]}</span>`;btn=`<button class="act" data-buy="${it.id}" ${D.acorns<it.price?'disabled':''}>Buy ${price(it.price)}</button>`;}
+  else if(cat==='upg'){const l=D.up[it.id],c=it.costs[l];info=`<div class="pips">${it.costs.map((_,i)=>`<i class="${i<l?'f':''}"></i>`).join('')}</div>`;
+   btn=c===undefined?'<button class="act on" disabled>Maxed</button>':`<button class="act" data-buy="${it.id}" ${D.acorns<c?'disabled':''}>Level ${l+1} ${price(c)}</button>`;}
+  else{const own=D.own[cat].includes(it.id),eq=D.eq[cat]===it.id;
+   btn=eq?'<button class="act on" disabled>Wearing</button>':own?`<button class="act own" data-buy="${it.id}">Equip</button>`:it.event?'<button class="act" disabled>🏆 Event prize</button>':it.premium?`<button class="act prem" data-goprem="${it.premium}">⭐ Premium</button>`:`<button class="act" data-buy="${it.id}" ${D.acorns<it.price?'disabled':''}>${sureBuy===cat+it.id?'Tap again to buy':price(it.price)}</button>`;}
+  if(cat==='sleds'&&D.eq.sleds===it.id)btn=btn.replace('Wearing','Riding');if(cat==='trails'&&D.eq.trails===it.id)btn=btn.replace('Wearing','On');
+  const rr=(cat==='sleds'||cat==='hats'||cat==='scarves'||cat==='trails')&&it.price!==0?`<span class="rar ${rar(it)[0]}">${rar(it)[1]}</span>`:'';
+  return `<div class="item${pv[cat]===it.id?' sel':''}${it.premium?' pitem':''}${it.legend?' legend':''}" data-cat="${cat}" data-item="${it.id}">${icon(cat,it)}${rr}<b>${it.name}</b><small>${it.desc||''}${it.power?'<em class="pw">⚡ '+it.power+'</em>':''}</small>${info}${btn}</div>`;}
+function renderLegend(){const cs=Object.keys(PHOENIX),n=cs.filter(c=>D.own[c].includes(PHOENIX[c])).length,dp=NM.products().find(p=>p.id==='dragon_pack');
+ return `<div class="premhead">Phoenix set</div><div class="item wide legend"><div class="txt"><b>Buy it with acorns</b><small>${n} of ${cs.length} pieces collected.</small></div><button class="act own" data-tryset>Try it on</button></div>`
+  +cs.map(c=>itemCard(c,find(c,PHOENIX[c]))).join('')+`<div class="premhead">Frost dragon set</div>`+(dp?prodCard(dp):'')
+  +'<div class="item wide"><div class="txt"><small>Both legendary sleds have the same powers. Sled powers are switched off in online races.</small></div></div>';}
 function renderShop(){showBal();document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===tab);const c=b.dataset.tab;if(TABN[c])b.textContent=TABN[c]+' '+D.own[c].filter(i=>find(c,i)).length+'/'+SHOP[c].length;});
  if(tab==='premium'){$('grid').innerHTML=renderPremium();return;}
- $('grid').innerHTML=SHOP[tab].map(it=>{let info='',btn='';
-  if(tab==='power'){info=`<span class="tag">You have ${D.inv[it.id]}</span>`;btn=`<button class="act" data-buy="${it.id}" ${D.acorns<it.price?'disabled':''}>Buy ${price(it.price)}</button>`;}
-  else if(tab==='upg'){const l=D.up[it.id],c=it.costs[l];info=`<div class="pips">${it.costs.map((_,i)=>`<i class="${i<l?'f':''}"></i>`).join('')}</div>`;
-   btn=c===undefined?'<button class="act on" disabled>Maxed</button>':`<button class="act" data-buy="${it.id}" ${D.acorns<c?'disabled':''}>Level ${l+1} ${price(c)}</button>`;}
-  else{const own=D.own[tab].includes(it.id),eq=D.eq[tab]===it.id;
-   btn=eq?'<button class="act on" disabled>Wearing</button>':own?`<button class="act own" data-buy="${it.id}">Equip</button>`:it.event?'<button class="act" disabled>🏆 Event prize</button>':it.premium?`<button class="act prem" data-goprem="${it.premium}">⭐ Premium</button>`:`<button class="act" data-buy="${it.id}" ${D.acorns<it.price?'disabled':''}>${price(it.price)}</button>`;}
-  if(tab==='sleds'&&D.eq.sleds===it.id)btn=btn.replace('Wearing','Riding');if(tab==='trails'&&D.eq.trails===it.id)btn=btn.replace('Wearing','On');
-  const rr=(tab==='sleds'||tab==='hats'||tab==='scarves'||tab==='trails')&&it.price!==0?`<span class="rar ${rar(it)[0]}">${rar(it)[1]}</span>`:'';
-  return `<div class="item${pv[tab]===it.id?' sel':''}${it.premium?' pitem':''}" data-item="${it.id}">${icon(tab,it)}${rr}<b>${it.name}</b><small>${it.desc||''}${it.power?'<em class="pw">⚡ '+it.power+'</em>':''}</small>${info}${btn}</div>`;}).join('');}
+ $('grid').innerHTML=tab==='legend'?renderLegend():SHOP[tab].map(it=>itemCard(tab,it)).join('');}
 // shop preview: nothing may stand between the camera and Nutmeg, and the run's HUD steps aside
 const SHOP_HUD=['hud','prog','kmh','speed','combo','pows','ghostTag','pauseBtn','zone'];let shopHid=[],shopHud=[];
 function clearShopView(){P.position.x=Math.max(-2.5,Math.min(2.5,P.position.x));const x=P.position.x,z=P.position.z;shopHid=[];for(const ob of objs){if(!ob.o||!ob.o.visible)continue;if(ob.z>z-7&&ob.z<z+9&&Math.abs(ob.x-x)<4.5){ob.o.visible=false;shopHid.push(ob);}}
@@ -1324,7 +1406,7 @@ function openShop(){shopFrom=$('start').classList.contains('hidden')?'over':'sta
 let shopPrev='menu';
 function closeShop(){$('shop').classList.add('hidden');restoreShopView();pv={};previewTrail=null;applyLook();P.rotation.set(0,0,0);st=shopPrev==='over'?'idle':shopPrev;hog.rotation.set(0,0,0);renderBoosts();updRevive();$(shopFrom).classList.remove('hidden');if(shopFrom==='start')$('bestStart').textContent=startLine();}
 $('shopClose').onclick=closeShop;
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderShop();$('grid').scrollTop=0;}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;sureBuy='';renderShop();$('grid').scrollTop=0;}});
 $('grid').addEventListener('click',async e=>{
  const gp=e.target.closest('[data-goprem]');if(gp){tab='premium';renderShop();const el=$('pk-'+gp.dataset.goprem);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600);}else $('grid').scrollTop=0;return;}
  const pk=e.target.closest('[data-pack]');if(pk&&!e.target.closest('[data-iap]')&&PACKS[pk.dataset.pack]){const k=PACKS[pk.dataset.pack];pv={};for(const c of['sleds','hats','scarves','trails'])if(k[c])pv[c]=[].concat(k[c])[0];applyLook(pv);previewTrail=pv.trails||null;toast('Trying on: '+find('premium',pk.dataset.pack).title);return;}
@@ -1333,10 +1415,12 @@ $('grid').addEventListener('click',async e=>{
  
  const fr=e.target.closest('[data-free]');if(fr){if(freeLeft()<=0)return;fr.disabled=true;const ok=await NM.showRewarded();
   if(ok){if(D.adDay!==today()){D.adDay=today();D.adN=0;}D.adN++;D.acorns+=NM.CONFIG.freeAcornsPerAd;saveD();toast('+'+NM.CONFIG.freeAcornsPerAd+' acorns');beep(990,.15,'triangle');}renderShop();return;}
- const card=e.target.closest('[data-item]');if(!card)return;const id=card.dataset.item,buy=e.target.closest('[data-buy]');
- if(tab==='sleds'||tab==='hats'||tab==='scarves'||tab==='trails'){pv[tab]=id;applyLook(pv);if(tab==='trails')previewTrail=id;
-  if(buy){if(D.own[tab].includes(id)){D.eq[tab]=id;toast('Equipped!');}else{const it=find(tab,id);if(!it.premium&&!it.event&&D.acorns>=it.price){D.acorns-=it.price;D.own[tab].push(id);D.eq[tab]=id;ST.buy(tab,id,it.price);track('shop',1);toast(it.name+' unlocked!');beep(990,.15,'triangle');}}saveD();}}
- else if(buy){if(tab==='power'){const it=find('power',id);if(D.acorns>=it.price){D.acorns-=it.price;D.inv[id]++;D.use[id]=true;ST.buy('power',id,it.price);track('shop',1);toast('+1 '+it.name);beep(880,.12,'triangle');}}
+ if(e.target.closest('[data-tryset]')){pv=Object.assign({},PHOENIX);applyLook(pv);previewTrail=pv.trails;toast('Trying on: Phoenix set');renderShop();return;}
+ const card=e.target.closest('[data-item]');if(!card){sureBuy='';return;}const id=card.dataset.item,buy=e.target.closest('[data-buy]'),cat=card.dataset.cat,ask=sureBuy;sureBuy='';
+ if(cat==='sleds'||cat==='hats'||cat==='scarves'||cat==='trails'){pv[cat]=id;applyLook(pv);if(cat==='trails')previewTrail=id;
+  if(buy){if(D.own[cat].includes(id)){D.eq[cat]=id;toast('Equipped!');}else{const it=find(cat,id);if(it.legend&&!it.premium&&D.acorns>=it.price&&ask!==cat+id)sureBuy=cat+id; // a legendary price takes two taps
+   else if(!it.premium&&!it.event&&D.acorns>=it.price){D.acorns-=it.price;D.own[cat].push(id);D.eq[cat]=id;ST.buy(cat,id,it.price);track('shop',1);toast(it.name+' unlocked!');beep(990,.15,'triangle');}}saveD();}}
+ else if(buy){if(cat==='power'){const it=find('power',id);if(D.acorns>=it.price){D.acorns-=it.price;D.inv[id]++;D.use[id]=true;ST.buy('power',id,it.price);track('shop',1);toast('+1 '+it.name);beep(880,.12,'triangle');}}
   else{const it=find('upg',id),c=it.costs[D.up[id]];if(c!==undefined&&D.acorns>=c){D.acorns-=c;D.up[id]++;ST.buy('upg',id,c);track('shop',1);toast(it.name+' level '+D.up[id]);beep(1040,.15,'triangle');}}saveD();}
  renderShop();});
 // ---- purchases arrive here (from the store, a restore, or ?sim in a browser) ----
@@ -1592,6 +1676,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   objs=objs.filter(ob=>{if(ob.z>pz+(RACE?200:20)){drop(ob.o);return false}return true});
   if(air)trL=null;else{if(pz<lastTrail-.6||!lastTrail){trailStep(px,pz+1.1,trailColor(ti));lastTrail=pz;}
    if(sp>14)sledSpray(px,gy,pz,sp,vx,dt,trailColor(ti+3));}
+  if(sp>14)trailSparks(px,Y,pz,-sp*.55,dt);
   if(pz<-LEN){win();}
   $('dist').textContent='Level '+level;$('prog').firstChild.style.width=Math.min(100,-pz/LEN*100)+'%';$('pct').textContent=Math.round(Math.max(0,Math.min(100,-pz/LEN*100)))+'%';$('nuts').textContent='🌰 +'+nuts;$('speed').firstChild.style.width=Math.min(100,sp/64*100)+'%';{const k=Math.round(sp*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.className=k>=95?'blaze':k>=70?'fast':'';e.querySelector('em').textContent=boost>3?'BOOST':air?'AIR':'';}if(k>topKmh)topKmh=k;}
   // animate Nutmeg: follow the slope, lean into turns, squash on landing, stretch in the air
@@ -1613,9 +1698,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   if(air){vy-=18*dt;Y+=vy*dt;if(Y<=gw){Y=gw;air=false;squash=.6;puff(px,Y,pz,8,4,SPRAY[curZone]);}}else Y=gw;py=Y-gw;
   P.position.set(px,Y,pz);pitch+=((air?Math.atan2(vy,Math.max(v,1))*.8:Math.atan(slopeAt(px,pz)))-pitch)*Math.min(1,dt*10);P.rotation.set(pitch,0,0);
   squash=Math.max(0,squash-dt*3.5);hog.scale.setScalar(.68);{const k=Math.round(v*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.querySelector('em').textContent='';e.className=e.classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width=Math.min(100,v/64*100)+'%';}}hog.position.y=HY+(air?.08:Math.abs(Math.sin(now/150))*.4);}
- else if(st==='shop'){P.position.y=H(P.position.x,P.position.z);P.rotation.x=0;P.rotation.z=0;P.rotation.y+=dt*.7;hog.rotation.set(0,0,0);hog.scale.setScalar(.68);hog.position.y=HY+Math.abs(Math.sin(now/300))*.08;tail.rotation.x=Math.sin(now/250)*.15;head.rotation.z=Math.sin(now/500)*.1;}
+ else if(st==='shop'){P.position.y=H(P.position.x,P.position.z);P.rotation.x=0;P.rotation.z=0;P.rotation.y+=dt*.7;hog.rotation.set(0,0,0);hog.scale.setScalar(.68);hog.position.y=HY+Math.abs(Math.sin(now/300))*.08;tail.rotation.x=Math.sin(now/250)*.15;head.rotation.z=Math.sin(now/500)*.1;trailSparks(P.position.x,P.position.y,P.position.z-.8,0,dt);}
  else if(st==='idle'){}else{Y=H(0,pz);P.position.set(0,Y,pz);hog.rotation.y=Math.PI+Math.sin(now/600)*.5;head.rotation.z=Math.sin(now/400)*.12;}
- stepParts(dt);if(snapT>0){snapT-=dt;if(snapT<=0)ropes.forEach(r=>r.visible=false);}ropeTick();sling.visible=pz>SLZ-60;
+ flap(now,st==='play'&&air);stepParts(dt);if(snapT>0){snapT-=dt;if(snapT<=0)ropes.forEach(r=>r.visible=false);}ropeTick();sling.visible=pz>SLZ-60;
  if(st!=='play'){$('pauseBtn').classList.add('hidden');if(RACE&&!$('paused').classList.contains('hidden')&&st!=='paused')$('paused').classList.add('hidden');}else $('pauseBtn').classList.remove('hidden');
  // world follow
  const zi=zoneAt(pz),Z=ZONES[zi];
@@ -1652,7 +1737,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),ground:H,len:()=>LEN,toast,sfx:beep,
  state:()=>({x:px,h:air?Math.max(0,py):0,z:pz,vx,sp:st==='play'?v+boost:0,bonk:performance.now()<bonkT,nuts}),
  look:()=>Object.assign({},D.eq),
  deckColor:eq=>(find('sleds',eq&&eq.sleds)||SHOP.sleds[0]).deck,
- randomLook:()=>{const r=a=>a[(Math.random()*a.length)|0].id;return{sleds:r(SHOP.sleds.filter(i=>!i.premium)),hats:r(SHOP.hats.filter(i=>!i.premium&&!i.event)),scarves:r(SHOP.scarves.filter(i=>!i.premium))};},
+ randomLook:()=>{const r=a=>a[(Math.random()*a.length)|0].id;return{sleds:r(SHOP.sleds.filter(i=>!i.premium&&!i.legend)),hats:r(SHOP.hats.filter(i=>!i.premium&&!i.event&&!i.legend)),scarves:r(SHOP.scarves.filter(i=>!i.premium&&!i.legend))};},
  owns:(cat,id)=>!!(D.own[cat]&&D.own[cat].includes(id)),
  giveItem(cat,id){if(!D.own[cat]||!find(cat,id))return false;if(!D.own[cat].includes(id))D.own[cat].push(id);D.eq[cat]=id;saveD();applyLook();return true;}, // weekly event prize
  raceStart(c){ST.race();enSpend(true);if(soloLevel===null)soloLevel=level;RACE={seed:c.seed};level=c.level;start();$('dist').textContent='Race';px=tx=c.x||0;Y=H(px,pz);P.position.set(px,Y,pz);st='count';},
@@ -1666,9 +1751,9 @@ window.NG={W,worlds:ZONES.map(z=>z.name),ground:H,len:()=>LEN,toast,sfx:beep,
   const q=o=>map.get(o),m=k=>mm.get(k)||k,r={g,hats:{},blob:bl};for(const k in HATS)r.hats[k]=q(HATS[k]);
   const rh=q(hog),rhead=q(head),rtail=q(tail);q(bubble).visible=false;g.rotation.set(0,0,0);rh.rotation.set(0,0,0);rh.scale.setScalar(.68);
   r.look=e=>{const sl=find('sleds',e.sleds)||SHOP.sleds[0];m(deckM).color.setHex(sl.deck).multiplyScalar(1.2);m(runM).color.setHex(sl.run);m(runM).emissive.setHex(sl.glow||0);m(deckM).emissive.setHex(sl.deckGlow||0);
-   for(const k in r.hats)r.hats[k].visible=k===e.hats;const sc=find('scarves',e.scarves);q(scarf).visible=q(tailEnd).visible=!!(sc&&sc.color);if(sc&&sc.color)m(scarfM).color.setHex(sc.color);};
+   for(const k in r.hats)r.hats[k].visible=k===e.hats;const sc=find('scarves',e.scarves);q(scarf).visible=q(tailEnd).visible=!!(sc&&sc.color);if(sc&&sc.color)m(scarfM).color.setHex(sc.color);showGear(e,q);};
   r.pose=(x,h,z,vx2,inAir,bonk,t)=>{const y=H(x,z)+h;putBlob(bl,x,z,Math.max(0,h));if(bl.visible&&!inAir&&st==='play'&&Math.abs(z-pz)<45&&r.lz-z>.12&&Math.random()<.5){const s=Math.random()<.5?-1:1;emit(x+s*.65,y+.1,z+1,s*(1+Math.random()*2),1.5+Math.random()*2,-14,.4+Math.random()*.3,.18+Math.random()*.25,SPRAY[curZone],.8,flaky(),9);}r.lz=z;g.position.set(x,y,z);g.rotation.set(inAir?-.1:Math.atan(slopeAt(x,z)),-vx2*.03,-vx2*.025);
-   rh.position.y=HY+(inAir?.08:Math.sin(t/90)*.03);rh.rotation.set(0,bonk?t/70:0,-vx2*.012);rtail.rotation.x=Math.sin(t/140)*.1-(inAir?.45:.3);rhead.rotation.z=Math.sin(t/300)*.08;};
+   rh.position.y=HY+(inAir?.08:Math.sin(t/90)*.03);rh.rotation.set(0,bonk?t/70:0,-vx2*.012);rtail.rotation.x=Math.sin(t/140)*.1-(inAir?.45:.3);rhead.rotation.z=Math.sin(t/300)*.08;flap(t,inAir,q);};
   r.remove=()=>{S.remove(g);S.remove(bl);for(const mt of mm.values())mt.dispose();};
   S.add(g);return r;}};
 if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // online.js missing: everything else still works
