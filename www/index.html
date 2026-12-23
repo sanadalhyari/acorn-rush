@@ -118,6 +118,7 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 .center{text-align:center}
 .premhead{grid-column:1/-1;font-weight:700;font-size:17px;color:#d2481c;margin:8px 2px 0}
 .inc{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}.inc i{font-style:normal;font-size:12px;background:#f1e2c8;border-radius:999px;padding:2px 8px}
+.item small em.pw{display:block;font-style:normal;font-weight:700;color:#2f7fd5;margin-top:3px}
 .item.flash{border-color:#ff8a1f;box-shadow:0 0 0 4px #ffd34a}
 .rar{font-size:11px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:1px 8px;align-self:flex-start;color:#fff}
 .r1{background:#8a9aa8}.r2{background:#3a7bd5}.r3{background:#8a5ad6}.r4{background:linear-gradient(90deg,#f4a020,#e8251a)}
@@ -851,6 +852,19 @@ const SHOP={
   {id:'lucky',name:'Lucky acorns',desc:'More acorns count triple.',costs:[90,180,320,520,850]},
   {id:'grip',name:'Grippy paws',desc:'Sharper, quicker steering.',costs:[60,130,250,400,650]},
   {id:'jump',name:'Bouncy sled',desc:'Launch higher off ramps and bumps to reach sky acorns.',costs:[90,190,340,540,880]}]};
+// ---- economy (2026-12-23 rebalance): prices scale up so the shop stays worth playing for; owned items are kept ----
+const PRICE_X={sleds:4,hats:3,scarves:3,trails:3,power:2},UPG_X=2.5;
+for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
+for(const u of SHOP.upg)u.costs=u.costs.map(c=>Math.round(c*UPG_X/10)*10);
+// acorns banked per run shrink a little on later levels (level 13 pays about 60%), so late levels don't flood the shop
+const earnX=l=>1/(1+Math.max(0,l-1)*.055);
+// ---- sled powers: every sled does something. Solo runs only, so online races stay fair ----
+const SLED_PW={wood:['','Steady and simple.'],maple:['launch','Faster slingshot launch.'],mint:['grip','Sharper steering.'],berry:['jump','Jumps higher off ramps and bumps.'],
+ jungle:['river','No slow-down in rivers.'],snow:['speed','Higher top speed.'],night:['reach','Pulls in nearby acorns.'],rocket:['pad','Boost pads push harder.'],
+ gold:['','Earns +10% acorns.'],royal:['jump','Jumps higher and earns +20% acorns.'],shadow:['grip','Sharper steering and +10% acorns.'],candy:['launch','Faster launch and +10% acorns.'],star:['speed','Higher top speed and +15% acorns.']};
+const SPV={launch:.25,grip:.45,jump:.15,river:1,speed:.07,reach:2.4,pad:.25};
+for(const it of SHOP.sleds){const w=SLED_PW[it.id];if(w){it.pw=w[0];it.power=w[1];it.desc=it.desc.replace(/ ?Earns \+\d+% acorns\./,'');}}
+function SLP(k){if(RACE)return 0;const sl=find('sleds',D.eq.sleds);return sl&&sl.pw===k?SPV[k]:0;}
 const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
@@ -936,7 +950,7 @@ function ropeTick(){if(!ropes[0].visible)return;const top=i=>{const g=slPost[i];
  seg(ropes[0],L,_a.clone());seg(ropes[1],Rr,_b.clone());seg(ropes[2],_a.clone(),_b.clone());}
 function launch(){const pw=pull;$('aim').classList.add('hidden');aimDrag=null;
  if(pw<.15){pullT=0;toast('Pull back further!');$('aim').classList.remove('hidden');return;}
- st='play';last=performance.now();snapT=.22;spawnGhost();$('kmh').classList.remove('hidden');boost=Math.max(boost,8+pw*30);v=16+pw*6;vx=-aimX*9;tx=Math.max(-W+1,Math.min(W-1,px-aimX*10));
+ st='play';last=performance.now();snapT=.22;spawnGhost();$('kmh').classList.remove('hidden');boost=Math.max(boost,8+pw*30);v=(16+pw*6)*(1+SLP('launch'));vx=-aimX*9;tx=Math.max(-W+1,Math.min(W-1,px-aimX*10));
  shake=.25+pw*.3;buzz(pw>.9?40:25);sfx('twang',pw);puff(px,Y,pz+1,10,6,SPRAY[curZone]);
  if(pw>.92)toast('Max power!');track('meters',0);
  if(!D.tut&&D.set.mode==='swipe'){$('tut').classList.remove('hidden');setTimeout(hideTut,5000);}}
@@ -1045,7 +1059,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:300,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:600,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
@@ -1080,7 +1094,7 @@ setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
 function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
-function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;runGain+=add;banked=nuts;saveD();}
+function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(RACE?1:earnX(level))*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;runGain+=add;banked=nuts;saveD();}
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,Math.max(1600,String(t).length*55));}
 const BN={shield:'Shield',head:'Head start',mega:'Mega magnet'};
 function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join('');
@@ -1177,7 +1191,7 @@ function renderShop(){showBal();document.querySelectorAll('[data-tab]').forEach(
    btn=eq?'<button class="act on" disabled>Wearing</button>':own?`<button class="act own" data-buy="${it.id}">Equip</button>`:it.premium?`<button class="act prem" data-goprem="${it.premium}">⭐ Premium</button>`:`<button class="act" data-buy="${it.id}" ${D.acorns<it.price?'disabled':''}>${price(it.price)}</button>`;}
   if(tab==='sleds'&&D.eq.sleds===it.id)btn=btn.replace('Wearing','Riding');if(tab==='trails'&&D.eq.trails===it.id)btn=btn.replace('Wearing','On');
   const rr=(tab==='sleds'||tab==='hats'||tab==='scarves'||tab==='trails')&&it.price!==0?`<span class="rar ${rar(it)[0]}">${rar(it)[1]}</span>`:'';
-  return `<div class="item${pv[tab]===it.id?' sel':''}${it.premium?' pitem':''}" data-item="${it.id}">${icon(tab,it)}${rr}<b>${it.name}</b><small>${it.desc||''}</small>${info}${btn}</div>`;}).join('');}
+  return `<div class="item${pv[tab]===it.id?' sel':''}${it.premium?' pitem':''}" data-item="${it.id}">${icon(tab,it)}${rr}<b>${it.name}</b><small>${it.desc||''}${it.power?'<em class="pw">⚡ '+it.power+'</em>':''}</small>${info}${btn}</div>`;}).join('');}
 // shop preview: nothing may stand between the camera and Nutmeg, and the run's HUD steps aside
 const SHOP_HUD=['hud','prog','kmh','speed','combo','pows','ghostTag','pauseBtn','zone'];let shopHid=[],shopHud=[];
 function clearShopView(){P.position.x=Math.max(-2.5,Math.min(2.5,P.position.x));const x=P.position.x,z=P.position.z;shopHid=[];for(const ob of objs){if(!ob.o||!ob.o.visible)continue;if(ob.z>z-7&&ob.z<z+9&&Math.abs(ob.x-x)<4.5){ob.o.visible=false;shopHid.push(ob);}}
@@ -1386,15 +1400,15 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
  let sp=0;
  if(st==='play'){
   hopCd=Math.max(0,hopCd-dt);steerTilt();const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);if(kx){tx=Math.max(-W+1,Math.min(W-1,tx+kx*30*dt));}
-  const steer=air?2.5:7+D.up.grip*1.6;inv=Math.max(0,inv-dt);bubble.visible=shieldOn;if(inv>0&&!shieldOn){bubble.visible=Math.floor(now/90)%2===0;}
+  const steer=air?2.5:(7+D.up.grip*1.6)*(1+SLP('grip'));inv=Math.max(0,inv-dt);bubble.visible=shieldOn;if(inv>0&&!shieldOn){bubble.visible=Math.floor(now/90)%2===0;}
   vx+=((tx-px)*steer-vx)*Math.min(1,dt*8);px+=vx*dt;px=Math.max(-W+1,Math.min(W-1,px));
   const sl=slopeAt(px,pz); // + uphill, - downhill
-  const base=Math.min(15+level*1.5+(-pz)/50,42);v+=(base-v)*dt*.5;if(!air)v=Math.max(9,Math.min(58,v-sl*40*dt));
+  const base=Math.min(15+level*1.5+(-pz)/50,42)*(1+SLP('speed'));v+=(base-v)*dt*.5;if(!air)v=Math.max(9,Math.min(58,v-sl*40*dt));
   boost=Math.max(0,boost-dt*9/(1+D.up.pads*.12));if(splash>0){splash-=dt;v=Math.max(9,v-30*dt);}
   sp=v+boost;const ozp=pz;pz-=sp*dt;track('meters',sp*dt*.5);dist+=sp*dt*.5;
   const gy=H(px,pz);
   if(!air){const gvy=(gy-Y)/dt;const ny=gy+gvy*dt; // ground velocity; leave the ground when the hill falls away faster than gravity
-   const gNext=H(px,pz-sp*dt);if(gvy*dt-9*dt*dt>gNext-gy+.0015&&sp>20){air=true;vy=gvy*(1+D.up.jump*.12);Y=gy;airT=0;}else{Y=gy;vy=gvy;}}
+   const gNext=H(px,pz-sp*dt);if(gvy*dt-9*dt*dt>gNext-gy+.0015&&sp>20){air=true;vy=gvy*(1+D.up.jump*.12+SLP('jump'));Y=gy;airT=0;}else{Y=gy;vy=gvy;}}
   else if(air){vy-=18*dt;Y+=vy*dt;airT+=dt;if(trick){trick.t+=dt;if(trick.t>=trick.dur){airTricks.push(trick.type);trick=null;sfx('trickEnd');}}if(Y<=gy){airHop=false;if(airT>.6)track('jumps',1);const had=airTricks.length||(trick?1:0),clean=landTricks();if(clean&&airT>1.3&&!had)addCombo(1,'Big air!');const hard=Math.min(1,Math.max(0,(-vy+sl*sp)/14)),fly=airT;airT=0;Y=gy;air=false;squash=.5+hard*.5;shake=hard*.5;if(hard>.25)buzz(hard>.6?40:20);
     if(clean&&fly>.45&&hard<.4){hitStop=.09;squash=1;shake=.35;boost=Math.max(boost,12);puff(px,gy,pz+.6,30,8,0xffffff);puff(px,gy,pz+.6,12,5,SPRAY[curZone]);sfx('perfect');buzz(35);if(!had)addCombo(1,'Perfect landing!');}
     else{puff(px,gy,pz+.8,8+Math.round(hard*10),5,SPRAY[curZone]);sfx('land',hard);}vy=0;}}
@@ -1404,15 +1418,15 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   for(const ob of objs){const dz=ob.z-ppz;if(dz<-30||dz>8)continue;
    if(ob.kind==='pow'&&!ob.used){const c=ob.o.children;c[0].rotation.y+=dt*2.5;c[0].position.y=c[1].position.y=1.5+Math.sin(now/250+ob.z)*.2;}
    if(ob.kind==='hit'&&!ob.nm&&dz>1.2&&dz<4&&py<1.2&&sp>20&&Math.abs(ob.x-ppx)<(ob.r||1)+1.1){ob.nm=1;addCombo(1);nuts+=combo;toast('Close call! +'+combo+' 🌰');sfx('close');buzz(10);}
-   if(ob.kind==='nut'&&!ob.got){const reach=D.up.magnet*1.2+((megaOn||powT.magnet>0)?8:0);if(reach&&Math.hypot(ob.x-ppx,dz)<reach+1.4&&dz<reach+2){const k=Math.min(1,dt*9);ob.x+=(ppx-ob.x)*k;ob.z+=(ppz-ob.z)*k;ob.y=(ob.y||.3)+((py+.3)-(ob.y||.3))*k;ob.gy=H(ob.x,ob.z);ob.o.position.x=ob.x;ob.o.position.z=ob.z;}
+   if(ob.kind==='nut'&&!ob.got){const reach=D.up.magnet*1.2+SLP('reach')+((megaOn||powT.magnet>0)?8:0);if(reach&&Math.hypot(ob.x-ppx,dz)<reach+1.4&&dz<reach+2){const k=Math.min(1,dt*9);ob.x+=(ppx-ob.x)*k;ob.z+=(ppz-ob.z)*k;ob.y=(ob.y||.3)+((py+.3)-(ob.y||.3))*k;ob.gy=H(ob.x,ob.z);ob.o.position.x=ob.x;ob.o.position.z=ob.z;}
     ob.o.rotation.y+=dt*3;ob.o.position.y=ob.gy+(ob.y||.3)+Math.sin(now/200+ob.z)*.15;const ny=H(ob.x,ob.z);
     if(Math.abs(ob.x-ppx)<1.4&&Math.abs(dz)<1.6&&Math.abs(Y+.3-(ny+(ob.y||.3)))<1.8){ob.got=1;ob.o.visible=false;buzz(8);const lucky=Math.random()<D.up.lucky*.07,val=(ob.gold?2:1)*(lucky?3:1)*(powT.dbl>0?2:1);nuts+=val;track('nuts',val);if(air)track('sky',1);chainN=runT-chainT<.7?chainN+1:1;chainT=runT;if(chainN%8===0){const cb=Math.min(3,chainN/8);nuts+=cb;track('nuts',cb);puff(ppx,Y+.8,ppz,26,7,0xffd34a);sfx('chain',cb);buzz(20);toast('Acorn chain ×'+chainN+'! +'+cb+' 🌰');}dist+=5;sfx(lucky?'lucky':ob.gold?'gold':'acorn');puff(ob.x,ny+(ob.y||.3),ob.z,4,2,0xffd34a);if(lucky)toast('Lucky acorn ×3');}}
    else if(ob.kind==='hit'&&py<1.2&&Math.hypot(ob.x-ppx,dz)<ob.r+.7){if(inv>0||shieldOn||powT.rocket>0){if(powT.rocket>0){toast('Smash!');sfx('smash');}else if(inv<=0){shieldOn=false;inv=1;toast('Shield popped!');sfx('shieldPop');}ob.kind='gone';ob.o.visible=false;puff(ob.x,ob.gy,ob.z,14,7,0xffffff);shake=.4;beep(300,.15,'square');}else{shake=.8;puff(px,Y,pz,16,6,SPRAY[curZone]);buzz(60);crash();break;}}
    else if(ob.kind==='pow'&&!ob.used&&Math.abs(ob.x-ppx)<1.6&&Math.abs(dz)<1.8&&py<3){ob.used=1;ob.o.visible=false;puff(ob.x,ob.gy+1.5,ob.z,14,5,POW[ob.pk].c);usePow(ob.pk);}
-   else if(ob.kind==='pad'&&!ob.used&&Math.abs(ob.x-ppx)<1.8&&Math.abs(dz)<2.3&&py<.5){ob.used=1;track('pads',1);buzz(25);boost=22*(1+D.up.pads*.15);sfx('pad');}
-   else if(ob.kind==='mramp'&&!ob.used&&Math.abs(ob.x-ppx)<2.6&&dz<4&&dz>-4&&py<.6){ob.used=1;vy=(9+sp*.2)*(1+D.up.jump*.07);track('ramps',1);air=true;Y+=.2;boost=Math.max(boost,10);shake=.3;sfx('mega');}
-   else if(ob.kind==='ramp'&&!ob.used&&Math.abs(ob.x-ppx)<2.2&&dz<2.5&&dz>-2.5&&py<.5){ob.used=1;vy=(Math.max(vy,0)+11+sp*.12)*(1+D.up.jump*.07);track('ramps',1);air=true;Y+=.1;boost=Math.max(boost,8);sfx('ramp');}
-   else if(ob.kind==='river'&&py<.1&&Math.abs(dz)<ob.depth&&splash<=0){splash=.6;puff(px,Y,pz,14,6,0x9fe0ff);sfx('river');}}
+   else if(ob.kind==='pad'&&!ob.used&&Math.abs(ob.x-ppx)<1.8&&Math.abs(dz)<2.3&&py<.5){ob.used=1;track('pads',1);buzz(25);boost=22*(1+D.up.pads*.15+SLP('pad'));sfx('pad');}
+   else if(ob.kind==='mramp'&&!ob.used&&Math.abs(ob.x-ppx)<2.6&&dz<4&&dz>-4&&py<.6){ob.used=1;vy=(9+sp*.2)*(1+D.up.jump*.07+SLP('jump'));track('ramps',1);air=true;Y+=.2;boost=Math.max(boost,10);shake=.3;sfx('mega');}
+   else if(ob.kind==='ramp'&&!ob.used&&Math.abs(ob.x-ppx)<2.2&&dz<2.5&&dz>-2.5&&py<.5){ob.used=1;vy=(Math.max(vy,0)+11+sp*.12)*(1+D.up.jump*.07+SLP('jump'));track('ramps',1);air=true;Y+=.1;boost=Math.max(boost,8);sfx('ramp');}
+   else if(ob.kind==='river'&&py<.1&&Math.abs(dz)<ob.depth&&splash<=0&&!SLP('river')){splash=.6;puff(px,Y,pz,14,6,0x9fe0ff);sfx('river');}}
   while(nextRow>pz-160){spawnRow(nextRow);nextRow-=Math.max(9,16-level*.8);}
   while(nextSide>pz-200){spawnSide(nextSide);nextSide-=7;}
   while(nextFence>pz-200){fenceAt(nextFence);nextFence-=FL;}
