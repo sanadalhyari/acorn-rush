@@ -322,6 +322,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="sgrp hidden" id="statRow"><h2>📊 Game statistics</h2><div class="seg" data-set="stat"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Sends anonymous counts, like how often a level is finished, to help make the game better. No names, no IDs.</p></div>
 <div class="links" id="setLinks"></div>
 <p class="keys" id="tiltNote"></p>
+<div class="sgrp hidden" id="cloudGrp"><h2>☁️ Your progress</h2><p class="keys" id="cloudTxt" style="margin-top:4px"></p><button id="cloudDel" class="enBuy" style="margin:0 0 10px;background:#f1e2c8;color:#3a2410;box-shadow:none;text-shadow:none"></button></div>
 </div></div>
 <div class="ov ov2 hidden" id="energy" role="dialog" aria-label="Energy"><div class="card">
 <button class="x" data-close="energy" aria-label="Close">✕</button>
@@ -367,6 +368,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <script src="i18n.js"></script>
 <script src="lang/ar.js"></script>
 <script src="lib/three.min.js"></script>
+<script src="cloudsave.js"></script><!-- before the game script: it may put a newer save in place -->
 <script src="monetize.js"></script>
 <script src="reminders.js"></script>
 <script src="stats.js"></script>
@@ -983,7 +985,7 @@ let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
 if(!window.ST)window.ST={enabled:false,init(){},changed(){},start(){},crash(){},win(){},race(){},empty(){},earn(){},buy(){}}; // stats.js missing: everything else still works
-function saveD(){try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}}
+const CS=window.CloudSave||null;function saveD(){if(CS&&CS.locked())return;try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}if(CS)CS.saved(D);}
 if((D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.runs=3; // players from before the calmer start keep everything
 level=D.level;
 const find=(cat,id)=>cat==='premium'?(NM.catalog||[]).find(i=>i.id===id):SHOP[cat].find(i=>i.id===id);let previewTrail=null;
@@ -1368,14 +1370,27 @@ function grant(p,txId){
  else if(p.type==='consumable'){if(p.acorns){D.acorns+=p.acorns;toast('+'+p.acorns.toLocaleString()+' acorns. Thank you!');}
   if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])D.inv[k]+=5;toast('+5 of every power-up. Thank you!');}
   if(p.id==='revive_pack'){D.inv.revive+=5;toast('+5 second chances. Thank you!');}}
- else{if(D.prem[p.id]&&!/^restore-/.test(txId||'')){saveD();return;}D.prem[p.id]=true;
-  if(p.id==='starter_pack'){D.acorns+=2000;for(const k of['shield','head','mega','revive'])D.inv[k]+=3;}
+ else{if(D.prem[p.id]&&!/^restore-/.test(txId||'')){saveD();return;}const had=D.prem[p.id];D.prem[p.id]=true;
+  if(p.id==='starter_pack'&&!had){D.acorns+=2000;for(const k of['shield','head','mega','revive'])D.inv[k]+=3;}
   if(PACKS[p.id])givePack(p.id);
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
 function refreshUI(){updDots();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast});}catch(e){console.warn('NM.init',e);}
+// ---- progress backup (cloudsave.js): the player's own iCloud ----
+function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
+ownPacks();
+if(CS){for(const k of['showRewarded','maybeInterstitial'])NM[k]=CS.guard(NM[k]);
+ CS.init({toast,changed(){if(CS.settings)CS.settings();},reload:()=>location.reload(),keep(prem){for(const k in prem)if(prem[k])D.prem[k]=true;ownPacks();saveD();refreshUI();},
+  safe:()=>['menu','over','win'].includes(st)&&!RACE&&!document.hidden&&$('shop').classList.contains('hidden')&&[...document.querySelectorAll('.ov:not(.hidden)')].every(o=>o.id==='start'||o.id==='over')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)CS.flush();});
+ let sure=false;const cloudUI=()=>{$('cloudGrp').classList.toggle('hidden',!CS.on());const off=CS.off();
+  $('cloudTxt').textContent=off?'iCloud backup is off. Your progress is saved only on this device.':sure?"Your progress stays on this device, but it can't come back if you delete the game or change phones.":"Backed up to your own iCloud when you're signed in, so a new iPhone picks up where you left off.";
+  $('cloudDel').textContent=off?'Turn iCloud backup on':sure?'Tap again to delete':'Delete my iCloud backup';};
+ $('cloudDel').onclick=async()=>{const b=$('cloudDel');if(!CS.off()&&!sure){sure=true;cloudUI();return;}
+  sure=false;b.disabled=true;try{if(CS.off()){await CS.resume();toast('iCloud backup is on');}else{await CS.erase();toast('iCloud backup deleted');}}catch(e){toast("That didn't work. Please try again.");}b.disabled=false;cloudUI();};
+ document.addEventListener('click',e=>{if(sure&&!e.target.closest('#cloudDel')){sure=false;cloudUI();}});CS.settings=cloudUI;cloudUI();}
 // ---- end-of-run video ads (always optional) ----
 function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loading…)':'',shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
