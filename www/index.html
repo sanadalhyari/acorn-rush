@@ -985,7 +985,7 @@ function renderPremium(){
  const prods=NM.products();
  for(const[sec,title]of SECT){const ps=prods.filter(p=>(p.section||'deals')===sec);if(!ps.length)continue;h+=`<div class="premhead">${title}</div>`;
   h+=ps.map(p=>{const owned=isOwnedP(p);
-   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price):'Loading…'}</button>`;
+   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price):p.unavailable?'Not available yet':'Loading…'}</button>`;
    return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');}
  if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Privacy settings</button>':''}</div>`;
  return h;}

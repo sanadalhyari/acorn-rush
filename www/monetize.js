@@ -84,6 +84,7 @@
   // ---- ad status, shown on screen in TestFlight and simulator copies so problems can be reported
   NM.adSteps = [];
   const step = s => { NM.adSteps.push(new Date().toTimeString().slice(3, 8) + ' ' + s); if (NM.adSteps.length > 7) NM.adSteps.shift(); log('ads:', s); drawAdDebug(); };
+  NM.storeReady = false; NM.storeError = '';
   NM.adStatus = () => (CONFIG.testAds ? 'test ads' : 'real ads') + ' · ' + (NM._rewardReady ? 'video ready' : 'no video') + ' · ' + (NM.adSteps[NM.adSteps.length - 1] || 'not started');
   const adDebug = () => native && (window.__acornTestFlight === true || window.__acornSim === true);
   function drawAdDebug() {
@@ -215,7 +216,10 @@
   NM.products = () => catalog.map(p => {
     const sp = store && store.get(p.id);
     const price = sp && sp.pricing ? sp.pricing.price : (native ? '' : p.price);
-    return Object.assign({}, p, { price, canBuy: sim || !!(sp && sp.canPurchase), owned: !!(sp && sp.owned) });
+    // unavailable: the store has answered and this product isn't there (not set up in App Store Connect yet,
+    // or the Paid Apps agreement isn't active). The shop then says so instead of "Loading…".
+    const unavailable = native && !!NM.storeReady && !(sp && sp.pricing);
+    return Object.assign({}, p, { price, unavailable, canBuy: sim || !!(sp && sp.canPurchase), owned: !!(sp && sp.owned) });
   });
 
   function deliver(tx) {
@@ -248,8 +252,16 @@
         tx.finish();
       })
       .finished(() => hooks.onChange());
-    store.error(e => { log('store error', e && e.message); });
-    store.initialize([plat]).then(() => hooks.onChange());
+    store.error(e => { NM.storeError = (e && e.message) || 'store error'; step('store error: ' + NM.storeError); });
+    step('store starting');
+    const done = () => {
+      if (NM.storeReady) return;
+      NM.storeReady = true;
+      const n = catalog.filter(p => { const sp = store.get(p.id); return sp && sp.pricing; }).length;
+      step('store: ' + n + ' of ' + catalog.length + ' products found');
+      hooks.onChange();
+    };
+    withTimeout(store.initialize([plat]), 20000, 'store start').then(done, e => { NM.storeError = (e && e.message) || 'store start failed'; step(NM.storeError); done(); });
     return true;
   }
 
