@@ -25,10 +25,22 @@ canvas{display:block}
 #pows{position:fixed;left:12px;top:calc(60px + var(--st));display:flex;flex-direction:column;gap:6px;pointer-events:none}#pows div{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.32);border-radius:999px;padding:3px 10px 3px 4px;color:#fff;font:700 13px Fredoka,system-ui,sans-serif}#pows span{font-size:20px;width:26px;text-align:center}#pows i{display:block;width:46px;height:5px;border-radius:4px;background:#ffd34a;transform-origin:left}
 .stars{font-size:40px;letter-spacing:6px;margin:2px 0 4px;color:#e3cfae}.stars b{color:#ffb800;text-shadow:0 2px 0 #c27a00;display:inline-block;animation:spop .45s cubic-bezier(.3,1.8,.5,1) both}.stars b:nth-child(2){animation-delay:.25s}.stars b:nth-child(3){animation-delay:.5s}@keyframes spop{from{transform:scale(0) rotate(-90deg)}}@media (prefers-reduced-motion:reduce){.stars b{animation:none}}
 .starNeed{font-size:14px;color:#8a6a48;margin:0 0 6px;line-height:1.4}
-#map .card{max-width:440px;text-align:center}.chap{font:700 14px Fredoka,sans-serif;color:#8a6a48;text-align:left;margin:12px 4px 6px;letter-spacing:.06em;text-transform:uppercase}
-.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.lv{margin:0;padding:6px 0 4px;min-height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.18);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.lv small{font-size:12px;letter-spacing:1px;color:#ffe08a;text-shadow:none}.lv.locked{background:#d9ccb8!important;color:#9a8a74;box-shadow:none;text-shadow:none}.lv.cur{outline:3px solid #ff8a1f;outline-offset:2px}
-.lv em{font-style:normal;font-size:14px;line-height:1.1;letter-spacing:1px;text-shadow:none}.lv.locked em{opacity:.6}
+/* levels page: title and star total on top, chapters scroll in the middle, the chosen level and Play stay at the bottom */
+#map .card{position:relative;max-width:440px;text-align:center;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.mapTop{flex:none;padding:16px 18px 12px;border-bottom:2px solid #f1e2c8}#map h1{font-size:32px;margin:0 48px 8px}
+.mapTot{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.mapTot span,.chap span{direction:ltr;white-space:nowrap}.mapTot>i{flex:1;height:12px;border-radius:9px;background:#eedfc4;overflow:hidden}.mapTot i i{display:block;height:100%;border-radius:9px;background:#ffb800}
+#map #mapTest{margin:6px 0 0;font-size:13px}#mapTest:empty{display:none}
+#mapBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:2px 16px 18px}
+.chap{display:flex;justify-content:space-between;align-items:baseline;font:700 18px Fredoka,sans-serif;color:#3a2410;text-align:left;margin:18px 2px 13px}.chap span{font-size:15px;color:#6d4c2c}.chap.off{color:#7d6a52}
+.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.lv{position:relative;margin:0;padding:0;min-height:68px;border-radius:16px;display:flex;flex-direction:column;align-items:stretch;font-size:26px;line-height:1;box-shadow:0 3px 0 rgba(58,36,16,.28);color:#fff}
+.lv b{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700}
+.lv small{flex:none;font-size:15px;line-height:22px;letter-spacing:1px;color:#ffd23f;background:rgba(20,10,4,.62);border-radius:0 0 16px 16px}.lv small s{text-decoration:none;color:rgba(255,255,255,.32)}
+body.big .lv small{font-size:12px;letter-spacing:0}@media (max-width:389px){.lv small{font-size:13px;letter-spacing:0}}
+.lv.locked{background:#e9ddc8;color:#7d6a52;box-shadow:none;font-size:22px;cursor:default}.lv.locked small{background:none;font-size:13px}
+.lv.sel{outline:4px solid #3a2410;outline-offset:2px}
+.lv>i{position:absolute;top:-10px;inset-inline-end:-7px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);font-style:normal;font-size:15px;line-height:25px;text-align:center}
+.mapFoot{flex:none;padding:12px 18px 18px;background:#fff;border-top:2px solid #f1e2c8;box-shadow:0 -6px 16px rgba(80,50,10,.12)}#map .mapFoot p{margin:2px 0 0;font-size:15px;line-height:1.35;text-wrap:balance}#map .mapFoot #mapName{font-size:18px;font-weight:700}.mapFoot button.play{margin-top:10px;font-size:22px;padding:12px 18px}
 .mapbtn{margin-left:8px}
 .bigAgain{display:block;width:100%;font-size:24px;padding:16px;margin:10px 0 4px}
 .goal{background:#fff1c9;border:2px solid #ffd34a;border-radius:14px;padding:8px 12px;font-weight:700;color:#7a4a10;margin:8px 0 2px}
@@ -37,7 +49,6 @@ canvas{display:block}
 #boss{position:fixed;top:calc(92px + var(--st));left:50%;transform:translateX(-50%);width:min(66vw,280px);text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.55);font:700 15px Fredoka,system-ui,sans-serif;white-space:nowrap}#boss b{display:block;margin-bottom:4px}#boss>i{display:block;height:12px;border-radius:9px;background:rgba(0,0,0,.4);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.85)}#boss i i{display:block;height:100%;background:linear-gradient(90deg,#ff5a7a,#ff9a3c);transform-origin:0 50%;transition:transform .25s}#boss.low b{color:#ffe04a}#boss.low i i{background:#ff3b3b}
 #trick{position:fixed;top:25%;left:50%;width:max-content;max-width:94vw;translate:-50% 0;text-align:center;color:#fff;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;font-weight:700;line-height:1.08;text-shadow:0 2px 0 #7a3208,0 3px 10px rgba(60,20,0,.7);z-index:6}#trick b{display:block;font-size:32px}#trick strong{display:block;font-size:52px;color:#ffd34a;direction:ltr}#trick span{display:inline-block;margin:6px 3px 0;padding:4px 11px;border-radius:14px;background:rgba(58,36,16,.82);font-size:15px;text-shadow:none}#trick span:empty{display:none}#trick .tc{color:#ffd34a}.trickNut{position:fixed;left:0;top:0;font-size:24px;line-height:1;pointer-events:none;z-index:7}body.bossOn #trick{top:36%}body.big #trick{max-width:78vw}
 #bossEdge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 42%,transparent 55%,rgba(255,214,228,.95) 100%)}body.bossOn #combo{top:calc(216px + var(--st))}body.bossOn #zone{display:none}body.bossOn #pows{top:calc(140px + var(--st))}body.big #boss{zoom:1.18}
-.lv.boss{position:relative;outline:3px solid #ffd34a;outline-offset:-1px}.lv.boss.cur{outline-color:#ff8a1f;outline-offset:2px}.lv.fly{position:relative}.lv.boss>i,.lv.fly>i{position:absolute;top:-10px;right:-6px;font-style:normal;font-size:20px;line-height:1;text-shadow:none}
 #kmh{position:fixed;bottom:calc(34px + var(--sb));left:50%;transform:translateX(-50%);color:#fff;text-align:center;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.45);font-family:Fredoka,system-ui,sans-serif;line-height:1;transition:color .2s}#kmh b{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;display:inline-block}#kmh small{font-size:15px;font-weight:700;margin-left:4px;opacity:.9}#kmh em{display:block;font-style:normal;font-size:13px;font-weight:700;letter-spacing:.08em;color:#ffd34a;height:15px;margin-bottom:2px}#kmh.fast{color:#ffe08a}#kmh.blaze{color:#ff8a4a}#kmh.blaze b{animation:kz .35s ease-in-out infinite alternate}@keyframes kz{to{transform:scale(1.08)}}@media (prefers-reduced-motion:reduce){#kmh.blaze b{animation:none}}
 #lines{position:fixed;inset:-10%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 42%,transparent 0deg 5deg,rgba(255,255,255,.5) 5deg 5.5deg);-webkit-mask:radial-gradient(circle at 50% 42%,transparent 30%,#000 70%);mask:radial-gradient(circle at 50% 42%,transparent 30%,#000 70%)}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(40,22,8,.35);padding:calc(16px + var(--st)) 16px calc(16px + var(--sb))}
@@ -279,7 +290,9 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </div></div>
 <div class="ov ov2 hidden" id="map" role="dialog" aria-label="Levels"><div class="card">
 <button class="x" data-close="map" aria-label="Close">✕</button>
-<h1>Levels</h1><p class="keys" id="mapTot"></p><div id="mapBody"></div>
+<div class="mapTop"><h1>Levels</h1><div class="mapTot" id="mapTot"></div><p id="mapTest"></p></div>
+<div id="mapBody"></div>
+<div class="mapFoot"><p id="mapName"></p><p id="mapKind"></p><p id="mapNeed"></p><button class="play" id="mapPlay"></button></div>
 </div></div>
 <div id="cd" class="hidden" aria-live="assertive"></div>
 <div class="ov hidden" id="paused"><div class="card">
@@ -499,6 +512,7 @@ const ZONES=[
  {name:'Starlight Summit',sky:0x2a3a86,fog:0x6f82cc,mk:()=>groundTex('#ccd6f7',['#a9b7ea','#f1f4ff','#bcc8f2'],'snow'),water:0x4fe0e8}];
 const groundOf=zi=>ZONES[zi].tex||(ZONES[zi].tex=ZONES[zi].mk()); // painted the first time a world is visited
 const WORLD_ICON=['🍁','🌧️','❄️','🌵','🌸','🏖️','🍄','🍭','🌋','🌌'];
+const WORLD_COL=['#c4501a','#5a6779','#2f7fc1','#a8691a','#c9467f','#0b8296','#7459c0','#d1457a','#a3342a','#2a3a86']; // tiles on the levels page: dark enough for a white number
 // time of day: the same world by day, at dusk, at night or in the mist
 let MOOD='day';
 const mix=(a,b,k)=>new T.Color(a).lerp(new T.Color(b),k).getHex();
@@ -2122,15 +2136,23 @@ function totalStars(){return Object.values(D.stars||{}).reduce((a,b)=>a+b,0);}
 function showStars(n,l,prev){const e=$('stars');e.innerHTML='<b>★</b>'.repeat(n)+'☆'.repeat(3-n);e.classList.remove('hidden');
  const need=[];if(bonked)need.push('finish without a bonk');{const g=starGoal(l);if(g.have<g.n)need.push(g.t.replace('#',g.n));}
  const t=$('starNeed');t.textContent=n<3?'For 3 stars: '+need.join(' and ')+'.':(prev<3?'Perfect level!':'');t.classList.toggle('hidden',!t.textContent);}
-function openMap(){const max=Math.max(D.level,level),last=Math.max(LEVELS.length,Math.ceil((max+3)/5)*5);let h='';
- for(let c=0;c<last/5;c++){h+='<div class="chap">Chapter '+(c+1)+'</div><div class="lvs">';
-  for(let i=1;i<=5;i++){const n=c*5+i,bs=bossOf(n),lv=levelInfo(n),early=n>D.level&&n<=LEVELS.length&&enTestOK(),open=n<=D.level||early,st3=(D.stars||{})[n]||0,col='#'+(MOODS[lv.mood]?mix(ZONES[lv.zone].sky,...MOODS[lv.mood].fog):ZONES[lv.zone].sky).toString(16).padStart(6,'0');
-   h+='<button class="lv'+(bs?' boss':'')+(open?'':' locked')+(n===level?' cur':'')+'" style="background:'+col+'" '+(open?'data-lv="'+n+'"':'disabled')+' aria-label="Level '+n+(open?', '+st3+' stars':', locked')+(bs?', boss: '+bs.n:'')+'"><em>'+WORLD_ICON[lv.zone]+(bs?'':STYLES[lv.style].i)+'</em>'+(bs?'<i>'+((D.boss||{})[n]?'👑':bs.i)+'</i>':'')+(open?n:'🔒')+'<small>'+(open?'★'.repeat(st3)+'☆'.repeat(3-st3):'')+'</small></button>';}
-  h+='</div>';}
- $('mapBody').innerHTML=h;$('mapTot').textContent='⭐ '+totalStars()+' of '+D.level*3+' stars. Tap a level to play it. Every 5th level has a boss. On ✈️ levels Nutmeg flies a plane.'+(enTestOK()?' Test build: every level is open.':'');$('map').classList.remove('hidden');{const e=$('mapBody').querySelector('.cur');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'});}}
+let mapLv=1; // the level chosen on the levels page
+function openMap(){const max=Math.max(D.level,level),last=Math.max(LEVELS.length,Math.ceil((max+3)/5)*5),S=D.stars||{},test=enTestOK();let h='';
+ for(let c=0;c<last/5;c++){let got=0,any=false,t='';
+  for(let i=1;i<=5;i++){const n=c*5+i,bs=bossOf(n),lv=levelInfo(n),open=n<=D.level||(test&&n<=LEVELS.length),st3=S[n]||0,mark=bs?((D.boss||{})[n]?'👑':bs.i):lv.fly?'✈️':'';got+=st3;any=any||open;
+   t+='<button class="lv'+(open?'':' locked')+'" '+(open?'style="background:'+WORLD_COL[lv.zone]+'" data-lv="'+n+'"':'disabled')+' aria-label="Level '+n+(open?', '+st3+' stars':', locked')+(bs?', boss: '+bs.n:'')+'"><b>'+n+'</b><small>'+(open?'★'.repeat(st3)+'<s>'+'★'.repeat(3-st3)+'</s>':'🔒')+'</small>'+(mark?'<i>'+mark+'</i>':'')+'</button>';}
+  h+='<div class="chap'+(any?'':' off')+'"><div>Chapter '+(c+1)+'</div>'+(any?'<span>'+got+' / 15 ⭐</span>':'')+'</div><div class="lvs">'+t+'</div>';}
+ const tot=totalStars(),of=D.level*3;$('mapBody').innerHTML=h;$('mapTot').innerHTML='<span>⭐ '+tot+' / '+of+'</span><i><i style="width:'+Math.min(100,tot/of*100)+'%"></i></i>';
+ $('mapTest').textContent=test?'Test build: every level is open.':'';$('map').classList.remove('hidden');pickLevel(D.level);{const e=$('mapBody').querySelector('.sel');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'});}}
+// choosing a level shows what it is and what its stars need; Play starts it
+function pickLevel(n){mapLv=n;const lv=levelInfo(n),g=starGoal(n);
+ $('mapBody').querySelectorAll('[data-lv]').forEach(e=>{const on=+e.dataset.lv===n;e.classList.toggle('sel',on);e.setAttribute('aria-pressed',on);});
+ $('mapName').textContent='Level '+n+' · '+ZONES[lv.zone].name;$('mapKind').textContent=bossLine(n)||styleLine(n);
+ $('mapNeed').textContent=((D.stars||{})[n]||0)>2?'⭐⭐⭐ Perfect level!':'For 3 stars: finish without a bonk and '+g.t.replace('#',g.n)+'.';
+ $('mapPlay').textContent='Play level '+n;$('mapPlay').dataset.cost=EN.cost;}
 function updStarTot(){document.querySelectorAll('.starTot').forEach(e=>e.textContent=totalStars()?'⭐ '+totalStars():'');}
-document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap();return;}const b=e.target.closest('[data-lv]');
- if(b&&!busy){const lv=+b.dataset.lv;withEnergy(()=>{$('map').classList.add('hidden');level=lv;revivedOnce=false;if(!D.howto){openHowto(start);return;}start();});}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap();return;}const b=e.target.closest('[data-lv]');if(b){pickLevel(+b.dataset.lv);return;}
+ if(e.target.closest('#mapPlay')&&!busy){const lv=mapLv;withEnergy(()=>{$('map').classList.add('hidden');level=lv;revivedOnce=false;if(!D.howto){openHowto(start);return;}start();});}});
 // ---- a calmer start: features appear one at a time over the first runs ----
 function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop],[data-gems]').forEach(b=>b.classList.toggle('hidden',r<1));
  document.querySelectorAll('.dailyRow').forEach(b=>b.classList.toggle('hidden',r<2));document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('hidden',D.level<2));}
