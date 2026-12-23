@@ -17,6 +17,7 @@
     spin: ['Your free spin is ready! 🎡', 'Give the lucky wheel a whirl.'],
     both: ['Your free spin is ready! 🎡', 'Your energy is full too. Time to slide!'],
   };
+  const tr = s => (window.TR ? window.TR(s) : s); // the reminder is written in the language the game is in now
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform() && Cap.registerPlugin);
   const LN = native ? Cap.registerPlugin('LocalNotifications') : null;
@@ -52,7 +53,7 @@
   async function apply(list) {
     // Schedule first, then cancel what is no longer wanted: if the app is stopped halfway, a reminder is never lost.
     const notifications = list.map(r => ({
-      id: r.kind === 'energy' ? ID.energy : ID.spin, title: TEXT[r.kind][0], body: TEXT[r.kind][1],
+      id: r.kind === 'energy' ? ID.energy : ID.spin, title: tr(TEXT[r.kind][0]), body: tr(TEXT[r.kind][1]),
       schedule: { at: new Date(r.at), allowWhileIdle: true },
       isExactNotification: false, // Android: otherwise it opens the "Alarms & reminders" settings screen
       foreground: false, // never pop up over the game
@@ -89,7 +90,7 @@
       if (!native || !H) return;
       // Without permission, schedule() would show the phone's question by itself, so plan nothing until it is granted.
       const list = RM.on() ? plan(H.state()) : [];
-      const sig = list.map(r => r.kind + Math.round(r.at / 60000)).join();
+      const sig = (window.I18N ? I18N.lang : '') + list.map(r => r.kind + Math.round(r.at / 60000)).join();
       if (sig === lastSig) return;
       lastSig = sig;
       chain = chain.then(() => apply(list)).catch(e => { console.warn('[RM]', (e && e.message) || e); });

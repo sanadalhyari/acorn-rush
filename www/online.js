@@ -489,6 +489,7 @@ const gridX=(ids,id)=>{const i=ids.indexOf(id),n=ids.length,gap=Math.min(4,(NG.W
 const rivals=new Map();
 function deckOf(eq){return eq&&NG.deckColor?NG.deckColor(eq):0;}
 function nameTag(text){
+  if(window.TR)text=TR(text);
   const T=window.THREE,c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
   x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
