@@ -167,6 +167,9 @@
       'Finished!': 'وصلت!', 'Waiting for the others…': 'بانتظار الآخرين…', 'left': 'غادر', 'did not finish': 'لم يُكمل', 'You won!': 'فزت!', 'You came #{n}': 'حللت في المركز {n}', 'Race over': 'انتهى السباق', 'Race again': 'سباق آخر', 'Back to room': 'العودة إلى الغرفة',
       'You collected {n} acorns.': 'جمعت {n:acorn}.', 'They are in your shop.': 'أُضيفت إلى رصيدك.', 'Wins against other players count on the Race wins leaderboard.': 'الفوز على لاعبين آخرين يُحتسب في قائمة مرات الفوز.',
       'Microphone': 'الميكروفون', 'Mute everyone': 'كتم الجميع', 'Turn microphone off': 'إغلاق الميكروفون', 'Turn microphone on': 'تشغيل الميكروفون', 'Hear everyone again': 'سماع الجميع مجددًا', 'Voice chat is not available on this device': 'المحادثة الصوتية غير متاحة على هذا الجهاز', 'Microphone is blocked': 'الميكروفون محظور',
+      // the short break before an ad between runs
+      'Snack break!': 'وقت التسالي!', 'Nutmeg is catching their breath': 'جوزة تلتقط أنفاسها', 'Polishing the sled': 'جوزة تلمّع الزلاجة', 'Enjoying the view': 'جوزة تستمتع بالمنظر',
+      'A short ad, then back to the slope.': 'إعلان قصير، ثم نعود إلى المنحدر.',
     },
   });
 })();

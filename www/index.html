@@ -209,6 +209,16 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .enNum{font-size:20px;font-weight:700;margin:6px 0}
 #enMsg{font-size:16px}
 button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12px 18px;border-radius:18px}button.enBuy small{display:block;font-size:13px;font-weight:600;opacity:.9}
+/* the short break before an ad between runs (moved by snackTick, not by CSS) */
+#snack{position:fixed;inset:0;z-index:38;overflow:hidden;text-align:center;color:#fff;font-family:Fredoka,system-ui,sans-serif;background:linear-gradient(180deg,rgba(244,122,28,.92) 0%,rgba(252,150,50,.62) 22%,rgba(255,180,90,0) 42%,rgba(120,50,8,0) 66%,rgba(94,38,6,.82) 100%)}
+#snack .cover{position:absolute;inset:0;background:#f08a2c}
+#snack .leaf{position:absolute;left:0;top:0;will-change:transform}
+#snack h1{position:absolute;left:20px;right:20px;top:calc(9vh + var(--st));margin:0 auto;max-width:560px;font-size:clamp(32px,10.5vw,50px);line-height:1.1;text-wrap:balance;text-shadow:0 3px 0 #a8420c,0 6px 16px rgba(90,30,0,.4)}
+#snack h1.long{font-size:clamp(28px,8.8vw,46px)}
+#snack .foot{position:absolute;left:20px;right:20px;bottom:calc(6vh + var(--sb))}
+#snack .foot svg{display:block;width:62px;height:72px;margin:0 auto 10px;filter:drop-shadow(0 3px 5px rgba(60,20,0,.4))}
+#snack p{margin:0;font-size:20px;font-weight:600;text-shadow:0 2px 6px rgba(60,20,0,.6)}
+@media (max-height:480px){#snack h1,#snack h1.long{top:calc(10px + var(--st));font-size:30px}#snack .foot{bottom:calc(8px + var(--sb))}#snack .foot svg{width:40px;height:46px;margin-bottom:4px}#snack p{font-size:16px}}
 </style>
 </head>
 <body>
@@ -340,6 +350,11 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="hnav"><button class="back" data-hback>Back</button><button id="hnext" data-hnext>Next</button></div>
 </div></div>
 <div id="tut" class="hidden"><div class="hand"></div>Swipe to steer<br><small>Lift your finger to hop</small></div>
+<div id="snack" class="hidden" role="status"><div class="leaves" aria-hidden="true"></div><h1></h1>
+<div class="foot"><svg viewBox="0 0 62 72" aria-hidden="true"><defs><clipPath id="snClip"><rect id="snFill" x="0" y="72" width="62" height="72"/></clipPath></defs>
+<g opacity=".38" fill="#fff"><path d="M9 28h44c1 20-10 34-22 42C19 62 8 48 9 28z"/><path d="M5 27c0-12 11-18 26-18s26 6 26 18c0 4-52 4-52 0z"/><path d="M28 2h6v10h-6z"/></g>
+<g clip-path="url(#snClip)"><path d="M9 28h44c1 20-10 34-22 42C19 62 8 48 9 28z" fill="#e79a3c"/><path d="M17 32c0 12 4 20 9 26" fill="none" stroke="#ffd79a" stroke-width="4" stroke-linecap="round"/><path d="M5 27c0-12 11-18 26-18s26 6 26 18c0 4-52 4-52 0z" fill="#7a4620"/><path d="M28 2h6v10h-6z" fill="#5a3214"/></g></svg>
+<p>A short ad, then back to the slope.</p></div><div class="cover"></div></div>
 <div id="toast"></div>
 <!-- Capacitor's JS runtime: adds Capacitor.registerPlugin(), which the native bridge alone does not have -->
 <script src="lib/capacitor.js"></script>
@@ -1129,6 +1144,9 @@ function sfx(name,a){if(!ok())return;const r=Math.random;switch(name){
  case 'mission':[0,7,12].forEach((n,i)=>tone(hz(19+n),.14,'triangle',.07,0,i*.07));break;
  case 'coin':tone(hz(26),.07,'square',.05);tone(hz(31),.18,'square',.05,0,.07);break;
  case 'ui':tone(700,.035,'sine',.05);break;
+ case 'munch':noise(.05,'highpass',2200,3800,.09,0,.8);tone(240+r()*60,.05,'triangle',.05,160);break;
+ case 'breath':noise(.3,'bandpass',1100,500,.07,0,.8);break;
+ case 'wipe':noise(.14,'bandpass',2600,3600,.05,0,1.5);tone(1500+r()*300,.08,'sine',.02,2100,.03);break;
  case 'spinTick':tone(1200+r()*200,.02,'square',.02);break;
  default:tone(600,.1,'sine',.08);}}
 // old call sites keep working
@@ -1208,9 +1226,43 @@ document.addEventListener('click',e=>{const b=e.target.closest('#start .onRow .o
  e.stopImmediatePropagation();e.preventDefault();sfx('bonk');openEnergy();},true);
 setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
-function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
+function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{snackEnd();busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
 function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(RACE?1:earnX(level))*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;ST.earn(add);runGain+=add;banked=nuts;saveD();}
+// ---- the short break before an ad between runs: Nutmeg rests on the sled, then the ad starts by itself ----
+// NM.maybeInterstitial calls snackBreak only when an ad is loaded. The screen stays up behind the ad, and snackEnd clears it.
+const SNACK_SEC=2.2,SNACKS=[['Snack break! 🌰','eat'],['Nutmeg is catching their breath','puff'],['Polishing the sled','polish'],['Enjoying the view','look']],SNACK_HIDE=['boss','bossEdge','lines','aim','toast'];
+let snack=null;
+const snAcorn=acorn();snAcorn.scale.setScalar(.58);snAcorn.visible=false;hog.add(snAcorn);
+const snCloth=mk(new T.BoxGeometry(.42,.07,.3),0xfff0d8,0);snCloth.visible=false;P.add(snCloth);
+function snackBreak(){return new Promise(done=>{
+ let i=0;try{i=(+localStorage.getItem('acorn-break')||0)%SNACKS.length;localStorage.setItem('acorn-break',(i+1)%SNACKS.length);}catch(e){}
+ const [text,pose]=SNACKS[i],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ $('over').classList.add('hidden');st='snack';shake=0;snapT=0;ropes.forEach(r=>r.visible=false);clearShopView();SNACK_HIDE.forEach(id=>$(id).style.visibility='hidden');
+ bubble.visible=false;snAcorn.visible=pose==='eat';snCloth.visible=pose==='polish';
+ const box=$('snack').querySelector('.leaves');box.innerHTML='';const leaves=[];
+ if(!still)for(let k=0;k<9;k++){const e=document.createElement('div');e.className='leaf';const z=22+Math.random()*20;
+  e.innerHTML=`<svg width="${z}" height="${z}" viewBox="0 0 24 24"><path d="M12 1c7 5 9 11 0 19C3 12 5 6 12 1z" fill="${['#ffc93c','#e8451a','#ff9a2e','#c9361a'][k%4]}"/><path d="M12 6v17" stroke="#7a2c0a" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  box.append(e);leaves.push({e,x:Math.random(),y:(k+Math.random())/9*1.2-.15,s:.1+Math.random()*.1,a:Math.random()*6,r:(Math.random()<.5?-1:1)*(40+Math.random()*70)});}
+ $('snack').querySelector('h1').textContent=text;$('snack').querySelector('h1').className=text.length>22?'long':'';$('snack').classList.remove('hidden');
+ snack={t:0,pose,done,leaves,bite:0,puff:.15};});}
+function snackEnd(){if(!snack)return;snack=null;$('snack').classList.add('hidden');SNACK_HIDE.forEach(id=>$(id).style.visibility='');
+ snAcorn.visible=snCloth.visible=false;head.position.set(0,.62,-.12);head.rotation.set(0,0,0);hog.position.set(0,HY,.25);hog.rotation.set(0,0,0);P.rotation.set(0,0,0);restoreShopView();}
+function snackTick(dt){const s=snack;if(!s)return;s.t+=dt;const t=s.t,k=Math.min(1,t/SNACK_SEC),gy=H(P.position.x,P.position.z);
+ P.position.y=gy;P.rotation.set(0,.42,0);hog.rotation.set(0,-.18,0);hog.position.set(0,HY+.1,-.3);head.position.set(0,.62,-.12);head.rotation.set(0,0,Math.sin(t*2)*.05);tail.rotation.set(Math.sin(t*3)*.12,0,Math.sin(t*2.2)*.08);
+ let br=Math.sin(t*5)*.02;
+ if(s.pose==='eat'){const c=t%.75,n=c<.5?Math.abs(Math.sin(c*19)):0;snAcorn.position.set(0,-.4+n*.04,-.64);snAcorn.rotation.y=t*.8;head.rotation.x=-.12-n*.12;head.position.y=.62-n*.03;br+=n*.02;
+  if(n>.95&&t-s.bite>.12){s.bite=t;sfx('munch');const p=snAcorn.getWorldPosition(new T.Vector3());for(let j=0;j<2;j++)emit(p.x,p.y+.1,p.z,(Math.random()-.5)*2,1.5,-1-Math.random(),.4,.07,0xffd79a,.95);}}
+ else if(s.pose==='puff'){br=Math.sin(t*8)*.06;head.rotation.x=.1+Math.sin(t*8)*.08;s.puff-=dt;if(s.puff<=0){s.puff=.785;sfx('breath');P.updateMatrixWorld(true);const p=head.localToWorld(new T.Vector3(0,-.25,-.7));for(let j=0;j<4;j++)emit(p.x,p.y,p.z,(Math.random()-.5)*.8,.5+Math.random()*.4,-.9-Math.random()*.5,.7,.16+Math.random()*.12,0xffffff,.4,false,-.4);}}
+ else if(s.pose==='polish'){const w=Math.sin(t*9);snCloth.position.set(w*.5,.88,-1.52);snCloth.rotation.y=w*.35;hog.rotation.set(-.16,-.18,-w*.1);head.rotation.x=-.25;head.rotation.y=-w*.18;s.puff-=dt;
+  if(s.puff<=0){s.puff=.33;sfx('wipe');P.updateMatrixWorld(true);const p=P.localToWorld(new T.Vector3((Math.random()-.5)*1.3,.9,-1.6));emit(p.x,p.y,p.z,0,1.6,-.6,.55,.12,0xfff3a0,.95);}}
+ else{const q=Math.sin(t*2.6);head.rotation.y=q*.6;head.rotation.x=.12;hog.rotation.y=-.18+q*.12;}
+ hog.scale.set(.68*(1+br),.68*(1-br*.6),.68*(1+br));
+ const W2=innerWidth,H2=innerHeight;for(const l of s.leaves){const y=((l.y+t*l.s+.15)%1.3)-.15;l.e.style.transform=`translate(${(l.x*W2+Math.sin(t*1.7+l.a)*26).toFixed(1)}px,${(y*H2).toFixed(1)}px) rotate(${(l.a*57+t*l.r).toFixed(1)}deg)`;}
+ $('snFill').setAttribute('y',(72*(1-k)).toFixed(2));
+ $('snack').querySelector('.cover').style.opacity=Math.max(0,1-t/.3);
+ const pop=t<.45?1+Math.sin(t/.45*Math.PI)*.08:1;$('snack').querySelector('h1').style.transform='scale('+pop.toFixed(3)+')';
+ if(k>=1&&s.done){const d=s.done;s.done=null;d();}}
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,Math.max(1600,String(t).length*55));}
 const BN={shield:'Shield',head:'Head start',mega:'Mega magnet'};
 function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join('');
@@ -1353,7 +1405,7 @@ function grant(p,txId){
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
 function refreshUI(){updDots();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
-try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast});}catch(e){console.warn('NM.init',e);}
+try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- end-of-run video ads (always optional) ----
 function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loading…)':'',shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
@@ -1594,8 +1646,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   P.position.set(px,Y,pz);pitch+=((air?Math.atan2(vy,Math.max(v,1))*.8:Math.atan(slopeAt(px,pz)))-pitch)*Math.min(1,dt*10);P.rotation.set(pitch,0,0);
   squash=Math.max(0,squash-dt*3.5);hog.scale.setScalar(.68);{const k=Math.round(v*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.querySelector('em').textContent='';e.className=e.classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width=Math.min(100,v/64*100)+'%';}}hog.position.y=HY+(air?.08:Math.abs(Math.sin(now/150))*.4);}
  else if(st==='shop'){P.position.y=H(P.position.x,P.position.z);P.rotation.x=0;P.rotation.z=0;P.rotation.y+=dt*.7;hog.rotation.set(0,0,0);hog.scale.setScalar(.68);hog.position.y=HY+Math.abs(Math.sin(now/300))*.08;tail.rotation.x=Math.sin(now/250)*.15;head.rotation.z=Math.sin(now/500)*.1;}
+ else if(st==='snack')snackTick(rdt);
  else if(st==='idle'){}else{Y=H(0,pz);P.position.set(0,Y,pz);hog.rotation.y=Math.PI+Math.sin(now/600)*.5;head.rotation.z=Math.sin(now/400)*.12;}
- stepParts(dt);if(snapT>0){snapT-=dt;if(snapT<=0)ropes.forEach(r=>r.visible=false);}ropeTick();sling.visible=pz>SLZ-60;
+ stepParts(dt);if(snapT>0){snapT-=dt;if(snapT<=0)ropes.forEach(r=>r.visible=false);}ropeTick();sling.visible=pz>SLZ-60&&st!=='snack';
  if(st!=='play'){$('pauseBtn').classList.add('hidden');if(RACE&&!$('paused').classList.contains('hidden')&&st!=='paused')$('paused').classList.add('hidden');}else $('pauseBtn').classList.remove('hidden');
  // world follow
  const zi=zoneAt(pz),Z=ZONES[zi];
@@ -1603,11 +1656,12 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
  far.position.set(px*.3,Y-12+lookBack*(H(0,pz+170)-Y),pz);far.rotation.y=lookBack*Math.PI;
  {const q=48/sun.shadow.mapSize.x*4,sx=Math.round(px/q)*q,sz=Math.round(pz/q)*q,sy=Math.round(Y/q)*q;sun.position.set(sx+17,sy+30,sz-2);sun.target.position.set(sx,sy,sz-10);} // moves in whole steps so shadow edges don't crawl
  clouds.position.set(cam.position.x,cam.position.y-6,cam.position.z);clouds.rotation.y=now*4e-6;
- if(wxM.visible=gfxQ>0&&st!=='shop'){wxU.t.value=(now/1000)%600;wxU.cp.value.copy(cam.position);}
+ if(wxM.visible=gfxQ>0&&st!=='shop'&&st!=='snack'){wxU.t.value=(now/1000)%600;wxU.cp.value.copy(cam.position);}
  myBlob.visible=P.visible;putBlob(myBlob,P.position.x,P.position.z,Math.max(0,P.position.y-H(P.position.x,P.position.z)));
  skyDome.position.copy(cam.position);sunSpr.position.set(cam.position.x+40,cam.position.y+300*(sunSpr.userData.sy||.3),cam.position.z-300);sunSpr.quaternion.copy(cam.quaternion);
  const k=Math.min(1,dt*5);
  if(st==='shop'){const by=P.position.y;cam.position.set(P.position.x,by+2.6,P.position.z-7.2);cam.lookAt(P.position.x,by+.7,P.position.z);cam.fov+=(((cam.aspect<.8)?72:60)-cam.fov)*k;}
+ else if(st==='snack'){const p=P.position,d=cam.aspect<.8?5.3:4.8;cam.position.set(p.x-.28,p.y+2.2,p.z-d);cam.lookAt(p.x-.28,p.y+(cam.aspect<.8?.8:.75),p.z);cam.fov=cam.aspect<.8?56:50;}
  else{const back=st==='menu'?7:8.5,cz=pz+back;camX+=(px*.85-camX)*Math.min(1,dt*6);
   const tY=Math.max(Y+4.4,H(camX,cz)+2.2);camY+=(tY-camY)*k*1.4;const tl=(Y+1)*.55+(H(px,pz-14)+1.2)*.45;lookY+=(tl-lookY)*k;
   shake=Math.max(0,shake-dt*2);const sh=shake*shake*.6*(D.set.shk==null?1:D.set.shk);

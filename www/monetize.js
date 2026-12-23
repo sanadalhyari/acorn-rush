@@ -243,13 +243,17 @@
     const due = runs >= CONFIG.interstitialFirstAfterRuns && runsSinceAd >= CONFIG.interstitialEveryRuns &&
       Date.now() - lastInterAt > CONFIG.interstitialMinGapSec * 1000;
     if (!due) return Promise.resolve();
-    if (sim) { runsSinceAd = 0; lastInterAt = Date.now(); return new Promise(r => { alert('[Simulated interstitial ad]'); r(); }); }
-    if (!AdMob || !NM._interReady) return Promise.resolve();
+    if (!sim && (!AdMob || !NM._interReady)) return Promise.resolve();
     runsSinceAd = 0;
-    return new Promise(res => {
-      interResolve = res;
-      AdMob.showInterstitial().catch(() => finishInter());
-      setTimeout(() => { if (interResolve === res) finishInter(); }, 90000); // never leave the game stuck
+    // A short "ad coming" screen first, only now that an ad is loaded. A problem there never blocks the next run.
+    let intro; try { intro = hooks.beforeInterstitial && hooks.beforeInterstitial(); } catch (e) { log('ad intro', e); }
+    return Promise.resolve(intro).catch(e => log('ad intro', e)).then(() => {
+      if (sim) { lastInterAt = Date.now(); alert('[Simulated interstitial ad]'); return; }
+      return new Promise(res => {
+        interResolve = res;
+        AdMob.showInterstitial().catch(() => finishInter());
+        setTimeout(() => { if (interResolve === res) finishInter(); }, 90000); // never leave the game stuck
+      });
     });
   };
   NM.openLink = url => { if (/^mailto:/.test(url)) location.href = url; else window.open(url, '_blank'); };
