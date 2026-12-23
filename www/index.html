@@ -209,7 +209,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #spinMsg.win{font-size:22px;font-weight:700;color:#e0541c}
 /* energy */
 #energy{z-index:35}#settings,#howto{z-index:36} /* above the online panel (#onl, 30) so it shows wherever it opens from */
-#energy .card{text-align:center}
+#energy .card{text-align:center}#resetOv ul{margin:4px 0 10px;padding-inline-start:22px;font-size:15px;line-height:1.45}#resetOv p{margin:8px 0 0}#rstGo:disabled{opacity:.55}
 .enBig{font-size:56px;line-height:1;margin-top:4px}
 .enMeter{height:16px;border-radius:9px;background:#f1e2c8;overflow:hidden;margin:10px 4px 4px;box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
 .enMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34a,#ff9a1f);border-radius:9px;transition:width .4s}
@@ -341,6 +341,15 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="links" id="setLinks"></div>
 <p class="keys" id="tiltNote"></p>
 <div class="sgrp hidden" id="cloudGrp"><h2>☁️ Your progress</h2><p class="keys" id="cloudTxt" style="margin-top:4px"></p><button id="cloudDel" class="enBuy" style="margin:0 0 10px;background:#f1e2c8;color:#3a2410;box-shadow:none;text-shadow:none"></button></div>
+<div class="sgrp" id="rstGrp"><h2>🌱 Start from zero</h2><p class="keys" style="margin-top:4px">Clears your progress and starts the game again from level 1.</p><button id="rstOpen" class="enBuy" style="margin:0 0 10px;background:#f1e2c8;color:#a3260f;box-shadow:none;text-shadow:none">Reset my game…</button></div>
+</div></div>
+<div class="ov ov2 hidden" id="resetOv" role="alertdialog" aria-labelledby="rstTitle" style="z-index:40"><div class="card">
+<h1 id="rstTitle"></h1>
+<div id="rst1"><p><b>You will lose:</b></p><ul><li>Your level, stars and boss crowns</li><li>The acorns you collected</li><li>Sleds, hats, scarves and trails you got with acorns</li><li>Upgrades, and power-ups you earned</li><li>Your best runs</li></ul>
+<p><b>You keep:</b></p><ul><li>Everything you paid for that you haven't used up</li><li>Your settings and blocked players</li><li>Your energy and leaderboard scores</li></ul></div>
+<div id="rst2"><p style="text-align:center">You are about to lose <b id="rstLose"></b>.</p><p style="text-align:center"><b>This can't be undone.</b></p><p class="keys" id="rstCloud" style="text-align:center">Your other devices with the same iCloud will be reset too.</p></div>
+<button id="rstKeep" style="width:100%;margin:12px 0 0">Keep my game</button>
+<button id="rstGo" class="enBuy" style="background:#fff;border:2px solid #e3b9a8;color:#a3260f;box-shadow:none;text-shadow:none"></button>
 </div></div>
 <div class="ov ov2 hidden" id="energy" role="dialog" aria-label="Energy"><div class="card">
 <button class="x" data-close="energy" aria-label="Close">✕</button>
@@ -1006,12 +1015,14 @@ const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},rst:0,paid:{a:0,inv:{}},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
+const D0=JSON.stringify(D); // a brand-new game, for "Reset my game"
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
 if(!window.ST)window.ST={enabled:false,init(){},changed(){},start(){},crash(){},win(){},race(){},empty(){},earn(){},buy(){}}; // stats.js missing: everything else still works
-const CS=window.CloudSave||null;function saveD(){if(CS&&CS.locked())return;try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}if(CS)CS.saved(D);}
-if((D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.runs=3; // players from before the calmer start keep everything
+const CS=window.CloudSave||null;function paidCap(){const q=D.paid;q.a=Math.max(0,Math.min(q.a||0,D.acorns));for(const k in q.inv)q.inv[k]=Math.max(0,Math.min(q.inv[k],D.inv[k]||0));} // what was bought with money counts as spent last
+function saveD(){if(CS&&CS.locked())return;paidCap();try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}if(CS)CS.saved(D);}
+if(!D.rst&&(D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.runs=3; // players from before the calmer start keep everything
 level=D.level;
 const find=(cat,id)=>cat==='premium'?(NM.catalog||[]).find(i=>i.id===id):SHOP[cat].find(i=>i.id===id);let previewTrail=null;
 const club=()=>D.clubUntil>Date.now()||!!(NM.subActive&&NM.subActive('nutmeg_club'));
@@ -1465,14 +1476,15 @@ $('grid').addEventListener('click',async e=>{
 // ---- purchases arrive here (from the store, a restore, or ?sim in a browser) ----
 function givePack(id){const k=PACKS[id];if(!k)return;D.prem[id]=true;for(const c of['sleds','hats','scarves','trails'])if(k[c])for(const i of [].concat(k[c]))if(!D.own[c].includes(i))D.own[c].push(i);
  if(id!=='trail_pack'){D.eq.sleds=k.sleds;D.eq.hats=k.hats;D.eq.scarves=k.scarves;D.eq.trails=k.trails;}else D.eq.trails='rainbow';}
+function paidInv(k,n){D.inv[k]+=n;D.paid.inv[k]=(D.paid.inv[k]||0)+n;}
 function grant(p,txId){
  if(txId&&!/^restore-/.test(txId)){if(D.tx.includes(txId))return;D.tx.push(txId);if(D.tx.length>300)D.tx=D.tx.slice(-300);}
  if(p.type==='subscription'){D.clubUntil=Math.max(D.clubUntil,Date.now()+31*864e5);if(!D.own.hats.includes('headphones'))D.own.hats.push('headphones');D.eq.hats='headphones';toast('Welcome to the Nutmeg Club!');}
- else if(p.type==='consumable'){if(p.acorns){D.acorns+=p.acorns;toast('+'+p.acorns.toLocaleString()+' acorns. Thank you!');}
-  if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])D.inv[k]+=5;toast('+5 of every power-up. Thank you!');}
-  if(p.id==='revive_pack'){D.inv.revive+=5;toast('+5 second chances. Thank you!');}}
+ else if(p.type==='consumable'){if(p.acorns){D.acorns+=p.acorns;D.paid.a+=p.acorns;toast('+'+p.acorns.toLocaleString()+' acorns. Thank you!');}
+  if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])paidInv(k,5);toast('+5 of every power-up. Thank you!');}
+  if(p.id==='revive_pack'){paidInv('revive',5);toast('+5 second chances. Thank you!');}}
  else{if(D.prem[p.id]&&!/^restore-/.test(txId||'')){saveD();return;}const had=D.prem[p.id];D.prem[p.id]=true;
-  if(p.id==='starter_pack'&&!had){D.acorns+=2000;for(const k of['shield','head','mega','revive'])D.inv[k]+=3;}
+  if(p.id==='starter_pack'&&!had){D.acorns+=2000;D.paid.a+=2000;for(const k of['shield','head','mega','revive'])paidInv(k,3);}
   if(PACKS[p.id])givePack(p.id);
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
@@ -1492,6 +1504,25 @@ if(CS){for(const k of['showRewarded','maybeInterstitial'])NM[k]=CS.guard(NM[k]);
  $('cloudDel').onclick=async()=>{const b=$('cloudDel');if(!CS.off()&&!sure){sure=true;cloudUI();return;}
   sure=false;b.disabled=true;try{if(CS.off()){await CS.resume();toast('iCloud backup is on');}else{await CS.erase();toast('iCloud backup deleted');}}catch(e){toast("That didn't work. Please try again.");}b.disabled=false;cloudUI();};
  document.addEventListener('click',e=>{if(sure&&!e.target.closest('#cloudDel')){sure=false;cloudUI();}});CS.settings=cloudUI;cloudUI();}
+// ---- "Reset my game" (Settings): everything earned goes; what was paid for, settings and blocked players stay ----
+// Anything new in D is reset by itself. Keep here what was bought, and what would let a reset collect a daily gift twice.
+function newGame(){paidCap();const d=JSON.parse(D0);
+ for(const k of['set','prem','tx','clubUntil','paid','adDay','adN','spin','en'])d[k]=D[k];
+ d.rst=(D.rst||0)+1;d.acorns=D.paid.a;Object.assign(d.inv,D.paid.inv);if(D.clubUntil)d.own.hats.push('headphones');
+ d.streak.last=D.streak.last;d.streak.clubDay=D.streak.clubDay;
+ d.daily=JSON.parse(JSON.stringify(D.daily));for(const m of d.daily.ms)if(!m.claimed){m.p=0;m.done=false;}
+ return d;}
+let rstT=0;const rstClose=()=>{clearInterval(rstT);$('resetOv').classList.add('hidden');};
+function rstStep(n){clearInterval(rstT);const b=$('rstGo');$('rst1').classList.toggle('hidden',n!==1);$('rst2').classList.toggle('hidden',n!==2);$('rstTitle').textContent=n===1?'Start from zero?':'Are you sure?';b.disabled=n===2;
+ if(n===1){b.textContent='Continue';return;}
+ paidCap();$('rstLose').textContent='Level '+D.level+' and '+(D.acorns-D.paid.a).toLocaleString()+' acorns';let s=5;const t=()=>{b.disabled=s>0;b.textContent=s>0?'Wait '+s:'Reset my game';if(s--<=0)clearInterval(rstT);};t();rstT=setInterval(t,1000);}
+$('rstOpen').onclick=()=>{if(RACE||!['menu','over','win'].includes(st)||($('onl')&&!$('onl').classList.contains('hidden'))){toast('Go back to the main menu first.');return;}
+ $('rstCloud').classList.toggle('hidden',!(CS&&CS.on()&&!CS.off()));rstStep(1);$('resetOv').classList.remove('hidden');$('resetOv').querySelector('.card').scrollTop=0;};
+$('rstKeep').onclick=rstClose;
+$('rstGo').onclick=async()=>{if($('rst2').classList.contains('hidden')){rstStep(2);return;}
+ const b=$('rstGo');b.disabled=$('rstKeep').disabled=true;b.textContent='Resetting…';const d=newGame();
+ try{if(CS)await CS.reset(d);else{localStorage.setItem('nutmeg-save',JSON.stringify(d));for(const k of Object.keys(localStorage))if(k.startsWith('acorn-ghost-'))localStorage.removeItem(k);}location.reload();}
+ catch(e){$('rstKeep').disabled=false;rstClose();toast("That didn't work. Please try again.");}};
 // ---- end-of-run video ads (always optional) ----
 function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loading…)':'',shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;

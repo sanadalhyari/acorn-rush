@@ -4,6 +4,8 @@
  *  - Every install writes only its own slot ("save.<id>"), so a new or empty game can never overwrite another save.
  *  - Each slot says which revision of the other slots it already contains ("seen"). A save is replaced without asking
  *    only when the incoming one contains it, or when this game has barely been played. Otherwise the player chooses.
+ *  - "Reset my game" is a save like any other, with a higher reset count (D.rst). It contains everything that was in
+ *    iCloud at that moment, so the old progress can't return, and the player's other devices follow.
  *  - Level and runs never go down by themselves. If they do (a bad update, a lost or broken save), the last good copy
  *    kept on the phone comes back at the next launch, and the damaged one is never sent to iCloud.
  *
@@ -28,11 +30,13 @@
   // ---------- the rules, free of storage and screens so they can be tested ----------
   const usable = d => !!d && num(d.level) >= 1 && typeof d.own === 'object' && !!d.own;
   const paid = d => !!((d.tx && d.tx.length) || num(d.clubUntil) || Object.values(d.prem || {}).some(Boolean));
-  /** Barely played: nothing worth asking about. */
-  const fresh = d => !usable(d) || (d.level <= 1 && num(d.runs) <= 3 && !paid(d));
+  /** Barely played: nothing worth asking about. A game that was reset on purpose doesn't count. */
+  const fresh = d => !usable(d) || (d.level <= 1 && num(d.runs) <= 3 && !paid(d) && !num(d.rst));
   /** What counts as progress. Opening the game, energy refilling and settings don't. */
-  const sig = d => JSON.stringify([d.level, d.acorns, d.runs, d.own, d.inv, d.up, d.prem, (d.tx || []).length, d.clubUntil, d.stars, d.streak]);
+  const sig = d => JSON.stringify([d.level, d.acorns, d.runs, d.own, d.inv, d.up, d.prem, (d.tx || []).length, d.clubUntil, d.stars, d.streak, d.boss, d.rst]);
   const further = (a, b) => num(b.d.level) - num(a.d.level) || num(b.d.runs) - num(a.d.runs) || num(b.t) - num(a.t);
+  /** Level or runs went down without a reset. */
+  const damaged = (d, was) => num(d.rst) < num(was.rst) || (num(d.rst) === num(was.rst) && (num(d.level) < num(was.level) || num(d.runs) < num(was.runs)));
   const contains = (slot, id, rev) => num((slot.seen || {})[id]) >= rev;
 
   /** The slot already contains everything this game has, so nothing is lost by moving to it. */
@@ -70,7 +74,8 @@
 
   // ---------- this phone ----------
   const native = window.__acornCloud || null; // {ok, dev, slots}: put there by CloudSave.swift before the page loads
-  let ok = !!(native && native.ok), slots = [], H = null, timer = 0, ticking = 0, busy = 0, asking = false, stopped = false, off = false;
+  let ok = !!(native && native.ok), slots = [], H = null, timer = 0, ticking = 0, busy = 0, asking = false, stopped = false, off = false, note = '';
+  const BACK = '☁️ Welcome back! Your progress is here.';
   let meta = read(K.meta);
   if (!meta || !meta.id) meta = { id: newId(), rev: 1, seen: {}, level: 0, runs: 0 };
   meta.seen = meta.seen || {};
@@ -92,26 +97,37 @@
   }
   const markSeen = list => { for (const s of list) meta.seen[s.id] = Math.max(num(meta.seen[s.id]), s.rev); };
   function adopt(slot) {
-    const before = local(), d = merge(slot, before);
+    const before = local(), d = merge(slot, before), wasReset = num(d.rst) > num(before && before.rst) && usable(before) && !fresh(before);
     if (usable(before) && !fresh(before)) write(K.prev, before);
     if (!write(K.save, d)) return false; // storage is full: change nothing
+    if (wasReset) forget();
+    note = wasReset ? 'Your game was reset on another device.' : BACK;
     if (fresh(before) && slot.me && slot.me.id) write(K.me, slot.me); // the same racer on the leaderboards
     markSeen(slots);
     for (const k in slot.seen || {}) if (k !== meta.id) meta.seen[k] = Math.max(num(meta.seen[k]), num(slot.seen[k]));
-    meta.rev++; meta.level = num(d.level); meta.runs = num(d.runs); meta.sig = sig(d);
+    changed(d);
     write(K.good, d); saveMeta();
     return true;
+  }
+  /** Progress moved on: remember how far, and that iCloud needs the new save. */
+  function changed(d) { meta.rev++; meta.level = num(d.level); meta.runs = num(d.runs); meta.rst = num(d.rst); meta.sig = sig(d); }
+  /** After a reset: best-run ghosts and set-aside copies of the old game. */
+  function forget() {
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acorn-ghost-') || k === K.prev || k === 'nutmeg-level' || k === 'nutmeg-acorns') localStorage.removeItem(k); } catch (e) {}
   }
 
   const plugin = () => { const C = window.Capacitor; return native && C && C.registerPlugin ? C.registerPlugin('AcornCloud') : null; };
   let P = null;
+  const send = d => {
+    const rev = meta.rev;
+    return P.set({ key: 'save.' + meta.id, value: JSON.stringify({ v: VER, id: meta.id, rev, seen: meta.seen, t: Date.now(), d, me: read(K.me) || undefined }) })
+      .then(() => { meta.pushed = rev; saveMeta(); });
+  };
   function push() {
     clearTimeout(timer); timer = 0;
     const d = read(K.good);
     if (!P || !ok || off || stopped || meta.pushed === meta.rev || fresh(d)) return;
-    const rev = meta.rev;
-    P.set({ key: 'save.' + meta.id, value: JSON.stringify({ v: VER, id: meta.id, rev, seen: meta.seen, t: Date.now(), d, me: read(K.me) || undefined }) })
-      .then(() => { meta.pushed = rev; saveMeta(); }).catch(() => {});
+    send(d).catch(() => {});
     // Tidy up: only slots this save already contains, and never the newest few.
     slots.filter(s => s.id !== meta.id && contains(meta, s.id, s.rev)).sort((a, b) => num(b.t) - num(a.t)).slice(KEEP_OLD)
       .forEach(s => { P.remove({ key: 'save.' + s.id }).catch(() => {}); });
@@ -146,7 +162,7 @@
   function take(slot) {
     if (!adopt(slot)) return;
     stopped = true; // nothing may write the old save back before the page reloads
-    try { sessionStorage.setItem('acorn-cloud-note', '1'); } catch (e) {}
+    try { sessionStorage.setItem('acorn-cloud-note', note); } catch (e) {}
     H.reload();
   }
   function check() {
@@ -175,6 +191,23 @@
     on: () => ok,
     /** The player deleted the backup and hasn't turned it on again. */
     off: () => off,
+    /** The player starts from zero. d is the new, empty save (D.rst raised). Reload the page when this is done. */
+    async reset(d) {
+      if (stopped) return;
+      clearTimeout(timer); timer = 0; clearInterval(ticking); ticking = 0;
+      if (!write(K.save, d)) throw new Error('storage');
+      stopped = true; // the old game, still in memory, must not be saved again
+      write(K.good, d); forget(); markSeen(slots); changed(d); saveMeta();
+      if (!P || !ok || off) return;
+      const cloud = async () => {
+        load((await P.getAll()).slots); if (off) return;
+        markSeen(slots); saveMeta();
+        await send(d);
+        await Promise.all(slots.filter(s => s.id !== meta.id).map(s => P.remove({ key: 'save.' + s.id })));
+      };
+      // If iCloud is slow, the phone is reset already and the next launch sends the rest.
+      await Promise.race([cloud().catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
+    },
     /** Deletes every save in the player's iCloud and stops backing up on all their devices. The phone's own save stays. */
     async erase() {
       if (!P || !ok) throw new Error('iCloud is not available');
@@ -193,9 +226,9 @@
     locked: () => stopped,
     /** Call after every save of D. */
     saved(d) {
-      if (stopped || num(d.level) < meta.level || num(d.runs) < meta.runs) return; // damaged: keep the last good copy
+      if (stopped || damaged(d, meta)) return; // damaged: keep the last good copy
       const s = sig(d);
-      if (s !== meta.sig) { meta.sig = s; meta.rev++; meta.level = num(d.level); meta.runs = num(d.runs); saveMeta(); }
+      if (s !== meta.sig) { changed(d); saveMeta(); }
       write(K.good, d);
       if (P && meta.pushed !== meta.rev && !timer) timer = setTimeout(push, PUSH_DELAY);
     },
@@ -206,8 +239,8 @@
     /** h: {safe(): a good moment to interrupt, keep(prem): add bought packs, reload(), toast(text), changed(): refresh Settings} */
     init(h) {
       H = h;
-      let note = null; try { note = sessionStorage.getItem('acorn-cloud-note'); sessionStorage.removeItem('acorn-cloud-note'); } catch (e) {}
-      if (note || restored) setTimeout(() => h.toast('☁️ Welcome back! Your progress is here.'), 900);
+      let text = null; try { text = sessionStorage.getItem('acorn-cloud-note'); sessionStorage.removeItem('acorn-cloud-note'); } catch (e) {}
+      if (text || restored) setTimeout(() => h.toast(text || note || BACK), 900);
       P = plugin(); if (!P) return;
       try { const l = P.addListener('changed', arrived); if (l && l.catch) l.catch(() => {}); } catch (e) {}
       P.getAll().then(arrived).catch(() => {});
@@ -218,7 +251,7 @@
   let restored = false;
   try {
     const good = read(K.good), now = local();
-    if (usable(good) && (!usable(now) || num(now.level) < num(good.level) || num(now.runs) < num(good.runs))) {
+    if (usable(good) && (!usable(now) || damaged(now, good))) {
       if (now) write(K.prev, now);
       write(K.save, good); restored = true;
     }
