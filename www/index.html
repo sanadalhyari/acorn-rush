@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#7fb6e0">
 <title>Acorn Rush</title>
 <link rel="stylesheet" href="fonts/fredoka.css">
+<link rel="stylesheet" href="i18n.css">
 <style>
 /* VOICE: playful, cosy autumn arcade
    IDEA: a toy sled run in a diorama valley
@@ -285,6 +286,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="ov ov2 hidden" id="settings" role="dialog" aria-label="Settings"><div class="card">
 <button class="x" data-close="settings" aria-label="Close">✕</button>
 <h1>Settings</h1>
+<div class="sgrp" id="langGrp"><h2 data-notr>🌐 Language · اللغة</h2><div class="seg" id="langSeg"></div></div>
 <div class="sgrp"><h2>🔋 Graphics &amp; battery</h2><div class="sec">Graphics</div><div class="seg" data-set="gfx"><button data-v="-1">Auto</button><button data-v="2">High</button><button data-v="0">Battery saver</button></div>
 <p class="keys">Battery saver keeps your phone cooler and lasts longer. Auto picks for you.</p></div>
 <div class="sgrp"><h2>🔊 Sound</h2><div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -344,6 +346,9 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
   setTimeout(function(){try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())C.registerPlugin('SplashScreen').hide();}catch(e){}},4000);
 })();
 </script>
+<!-- languages: translate the page above and everything the scripts below put on it -->
+<script src="i18n.js"></script>
+<script src="lang/ar.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="monetize.js"></script>
 <script src="reminders.js"></script>
@@ -702,7 +707,7 @@ const goldAcorn=share(()=>{const g=G();const gm=new T.MeshLambertMaterial({color
 function megaRamp(){const g=G();const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(8,0);sh.lineTo(8,2.8);sh.quadraticCurveTo(3,.4,0,0);const e=new T.ExtrudeGeometry(sh,{depth:5,bevelEnabled:false});
  const m=new T.Mesh(e,new T.MeshLambertMaterial({color:0xf4c430,emissive:0x3a2a00}));m.rotation.y=Math.PI/2;m.position.set(-2.5,0,4);g.add(m);
  for(let i=0;i<4;i++){const st=mk(new T.BoxGeometry(5,.06,.5),0xd2481c,.5+i*.7);st.position.z=2.5-i*2;st.position.y=Math.pow((8-(4-(2.5-i*2)))/8,1.6)*2.8+.05;g.add(st);}return g;}
-function ceilSign(){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#d2481c';x.fillRect(0,0,512,96);x.fillStyle='#ffd34a';x.font='bold 54px Fredoka, sans-serif';x.textAlign='center';x.fillText('ACORN CEILING ↑',256,66);
+function ceilSign(){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#d2481c';x.fillRect(0,0,512,96);x.fillStyle='#ffd34a';x.font='bold 54px Fredoka, sans-serif';x.textAlign='center';x.fillText(window.TR?TR('ACORN CEILING ↑'):'ACORN CEILING ↑',256,66);
  const g=G();for(const s of[-1,1]){const p=mk(new T.CylinderGeometry(.25,.25,7,8),0xffffff,3.5);p.position.x=s*5;g.add(p);}const b=new T.Mesh(new T.PlaneGeometry(10.5,2),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:T.DoubleSide}));b.position.y=6.6;g.add(b);return g;}
 // one "acorn ceiling" per level: a dense field of golden acorns high in the sky, reached only by hitting the pad and the golden mega ramp at full speed, dead centre
 let CEILZ=-300,ceilDone=false;
@@ -1040,7 +1045,7 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-hskip]')){closeHowto();return;}
  if(t.closest('[data-hback]')){if(hStep>0){hStep--;drawHowto();}return;}
  if(t.closest('[data-hnext]')){if(hStep<HOWTO.length-1){hStep++;drawHowto();}else closeHowto();return;}});
-{let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
+{let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=(e.clientX-sx)*(document.documentElement.dir==='rtl'?-1:1);sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
 const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:300,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
@@ -1072,7 +1077,7 @@ $('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await NM.
 document.addEventListener('click',e=>{if(e.target.closest('[data-energy]'))openEnergy();if(e.target.closest('[data-close="energy"]'))enPending=null;});
 // online races: check energy before entering, charge when the race really starts (see NG.raceStart)
 document.addEventListener('click',e=>{const b=e.target.closest('#start .onRow .onBtn,#over .onRow .onBtn,#onl .onActs button');if(!b)return;
- const t=b.textContent;if(!/Online race|Race again|Race CPU|Quick race|Create|Join/.test(t))return;if(enNow()>=EN.cost)return;
+ const t=window.I18N?I18N.src(b):b.textContent;if(!/Online race|Race again|Race CPU|Quick race|Create|Join/.test(t))return;if(enNow()>=EN.cost)return;
  e.stopImmediatePropagation();e.preventDefault();sfx('bonk');openEnergy();},true);
 setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
@@ -1212,9 +1217,9 @@ function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loa
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
  $('adRevive').classList.toggle('hidden',!(ready&&shown&&st==='over'&&!revivedOnce&&!adRevived&&D.inv.revive<1));}
 $('adDouble').onclick=async()=>{const b=$('adDouble');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
- if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');sfx('coin');$('sum').textContent+=' Doubled!';}updAds();};
+ if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');sfx('coin');$('sum').append(' Doubled!');}updAds();};
 $('adRevive').onclick=async()=>{const b=$('adRevive');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;if(ok){adRevived=true;doRevive();}else updAds();};
-function updRevive(){const r=$('revive');const show=st!=='win'&&$('ovTitle').textContent==='Bonk!'&&D.inv.revive>0&&!revivedOnce;r.classList.toggle('hidden',!show);r.textContent='Revive ('+D.inv.revive+' left)';updAds();}
+function updRevive(){const r=$('revive');const show=st!=='win'&&(window.I18N?I18N.src($('ovTitle')):$('ovTitle').textContent)==='Bonk!'&&D.inv.revive>0&&!revivedOnce;r.classList.toggle('hidden',!show);r.textContent='Revive ('+D.inv.revive+' left)';updAds();}
 function doRevive(){revivedOnce=true;trick=null;airTricks=[];flick=null;$('over').classList.add('hidden');hog.rotation.set(0,0,0);P.rotation.set(0,0,0);
  for(const ob of objs)if(ob.kind==='hit'&&ob.z>pz-30&&ob.z<pz+6){ob.kind='gone';ob.o.visible=false;}inv=2;v=Math.max(v,14);air=false;Y=H(px,pz);last=performance.now();st='play';beep(700,.2,'triangle');}
 $('revive').onclick=()=>{if(D.inv.revive<1)return;D.inv.revive--;saveD();doRevive();};

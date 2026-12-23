@@ -1,0 +1,32 @@
+/* Languages other than English, mostly Arabic. The page gets lang="ar" dir="rtl" from i18n.js. */
+#langSeg{flex-wrap:wrap}#langSeg button{flex:1 1 auto}
+
+/* Arabic letters join up: letter spacing would break them apart. Its letters are also taller than Latin ones. */
+html[lang=ar] *:not(.onCode):not(.stars):not(.lv small){letter-spacing:0!important}
+html[lang=ar] .card h1{line-height:1.25}
+html[lang=ar] .card .logo{line-height:1}
+html[lang=ar] .card .logo small{line-height:1.5}
+html[lang=ar] .day{font-size:11px}
+html[lang=ar] [data-cost=free]::after{content:"⚡ مجانًا"}
+
+/* The race screen itself keeps its layout: the pause button, speed and progress bar stay where the thumbs expect them. */
+html[dir=rtl] :is(#hud,#pows,#speed,#combo,#kmh,#prog,#onStand,#ghostTag,#aim .pw,svg,.enNum,.onKeys,.onCode){direction:ltr}
+html[dir=rtl] :is(.pill,#ghostTag,#onStand span,#kmh em){unicode-bidi:plaintext}
+
+/* Menus mirror. Flex and grid rows turn by themselves; these are the places that name a side. */
+html[dir=rtl] :is(.ov2:not(#energy,#map) .card,#onl .card,.chap){text-align:start}
+html[dir=rtl] .x{right:auto;left:12px}
+html[dir=rtl] .hskip{right:auto;left:14px}
+html[dir=rtl] .ribbon{right:auto;left:8px}
+html[dir=rtl] .dot,html[dir=rtl] .tile .dot{right:auto;left:-5px}
+html[dir=rtl] .onList .rk{text-align:left}
+html[dir=rtl] .res.acorn{margin-left:0;margin-right:auto}
+html[dir=rtl] .res{padding:6px 8px 6px 12px}
+html[dir=rtl] .res small{margin-left:0;margin-right:2px}
+html[dir=rtl] :is(.res.acorn,.bal,.price)::before{margin-right:0;margin-left:5px}
+html[dir=rtl] .adbtn::before{margin-right:0;margin-left:8px}
+html[dir=rtl] [data-cost]::after{margin-left:0;margin-right:10px}
+html[dir=rtl] button.play[data-cost]::after{margin-right:0}
+html[dir=rtl] button.ghost,html[dir=rtl] .mapbtn{margin-left:0;margin-right:8px}
+html[dir=rtl] #revive{margin-right:0;margin-left:8px}
+html[dir=rtl] .enMeter i{background:linear-gradient(270deg,#ffd34a,#ff9a1f)}
