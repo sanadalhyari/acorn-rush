@@ -2,18 +2,18 @@
   "appId": "com.acornrush.game",
   "appName": "Acorn Rush",
   "webDir": "www",
-  "backgroundColor": "#7fb6e0",
+  "backgroundColor": "#000000",
   "android": {
-    "backgroundColor": "#7fb6e0"
+    "backgroundColor": "#000000"
   },
   "ios": {
-    "backgroundColor": "#7fb6e0",
+    "backgroundColor": "#000000",
     "contentInset": "never"
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
-      "backgroundColor": "#7fb6e0",
+      "backgroundColor": "#000000",
       "showSpinner": false,
       "launchShowDuration": 1500,
       "launchFadeOutDuration": 300

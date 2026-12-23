@@ -407,6 +407,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
   setTimeout(function(){try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())C.registerPlugin('SplashScreen').hide();}catch(e){}},4000);
 })();
 </script>
+<script src="intro.js"></script><!-- the animated opening; before the big scripts, so its first picture is ready early -->
 <!-- languages: translate the page above and everything the scripts below put on it -->
 <script src="i18n.js"></script>
 <script src="lang/ar.js"></script>
@@ -2309,7 +2310,7 @@ if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // onl
 reset();st='menu';$('loading').remove();$('start').classList.remove('hidden');$('go').textContent=level>1?'Play level '+level:'Play';$('bestStart').textContent=startLine();renderBoosts();updDots();gateUI();applyComfort();if(canStreak()&&D.howto&&(D.runs||0)>=3){renderDaily();$('daily').classList.remove('hidden');}
 {const w=gemSync();if(w.n){saveD();gemUI();setTimeout(()=>toast('+'+w.n+' 💎 for the stars and bosses you already won!'),1600);}}
 if(NM.sim)window.__dbg=()=>({LV,gateN,trickRun,D,objs,nuts,runGain,st,air:Y-H(px,pz)}); // browser tests only (?sim)
-window.__gameStarted=true;if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
+window.__gameStarted=true;if(!(window.INTRO&&INTRO.ready())&&NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
 requestAnimationFrame(loop);
 }}
 </script>
