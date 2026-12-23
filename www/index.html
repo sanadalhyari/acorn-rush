@@ -178,7 +178,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #start .card{padding:22px 20px 20px}
 /* end screen */
 #over .card{padding-top:24px}
-#over .card .res{position:absolute;top:12px;left:50%;transform:translateX(-50%)}
+#over .card .ovRes{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:8px}#over .ovRes .res.acorn{margin-left:0}
 #over h1{font-size:34px;margin-top:34px}
 .card .onRow button{font-size:16px;padding:12px 4px}
 #over .big{font-size:40px}
@@ -213,7 +213,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </head>
 <body>
 <div id="loading">Loading the slope…</div>
-<div id="hud" class="hidden"><span class="pill" id="dist">Level 1</span><span class="pill" id="nuts">🌰 0</span></div>
+<div id="hud" class="hidden"><span class="pill" id="dist">Level 1</span><span class="pill" id="nuts" title="Acorns this run">🌰 +0</span></div>
 <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
 <div id="lines"></div><div id="zone"></div>
 <div id="speed" class="hidden"><i></i></div><div id="pows"></div><div id="ghostTag" class="hidden"></div><div id="combo" class="hidden"><b>x2</b><span>COMBO</span><i></i></div><div id="bossEdge"></div><div id="boss" class="hidden"><b></b><i><i></i></i></div><div id="kmh" class="hidden" aria-live="off"><em></em><b>0</b><small>km/h</small></div><div id="prog" class="hidden"><i></i><b>🏁</b><em id="pct">0%</em></div><div id="aim" class="hidden"><div class="arrow">👇</div><div class="pw"><i></i></div><span id="aimTxt">Pull back and let go!</span></div>
@@ -233,7 +233,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="tiles two"><button class="tile" data-settings><i class="ic">⚙️</i>Settings</button><button class="tile" data-howto><i class="ic">❓</i>How to play</button></div>
 </div></div>
 <div class="ov hidden" id="over"><div class="card">
-<button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button>
+<div class="ovRes"><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn" aria-label="Your acorns"><b id="ovAcN">0</b><small id="ovGain"></small></span></div>
 <h1 id="ovTitle">Bonk!</h1>
 <div class="big" id="final">0 m</div>
 <div class="stars hidden" id="stars"></div><p class="starNeed hidden" id="starNeed"></p>
@@ -918,7 +918,7 @@ function bossOver(dt,now){if(BS&&BS.b.id==='chase'&&BS.on&&!BS.done&&BS.gap<=1.5
 const bossLine=l=>{const b=bossOf(l);return b?'Boss: '+b.n+' '+b.i:'';};
 
 // state
-let airT=0,bonked=false,Y=0,air=false,squash=0,shake=0,camY=5,lookY=1,pitch=0,camX=0,st='menu',px=0,py=0,pz=0,vy=0,vx=0,v=0,boost=0,dist=0,nuts=0,tx=0,zoneShown=-1,splash=0,banked=0,inv=0,shieldOn=false,megaOn=false,runGain=0,doubled=false,adRevived=false,busy=false,revivedOnce=false;
+let airT=0,bonked=false,Y=0,air=false,squash=0,shake=0,camY=5,lookY=1,pitch=0,camX=0,st='menu',px=0,py=0,pz=0,vy=0,vx=0,v=0,boost=0,dist=0,nuts=0,tx=0,zoneShown=-1,splash=0,banked=0,inv=0,shieldOn=false,megaOn=false,runGain=0,nutsF=0,doubled=false,adRevived=false,busy=false,revivedOnce=false;
 const SHOP={
  sleds:[{id:'wood',name:'Oak sled',desc:'Trusty, sturdy, a little scuffed.',price:0,deck:0xb5542a,run:0x3b2a1c},
   {id:'maple',name:'Maple racer',desc:'Leaf red with golden rails.',price:150,deck:0xd23a1c,run:0xe2b13c},
@@ -966,7 +966,7 @@ const PRICE_X={sleds:4,hats:3,scarves:3,trails:3,power:2},UPG_X=2.5;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
 for(const u of SHOP.upg)u.costs=u.costs.map(c=>Math.round(c*UPG_X/10)*10);
 // acorns banked per run shrink a little on later levels (level 13 pays about 60%), so late levels don't flood the shop
-const earnX=l=>1/(1+Math.max(0,l-1)*.055);
+const earnX=l=>1/(1+Math.max(0,l-1)*.055); // applied per acorn picked up, so the run counter always matches what reaches the balance
 // ---- sled powers: every sled does something. Solo runs only, so online races stay fair ----
 const SLED_PW={wood:['','Steady and simple.'],maple:['launch','Faster slingshot launch.'],mint:['grip','Sharper steering.'],berry:['jump','Jumps higher off ramps and bumps.'],
  jungle:['river','No slow-down in rivers.'],snow:['speed','Higher top speed.'],night:['reach','Pulls in nearby acorns.'],rocket:['pad','Boost pads push harder.'],
@@ -1027,7 +1027,7 @@ function landTricks(){ // called on touchdown; returns true for a clean landing
   track('tricks',airTricks.length);addCombo(1);const gain=pts*combo;nuts+=gain;track('nuts',gain);
   toast((names.length>1?names.join(' + '):names[0])+'! +'+gain+' 🌰');boost=Math.max(boost,6+airTricks.length*3);sfx('landTrick',airTricks.length);buzz(25);airTricks=[];}
  return true;}
-function reset(){runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;doubled=false;adRevived=false;applyLook();curZone=(level-1)%ZONES.length;LEN=lenFor(level);for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=ZONES[curZone].tex;ground.material.needsUpdate=true;S.background.setHex(ZONES[curZone].sky);fog.color.setHex(ZONES[curZone].fog);zoneShown=curZone;
+function reset(){runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();curZone=(level-1)%ZONES.length;LEN=lenFor(level);for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=ZONES[curZone].tex;ground.material.needsUpdate=true;S.background.setHex(ZONES[curZone].sky);fog.color.setHex(ZONES[curZone].fog);zoneShown=curZone;
  for(let z=10;z>-200;z-=8)spawnSide(z);nextSide=-200;for(nextFence=10;nextFence>-200;nextFence-=FL)fenceAt(nextFence);setSky(curZone);placeSling();while(nextRow>-160){spawnRow(nextRow);nextRow-=14;}add(finish(),'finish',0,-LEN,0);}
 // input
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '&&st==='aim'){pull=pullT=.8;launch();return;}if(e.key===' '&&(st==='menu'||st==='idle'||st==='win'||st==='over')&&$('shop').classList.contains('hidden'))nextRun();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
@@ -1210,7 +1210,7 @@ setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
 function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
-function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(RACE?1:earnX(level))*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;ST.earn(add);runGain+=add;banked=nuts;saveD();}
+function bank(){const sl=find('sleds',D.eq.sleds);const got=nuts-banked;const add=Math.round(got*(1+((sl&&sl.bonus)||0))*(D.prem.golden_acorn?2:1));D.acorns+=add;ST.earn(add);runGain+=add;banked=nuts;saveD();}
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,Math.max(1600,String(t).length*55));}
 const BN={shield:'Shield',head:'Head start',mega:'Mega magnet'};
 function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join('');
@@ -1359,7 +1359,7 @@ function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loa
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
  $('adRevive').classList.toggle('hidden',!(ready&&shown&&st==='over'&&!revivedOnce&&!adRevived&&D.inv.revive<1));}
 $('adDouble').onclick=async()=>{const b=$('adDouble');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
- if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');sfx('coin');$('sum').append(' Doubled!');}updAds();};
+ if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');runGain*=2;overBal(false);sfx('coin');$('sum').append(' Doubled!');}updAds();};
 $('adRevive').onclick=async()=>{const b=$('adRevive');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;if(ok){adRevived=true;doRevive();}else updAds();};
 function updRevive(){const r=$('revive');const show=st!=='win'&&/^(Bonk|Caught)!/.test(window.I18N?I18N.src($('ovTitle')):$('ovTitle').textContent)&&D.inv.revive>0&&!revivedOnce;r.classList.toggle('hidden',!show);r.textContent='Revive ('+D.inv.revive+' left)';updAds();}
 function doRevive(){revivedOnce=true;if(BS)BS.gap=Math.max(BS.gap,40);trick=null;airTricks=[];flick=null;$('over').classList.add('hidden');hog.rotation.set(0,0,0);P.rotation.set(0,0,0);
@@ -1471,14 +1471,19 @@ RM.init({on:()=>!!D.set.rem,changed(){renderSettings();remUI();},
  open(kind){if(kind!=='energy'&&st==='menu'&&(D.runs||0)>=2&&freeSpinLeft()>0){drawWheel();renderSpin();$('spinOv').classList.remove('hidden');}}});
 remUI();
 function startLine(){updRes();return 'Level '+level+' · '+(bossLine(level)||ZONES[(level-1)%ZONES.length].name);}
+// results screen balance: the total, counting up from before this run, with the run's gain as +N
+let ovShown=null,ovAnim=0;
+function overBal(open){const e=$('ovAcN'),to=D.acorns,from=open?to-runGain:(ovShown===null?to:ovShown);ovShown=to;$('ovGain').textContent=runGain>0?'+'+runGain:'';
+ cancelAnimationFrame(ovAnim);if(from===to){e.textContent=to.toLocaleString();return;}const t0=performance.now(),d=900;
+ const f=t=>{const k=Math.min(1,(t-t0)/d),q=1-Math.pow(1-k,3);e.textContent=Math.round(from+(to-from)*q).toLocaleString();if(k<1)ovAnim=requestAnimationFrame(f);else if(open)sfx('coin');};ovAnim=requestAnimationFrame(f);}
 function updRes(){document.querySelectorAll('.acN').forEach(e=>e.textContent=D.acorns.toLocaleString());enUI();}
 let quickRetry=false,freeRetry=false;
 function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){ST.crash(level,-pz/LEN,ob&&ob.mv&&ob.mv.type);countRun();quickRetry=true;freeRetry=-pz/LEN<.2;$('again').dataset.cost=freeRetry?'free':EN.cost;D.fails[level]=(D.fails[level]||0)+1;}$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');$('ghostTag').classList.add('hidden');combo=1;comboT=0;trick=null;airTricks=[];showCombo();if(RACE)return raceBonk();NO.soloEnded(nuts);st='over';bonked=true;bank();sfx('bonk');$('ovTitle').textContent=why||'Bonk!';$('final').textContent=Math.round(Math.min(1,-pz/LEN)*100)+'%';
- $('sum').textContent='Level '+level+' · '+nuts+' acorns this run, banked to your shop. Top speed '+topKmh+' km/h.';goalLine(true);$('again').textContent='Try again';renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();}},300);}
+ $('sum').textContent='Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';goalLine(true);$('again').textContent='Try again';renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();overBal(true);}},300);}
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;trick=null;if(RACE){$('combo').classList.add('hidden');st='win';bank();sfx('win');NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
  const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
  $('sum').textContent=(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[(level-1)%ZONES.length].name)+'. You have '+D.acorns+' acorns to spend.';$('again').textContent='Next level';
- updAds();setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();}},900);askRating(!bonked&&!(BS&&!BS.won));}
+ updAds();setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();overBal(true);}},900);askRating(!bonked&&!(BS&&!BS.won));}
 // ---- Apple's own rating box: only just after a win (never a crash), after a few good runs, at most every 40 days from our side.
 // iOS itself shows it at most 3 times a year and never in TestFlight copies. Kept in its own key so the main save is untouched.
 function askRating(clean){try{const k='acorn-rate',r=JSON.parse(localStorage.getItem(k)||'{}');if(clean)r.good=(r.good||0)+1;
@@ -1555,9 +1560,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   for(const ob of objs){const dz=ob.z-ppz;if(dz<-30||dz>8)continue;
    if(ob.kind==='pow'&&!ob.used){const c=ob.o.children;c[0].rotation.y+=dt*2.5;c[0].position.y=c[1].position.y=1.5+Math.sin(now/250+ob.z)*.2;}
    if(ob.kind==='hit'&&!ob.nm&&dz>1.2&&dz<4&&py<1.2&&sp>20&&Math.abs(ob.x-ppx)<(ob.r||1)+1.1){ob.nm=1;addCombo(1);nuts+=combo;toast('Close call! +'+combo+' 🌰');sfx('close');buzz(10);}
-   if(ob.kind==='nut'&&!ob.got){const reach=D.up.magnet*1.2+SLP('reach')+((megaOn||powT.magnet>0)?8:0);if(reach&&Math.hypot(ob.x-ppx,dz)<reach+1.4&&dz<reach+2){const k=Math.min(1,dt*9);ob.x+=(ppx-ob.x)*k;ob.z+=(ppz-ob.z)*k;ob.y=(ob.y||.3)+((py+.3)-(ob.y||.3))*k;ob.gy=H(ob.x,ob.z);ob.o.position.x=ob.x;ob.o.position.z=ob.z;}
+   if(ob.kind==='nut'&&!ob.got){const reach=D.up.magnet*1.2+SLP('reach')+((megaOn||powT.magnet>0)?8:0);if(reach&&(ob.pt||Math.hypot(ob.x-ppx,dz)<reach+1.4&&dz<reach+2)){ob.pt=(ob.pt||0)+dt;const k=Math.min(1,dt*(9+ob.pt*40));ob.x+=(ppx-ob.x)*k;ob.z+=(ppz-ob.z)*k;ob.y=(ob.y||.3)+((py+.3)-(ob.y||.3))*k;ob.gy=H(ob.x,ob.z);ob.o.position.x=ob.x;ob.o.position.z=ob.z;}
     ob.o.rotation.y+=dt*3;ob.o.position.y=ob.gy+(ob.y||.3)+Math.sin(now/200+ob.z)*.15;const ny=H(ob.x,ob.z);
-    if(Math.abs(ob.x-ppx)<1.4&&Math.abs(dz)<1.6&&Math.abs(Y+.3-(ny+(ob.y||.3)))<1.8){ob.got=1;ob.o.visible=false;buzz(8);const lucky=Math.random()<D.up.lucky*.07,val=(ob.gold?2:1)*(lucky?3:1)*(powT.dbl>0?2:1);nuts+=val;track('nuts',val);if(air)track('sky',1);chainN=runT-chainT<.7?chainN+1:1;chainT=runT;if(chainN%8===0){const cb=Math.min(3,chainN/8);nuts+=cb;track('nuts',cb);puff(ppx,Y+.8,ppz,26,7,0xffd34a);sfx('chain',cb);buzz(20);toast('Acorn chain ×'+chainN+'! +'+cb+' 🌰');}dist+=5;sfx(lucky?'lucky':ob.gold?'gold':'acorn');puff(ob.x,ny+(ob.y||.3),ob.z,4,2,0xffd34a);if(lucky)toast('Lucky acorn ×3');}}
+    if(ob.pt>.45||Math.abs(ob.x-ppx)<1.4&&Math.abs(dz)<1.6&&Math.abs(Y+.3-(ny+(ob.y||.3)))<1.8){ob.got=1;/* a magnet-pulled acorn always lands in the count, even when Nutmeg is flying high and fast */ob.o.visible=false;buzz(8);const lucky=Math.random()<D.up.lucky*.07;nutsF+=(ob.gold?2:1)*(lucky?3:1)*(powT.dbl>0?2:1)*(RACE?1:earnX(level));const val=Math.floor(nutsF);nutsF-=val;nuts+=val;track('nuts',val);if(air)track('sky',1);chainN=runT-chainT<.7?chainN+1:1;chainT=runT;if(chainN%8===0){const cb=Math.min(3,chainN/8);nuts+=cb;track('nuts',cb);puff(ppx,Y+.8,ppz,26,7,0xffd34a);sfx('chain',cb);buzz(20);toast('Acorn chain ×'+chainN+'! +'+cb+' 🌰');}dist+=5;sfx(lucky?'lucky':ob.gold?'gold':'acorn');puff(ob.x,ny+(ob.y||.3),ob.z,4,2,0xffd34a);if(lucky)toast('Lucky acorn ×3');}}
    else if(ob.kind==='hit'&&py<1.2&&Math.hypot(ob.x-ppx,dz)<ob.r+.7){if(inv>0||shieldOn||powT.rocket>0){if(powT.rocket>0){toast('Smash!');sfx('smash');}else if(inv<=0){shieldOn=false;inv=1;toast('Shield popped!');sfx('shieldPop');}ob.kind='gone';ob.o.visible=false;puff(ob.x,ob.gy,ob.z,14,7,0xffffff);shake=.4;beep(300,.15,'square');}else{shake=.8;puff(px,Y,pz,16,6,SPRAY[curZone]);buzz(60);crash(ob);break;}}
    else if(ob.kind==='pow'&&!ob.used&&Math.abs(ob.x-ppx)<1.6&&Math.abs(dz)<1.8&&py<3){ob.used=1;ob.o.visible=false;puff(ob.x,ob.gy+1.5,ob.z,14,5,POW[ob.pk].c);usePow(ob.pk);}
    else if(ob.kind==='ammo'&&!ob.used){ob.o.children[0].rotation.y+=dt*3;ob.o.children[1].rotation.y+=dt*2.5;if(Math.abs(ob.x-ppx)<2&&Math.abs(dz)<2&&py<3.5){ob.used=1;ob.o.visible=false;puff(ob.x,ob.gy+1.5,ob.z,14,5,0xffe04a);buzz(20);bossThrow();}}
@@ -1573,7 +1578,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   if(air)trL=null;else{if(pz<lastTrail-.6||!lastTrail){trailStep(px,pz+1.1,trailColor(ti));lastTrail=pz;}
    if(sp>14)sledSpray(px,gy,pz,sp,vx,dt,trailColor(ti+3));}
   if(pz<-LEN){win();}
-  $('dist').textContent='Level '+level;$('prog').firstChild.style.width=Math.min(100,-pz/LEN*100)+'%';$('pct').textContent=Math.round(Math.max(0,Math.min(100,-pz/LEN*100)))+'%';$('nuts').textContent='🌰 '+nuts;$('speed').firstChild.style.width=Math.min(100,sp/64*100)+'%';{const k=Math.round(sp*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.className=k>=95?'blaze':k>=70?'fast':'';e.querySelector('em').textContent=boost>3?'BOOST':air?'AIR':'';}if(k>topKmh)topKmh=k;}
+  $('dist').textContent='Level '+level;$('prog').firstChild.style.width=Math.min(100,-pz/LEN*100)+'%';$('pct').textContent=Math.round(Math.max(0,Math.min(100,-pz/LEN*100)))+'%';$('nuts').textContent='🌰 +'+nuts;$('speed').firstChild.style.width=Math.min(100,sp/64*100)+'%';{const k=Math.round(sp*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.className=k>=95?'blaze':k>=70?'fast':'';e.querySelector('em').textContent=boost>3?'BOOST':air?'AIR':'';}if(k>topKmh)topKmh=k;}
   // animate Nutmeg: follow the slope, lean into turns, squash on landing, stretch in the air
   const tp=air?Math.atan2(vy,sp)*.8:Math.atan(sl);pitch+=(tp-pitch)*Math.min(1,dt*10);
   squash=Math.max(0,squash-dt*3.5);const sq=Math.sin(squash*Math.PI)*.22*(squash>0?1:0);
@@ -1653,6 +1658,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),ground:H,len:()=>LEN,toast,sfx:beep,
   S.add(g);return r;}};
 if(!window.NO)window.NO={tick(){},onFinish(){},onBonk(){},soloEnded(){}}; // online.js missing: everything else still works
 reset();st='menu';$('loading').remove();$('start').classList.remove('hidden');$('go').textContent=level>1?'Play level '+level:'Play';$('bestStart').textContent=startLine();renderBoosts();updDots();gateUI();applyComfort();if(canStreak()&&D.howto&&(D.runs||0)>=3){renderDaily();$('daily').classList.remove('hidden');}
+if(NM.sim)window.__dbg=()=>({D,objs,nuts,runGain,air:Y-H(px,pz)}); // browser tests only (?sim)
 window.__gameStarted=true;if(NM.native){try{window.Capacitor.registerPlugin('SplashScreen').hide();}catch(e){}}
 requestAnimationFrame(loop);
 }}
