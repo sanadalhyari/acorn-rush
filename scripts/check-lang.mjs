@@ -44,7 +44,7 @@ for (const f of readdirSync(www + 'lang')) {
   let pack; const ctx = { I18N: { add: p => (pack = p) } }; ctx.window = ctx; vm.runInNewContext(read('lang/' + f), ctx);
   const keys = Object.keys(pack.text), all = '\n' + keys.join('\n') + '\n';
   // a text is covered if it is (part of) a key; long texts may be split into sentences and " · " parts
-  const strip = s => s.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), has = s => !/[A-Za-z]{2}/.test(s) || all.includes(strip(s));
+  const strip = s => s.replace(/^[^\p{L}\p{N}{}]+|[^\p{L}\p{N}{}]+$/gu, ''), has = s => !/[A-Za-z]{2}/.test(s) || all.includes(strip(s));
   const covered = s => has(s) || (pack.extra && pack.extra(s)) || keys.some(k => k.includes('{') && k.replace(/\{n\w*\}/g, '0') === s.replace(/\d+/g, '0')) || s.split(/[.!?…]+\s+| · | \+ /).every(p => has(p) || keys.some(k => k.includes('{') && new RegExp('^' + strip(k).replace(/[.*+?^$()|[\]\\\/]/g, '\\$&').replace(/\{n\w*\}/g, '[\\d.,]+').replace(/\{\w+\}/g, '.+') + '$').test(strip(p))));
   const miss = [...found].filter(([s]) => !covered(s) && !IGNORE.some(r => r.test(s)));
   console.log(`${pack.name} (${f}): ${keys.length} texts, ${miss.length} to look at`);
