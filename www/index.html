@@ -843,7 +843,7 @@ const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:0},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
 function saveD(){try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}}
@@ -1283,19 +1283,23 @@ document.addEventListener('click',async e=>{const t=e.target;
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
   else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
-function renderSettings(){document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(D.set[k])===b.dataset.v));});
+function renderSettings(){document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]')){renderSettings();$('settings').classList.remove('hidden');return;}
  const b=e.target.closest('#settings [data-set] button');if(!b)return;const k=b.closest('[data-set]').dataset.set;let v=b.dataset.v;
  if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else if(k==='rem'){await setReminders(+v);return;}else D.set[k]=+v;
  saveD();renderSettings();audioVol();applyComfort();if(k==='vib'&&D.set.vib)buzz(30);if(k==='snd'&&D.set.snd)sfx('acorn');});
-// ---- phone reminders (reminders.js): off until the player turns them on, here or from the energy and spin screens ----
-if(!window.RM)window.RM={enabled:false,on:()=>false,energyWorth:()=>false,init(){},sync(){},resumed(){},allow:async()=>false}; // reminders.js missing: everything else still works
+// ---- phone reminders (reminders.js): on by default; the phone's permission question comes after a run, once the spin is unlocked ----
+if(!D.set.remV){D.set.remV=1;D.set.rem=1;} // build 8 and 9 saves had reminders off by default
+if(!window.RM)window.RM={enabled:false,on:()=>false,energyWorth:()=>false,undecided:()=>false,init(){},sync(){},resumed(){},allow:async()=>false}; // reminders.js missing: everything else still works
 function remUI(){$('remRow').classList.toggle('hidden',!RM.enabled);$('enRemind').classList.toggle('hidden',!(RM.enabled&&!RM.on()&&RM.energyWorth()));}
-async function setReminders(on){const ok=!on||await RM.allow();D.set.rem=on&&ok?1:0;saveD();RM.sync();renderSettings();remUI();if(!$('spinOv').classList.contains('hidden')&&!spinning)renderSpin();
+async function setReminders(on){const ok=!on||await RM.allow();if(on)D.set.remAsked=1;D.set.rem=on?1:0;saveD();RM.sync();renderSettings();remUI();if(!$('spinOv').classList.contains('hidden')&&!spinning)renderSpin();
  if(on)toast(ok?'Reminders on 🔔 You can turn them off in Settings.':'Allow notifications for Acorn Rush in your phone\'s settings first.');}
 document.addEventListener('click',e=>{if(e.target.closest('[data-remind]'))setReminders(1);});
-RM.init({on:()=>!!D.set.rem,off(){D.set.rem=0;saveD();renderSettings();remUI();},
+const remShown=()=>!!D.set.rem&&(RM.on()||(RM.undecided()&&!D.set.remAsked)); // what the Settings switch shows
+async function askReminders(){if((st!=='over'&&st!=='win')||RACE||(D.runs||0)<2||!D.set.rem||D.set.remAsked||!RM.undecided())return;
+ D.set.remAsked=1;saveD();const ok=await RM.allow();RM.sync();remUI();if(ok)toast('Reminders on 🔔 You can turn them off in Settings.');}
+RM.init({on:()=>!!D.set.rem,changed(){renderSettings();remUI();},
  state(){const now=Date.now(),n=enNow();return{now,fullAt:n>=EN.max?0:now+enWait()+(EN.max-n-1)*EN.every,spin:(D.runs||0)>=2};},
  open(kind){if(kind!=='energy'&&st==='menu'&&(D.runs||0)>=2&&freeSpinLeft()>0){drawWheel();renderSpin();$('spinOv').classList.remove('hidden');}}});
 remUI();
@@ -1329,7 +1333,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap
 function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop]').forEach(b=>b.classList.toggle('hidden',r<1));
  document.querySelectorAll('.dailyRow').forEach(b=>b.classList.toggle('hidden',r<2));document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('hidden',D.level<2));}
 const UNLOCKS={1:'🛒 The acorn shop is open!',2:'🎯 Daily missions and the lucky spin are unlocked!'};
-function countRun(){if(runCounted)return;runCounted=true;const before=D.runs||0;D.runs=before+1;if(UNLOCKS[D.runs])setTimeout(()=>toast(UNLOCKS[D.runs]),1100);gateUI();}
+function countRun(){if(runCounted)return;runCounted=true;const before=D.runs||0;D.runs=before+1;if(UNLOCKS[D.runs])setTimeout(()=>toast(UNLOCKS[D.runs]),1100);gateUI();setTimeout(askReminders,3000);}
 // ---- always show the next goal on the end screen ----
 function nextBuy(){let best=null;for(const tab of['sleds','hats','scarves','trails'])for(const it of SHOP[tab]){if(it.premium||!it.price||D.own[tab].includes(it.id))continue;if(!best||it.price<best.price)best=it;}return best;}
 function nearMiss(){const left=Math.round(Math.max(0,LEN+pz)*.5);if(-pz/LEN>=.7)return 'So close! Only '+left+' m from the finish!';

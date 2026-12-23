@@ -4,7 +4,8 @@
  * token. The game knows both times in advance. The plan is rebuilt while the game is open and when it goes to
  * the background, so a reminder only fires if the player has not come back.
  *
- * Rules: off until the player turns them on, never between 8 PM and 9 AM, at most one a day, and at most two
+ * Rules: on by default once the phone allows notifications (the game asks after a run, never at launch), and the
+ * player can turn them off in Settings; never between 8 PM and 9 AM, at most one a day, and at most two
  * after each visit. Then it stays quiet until the player returns.
  */
 (function () {
@@ -61,14 +62,18 @@
     const drop = Object.values(ID).filter(id => !notifications.some(n => n.id === id)).map(id => ({ id }));
     if (drop.length) await LN.cancel({ notifications: drop });
   }
-  const granted = async ask => { try { return (await (ask ? LN.requestPermissions() : LN.checkPermissions())).display === 'granted'; } catch (e) { return null; } }; // null: could not tell
+  let perm = ''; // '' until the phone has answered, then 'granted', 'denied', 'prompt' or 'prompt-with-rationale'
+  const askPhone = async ask => { try { perm = (await (ask ? LN.requestPermissions() : LN.checkPermissions())).display || perm; } catch (e) {} return perm; };
 
   const RM = (window.RM = {
     enabled: native, plan, CFG,
-    on: () => native && !!H && H.on(),
+    /** Reminders are really being sent: wanted by the player and allowed by the phone. */
+    on: () => native && !!H && H.on() && perm === 'granted',
+    /** The phone has not asked the player about notifications yet. */
+    undecided: () => native && perm.startsWith('prompt'),
     /** True when "energy full" is far enough away to be worth offering a reminder for. */
     energyWorth: () => { const s = H.state(); return !!s.fullAt && s.fullAt - s.now >= CFG.minEnergyWait; },
-    /** h: {on(), off(), state(), open(kind)} */
+    /** h: {on(): the player's choice, changed(): refresh the buttons, state(), open(kind)} */
     init(h) {
       H = h; if (!native) return;
       try {
@@ -78,22 +83,23 @@
       RM.resumed();
     },
     /** Asks the phone for permission (it shows its own question the first time only). Resolves true if allowed. */
-    allow: async () => native && (await granted(true)) === true,
+    allow: async () => native && (await askPhone(true)) === 'granted',
     /** Rebuilds the reminders if anything changed. Cheap enough to call every second. */
     sync() {
       if (!native || !H) return;
-      const list = H.on() ? plan(H.state()) : [];
+      // Without permission, schedule() would show the phone's question by itself, so plan nothing until it is granted.
+      const list = RM.on() ? plan(H.state()) : [];
       const sig = list.map(r => r.kind + Math.round(r.at / 60000)).join();
       if (sig === lastSig) return;
       lastSig = sig;
       chain = chain.then(() => apply(list)).catch(e => { console.warn('[RM]', (e && e.message) || e); });
     },
-    /** The game is open again: clear old reminders, and switch off if the player blocked them in the phone's settings. */
+    /** The game is open again: clear old reminders, and check whether the phone still allows new ones. */
     async resumed() {
       if (!native || !H) return;
       try { await LN.removeAllDeliveredNotifications(); } catch (e) {}
-      if (H.on() && (await granted(false)) === false) H.off();
-      lastSig = null; RM.sync();
+      await askPhone(false);
+      lastSig = null; RM.sync(); H.changed();
     },
   });
 })();
