@@ -2153,7 +2153,7 @@ function showStars(n,l,prev){const e=$('stars');e.innerHTML='<b>★</b>'.repeat(
 let mapLv=1; // the level chosen on the levels page
 function openMap(){const max=Math.max(D.level,level),last=Math.max(LEVELS.length,Math.ceil((max+3)/5)*5),S=D.stars||{},test=enTestOK();let h='';
  for(let c=0;c<last/5;c++){let got=0,any=false,t='';
-  for(let i=1;i<=5;i++){const n=c*5+i,bs=bossOf(n),lv=levelInfo(n),open=n<=D.level||(test&&n<=LEVELS.length),st3=S[n]||0,mark=bs?((D.boss||{})[n]?'👑':bs.i):lv.fly?'✈️':'';got+=st3;any=any||open;
+  for(let i=1;i<=5;i++){const n=c*5+i,bs=bossOf(n),lv=levelInfo(n),open=n<=D.level||(test&&n<=LEVELS.length),st3=S[n]||0,mark=bs?((D.boss||{})[n]?'👑':bs.i):['fly','sea'].includes(lv.style)?STYLES[lv.style].i:'';got+=st3;any=any||open;
    t+='<button class="lv'+(open?'':' locked')+'" '+(open?'style="background:'+WORLD_COL[lv.zone]+'" data-lv="'+n+'"':'disabled')+' aria-label="Level '+n+(open?', '+st3+' stars':', locked')+(bs?', boss: '+bs.n:'')+'"><b>'+n+'</b><small>'+(open?'★'.repeat(st3)+'<s>'+'★'.repeat(3-st3)+'</s>':'🔒')+'</small>'+(mark?'<i>'+mark+'</i>':'')+'</button>';}
   h+='<div class="chap'+(any?'':' off')+'"><div>Chapter '+(c+1)+'</div>'+(any?'<span>'+got+' / 15 ⭐</span>':'')+'</div><div class="lvs">'+t+'</div>';}
  const tot=totalStars(),of=D.level*3;$('mapBody').innerHTML=h;$('mapTot').innerHTML='<span>⭐ '+tot+' / '+of+'</span><i><i style="width:'+Math.min(100,tot/of*100)+'%"></i></i>';
