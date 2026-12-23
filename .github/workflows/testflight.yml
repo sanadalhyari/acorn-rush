@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # arm64 Mac runners were out of capacity on 2026-12-23
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -51,7 +51,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
 
-      - name: Archive, ad-hoc signed (build number = run number)
+      - name: Archive, unsigned (build number = run number)
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -61,11 +61,17 @@ jobs:
             -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER="" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION=${{ github.run_number }}
-          # The archive is only ad-hoc signed ("-") on purpose. (Fully unsigned failed export: Google's
-          # frameworks kept their own signature.) Signing it made Apple create a new
+          # Seal every embedded framework, then the app, with a local ad-hoc signature so the
+          # export step accepts them and re-signs everything for the App Store.
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          for f in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
+            [ -e "$f" ] && codesign --force --sign - --timestamp=none "$f"
+          done
+          codesign --force --sign - --timestamp=none "$APP"
+          codesign --verify --deep --strict "$APP" && echo "archive sealed"
+          # The archive is built unsigned on purpose (Xcode refuses ad-hoc signing for iOS 26 SDKs). Signing it made Apple create a new
           # "Apple Development" certificate on every run (a fresh machine has no key), until the
           # account hit its certificate limit (build 9 failed). The export step below signs once,
           # with Apple's cloud-managed distribution certificate, which creates nothing.

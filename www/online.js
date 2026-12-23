@@ -141,6 +141,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onMic{position:fixed;left:14px;bottom:calc(40px + var(--sb,0px));z-index:26;margin:0;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;font-size:24px;background:rgba(30,20,10,.6);box-shadow:none}
 #onMic[aria-pressed=true]{background:#2fa37f}
 #onPlace{background:#3a7bd5}
+#onl .onMore{flex:none;margin:0 0 0 6px;width:34px;height:30px;min-height:0;padding:0;border-radius:10px;font-size:18px;line-height:1;background:rgba(0,0,0,.06);color:inherit;box-shadow:none}
 #onStand{position:fixed;right:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
 #onStand li{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:8px;line-height:1.25;white-space:nowrap}
 #onStand li.me{background:rgba(255,255,255,.22);font-weight:700}
@@ -166,7 +167,7 @@ function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.co
  ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
 function view(nodes){card.replaceChildren(...nodes.filter(Boolean));}
-function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.onclick=fn;return b;}
+function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.dataset.k=txt;b.onclick=fn;return b;} // data-k keeps the English label for checks, even when the screen shows Arabic
 const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
 
 // entry buttons on the start and game-over cards
@@ -190,6 +191,7 @@ function menuView(){
   if(!online())return offlineView();
   const acts=el('div','onActs');
   acts.append(btn('Quick race',()=>quickMatch(),'onBtn'),btn('Create room',()=>createRoom()),btn('Join with code',()=>joinView()));
+  acts.append(btn('🏆 Weekly event',()=>eventView(),'onBtn'));
   view([el('h1','','Online race'),el('p','sub','Race up to 3 other squirrels down the same slope. You keep every acorn you collect.'),
     el('p','onNote','Your racing name'),nameRow(),acts,
     el('p','onNote','Voice chat is only in private rooms, with friends who have your code. Your mic stays off until you tap it.'),
@@ -236,7 +238,7 @@ class Room{
     this.ch.on('presence',{event:'sync'},()=>this.sync());
     this.ch.on('broadcast',{event:'m'},({payload})=>this.onMsg(payload,'srv'));
     await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),10000);this.ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);res();}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s));}});});
-    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:false});
+    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:false});
   }
   sync(){
     const st=this.ch.presenceState();const list=[];
@@ -262,6 +264,7 @@ class Room{
     pc.onicecandidate=e=>{if(e.candidate)this.send('ice',{c:e.candidate.toJSON()},id);};
     pc.ondatachannel=e=>this.wire(p,e.channel);
     pc.ontrack=e=>{
+      if(!voiceWith(this,id))return; // blocked player or voice off: never play them
       if(!p.audio){p.audio=new Audio();p.audio.autoplay=true;p.audio.setAttribute('playsinline','');document.body.appendChild(p.audio);p.audio.style.display='none';}
       p.audio.srcObject=e.streams[0]||new MediaStream([e.track]);p.audio.muted=p.muted||deaf;playAudio(p);
       watchLevel(p);
@@ -272,7 +275,7 @@ class Room{
       else if(s==='connected'||s==='completed'){clearTimeout(p.rt);p.tries=0;p.failed=false;}
       if(this.onChange&&!this.race)this.onChange();};
     if(ME.id<id){
-      if(this.voice){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
+      if(voiceWith(this,id)){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
       this.wire(p,pc.createDataChannel('pos',{ordered:false,maxRetransmits:0}));
       pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:pc.localDescription.toJSON()},id)).catch(e=>console.warn('[online] offer',e));
     }
@@ -293,7 +296,8 @@ class Room{
         await pc.setRemoteDescription(m.d);
         if(m.d.type==='offer'){
           const tr=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio');
-          if(tr&&this.voice){tr.direction='sendrecv';p.sender=tr.sender;if(mic.track)await p.sender.replaceTrack(mic.track);}
+          if(tr&&!voiceWith(this,m.f))tr.direction='inactive';
+          if(tr&&voiceWith(this,m.f)){tr.direction='sendrecv';p.sender=tr.sender;if(mic.track)await p.sender.replaceTrack(mic.track);}
           await pc.setLocalDescription(await pc.createAnswer());this.send('sdp',{d:pc.localDescription.toJSON()},m.f);
         }
         for(const c of p.cands)await pc.addIceCandidate(c).catch(()=>{});p.cands=[];
@@ -320,7 +324,7 @@ class Room{
     }
     if(viaSrv&&t-(this.lastSrv||0)>=1000/POS_HZ_SERVER){this.lastSrv=t;this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});}
   }
-  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,busy:b}).catch(()=>{});}
+  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:b}).catch(()=>{});}
   async leave(){this.closed=true;for(const id of[...this.peers.keys()])this.drop(id);try{await this.ch.untrack();}catch(e){}try{await client().removeChannel(this.ch);}catch(e){}}
 }
 
@@ -328,11 +332,37 @@ class Room{
 const mic={track:null,stream:null,an:null,buf:null,lvl:0};
 let deaf=false,micDenied=false;
 const isMuted=id=>(ME.muted||[]).includes(id);
+// ---------- safety: block, report, and voice off for younger players (App Store guideline 1.2) ----------
+const isBlocked=id=>(ME.blocked||[]).includes(id);
+const voiceOK=()=>!(window.NM&&window.NM.voiceAllowed===false);       // a missing value means allowed
+const voiceWith=(r,id)=>!!(r&&r.voice&&voiceOK()&&!isBlocked(id));
+function setBlocked(id,on){
+  ME.blocked=(ME.blocked||[]).filter(x=>x!==id);if(on)ME.blocked.push(id);ME.blocked=ME.blocked.slice(-100);saveMe();
+  const p=room&&room.peers&&room.peers.get(id);
+  if(p&&on){ // cut the voice link both ways at once: stop playing them, stop sending my mic
+    if(p.audio){p.audio.muted=true;p.audio.srcObject=null;p.audio.remove();p.audio=null;}
+    if(p.sender)p.sender.replaceTrack(null).catch(()=>{});p.sender=null;p.an=null;}
+}
+function supportAddr(){try{return(window.NM&&NM.CONFIG&&NM.CONFIG.links&&NM.CONFIG.links.support)||'';}catch(e){return'';}}
+function reportPlayer(id,name){
+  const to=supportAddr();if(!to)return;
+  const body=['I want to report a player in Acorn Rush.','','Racing name: '+name,'Player id: '+id,'Room: '+((room&&room.code)||'-'),'Time: '+new Date().toISOString(),'My player id: '+ME.id,'','What happened:',''].join('\n');
+  const u='mailto:'+to+'?subject='+encodeURIComponent('Report a player: '+name)+'&body='+encodeURIComponent(body);
+  if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())location.href=u;else window.open(u,'_blank');
+}
+function playerView(id,name,back){
+  const b=isBlocked(id),acts=el('div','onActs');
+  acts.append(btn(b?'Unblock':'🚫 Block',()=>{setBlocked(id,!b);NG.toast(b?name+' unblocked':name+' blocked. You won’t hear them or be matched with them.');back();},b?'onSoft':'onBtn'));
+  if(supportAddr())acts.append(btn('⚠️ Report',()=>reportPlayer(id,name),'onSoft'));
+  acts.append(btn('Back',back,'onSoft'));
+  view([el('h1','',name),el('p','sub',b?'You have blocked this player.':'Blocking stops their voice and keeps them out of your quick races. Report sends our team an email about them.'),acts]);
+}
+function moreBtn(id,name,back){const b=btn('⋯',()=>playerView(id,name,back),'onMore');b.setAttribute('aria-label','Report or block '+name);return b;}
 function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;ME.muted=(ME.muted||[]).filter(x=>x!==p.id);if(on)ME.muted.push(p.id);ME.muted=ME.muted.slice(-50);saveMe();}
 // phones can block a voice that starts without a tap: retry on the next tap anywhere
 function playAudio(p){if(!p.audio)return;const pr=p.audio.play();if(pr&&pr.catch)pr.catch(()=>{p.blocked=true;});}
-addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});},true);
-async function micOn(){
+addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state!=='running')actx.resume().catch(()=>{});},true);
+async function micOn(){if(!voiceOK())return false;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){NG.toast('Voice chat is not available on this device');return false;}
   try{
     mic.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
@@ -352,7 +382,7 @@ micBtn.onclick=toggleMic;
 function toggleDeaf(){deaf=!deaf;deafBtn.setAttribute('aria-pressed',String(deaf));deafBtn.textContent=deaf?'🔇':'🔈';deafBtn.setAttribute('aria-label',deaf?'Hear everyone again':'Mute everyone');
   if(room&&room.peers)for(const p of room.peers.values())if(p.audio)p.audio.muted=p.muted||deaf;if(room&&room.onChange&&!room.race)room.onChange();}
 deafBtn.onclick=toggleDeaf;
-function showMic(){const v=!!(room&&room.voice);micBtn.classList.toggle('hidden',!v);deafBtn.classList.toggle('hidden',!v);}
+function showMic(){const v=!!(room&&room.voice&&voiceOK());micBtn.classList.toggle('hidden',!v);deafBtn.classList.toggle('hidden',!v);}
 // the mic never stays on in the background
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mic.track){micOff();}});
 // who is talking: levels from each friend's voice, held briefly so the highlight doesn't flicker
@@ -389,29 +419,32 @@ async function joinRoom(code){
 NO.leave=async function(){await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();}; // from the in-race pause menu
 async function leaveRoom(){if(room){const r=room;room=null;await r.leave();}micOff();micBtn.classList.add('hidden');deafBtn.classList.add('hidden');clearRivals();NO.inRace=false;}
 function lobbyView(){
-  if(!room||room.race)return;
+  if(!room||room.race)return;showMic();if(!voiceOK()&&mic.track)micOff();
   const r=room,ul=el('ul','onList');
   for(const m of r.members){
     const li=el('li',m.id===ME.id?'me':'');const dot=el('span','onDot');dot.style.background=hx((m.eq&&deckOf(m.eq))||0xb5542a);
     li.append(dot,el('span','nm',m.name+(m.id===r.host?' · host':'')+(m.id===ME.id?' (you)':'')+(m.busy?' · racing':'')));
     const p=r.peers.get(m.id);
-    if(p&&r.voice){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    if(p&&voiceWith(r,m.id)){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    if(m.id!==ME.id){if(isBlocked(m.id))li.querySelector('.nm').append(' · blocked');li.append(moreBtn(m.id,m.name,lobbyView));}
     ul.append(li);
   }
   const acts=el('div','onActs');
   if(r.isHost){const s=btn(r.members.length>1?'Start race':'Start (waiting for friends)',()=>hostStart(),'onBtn');s.disabled=r.members.length<2;acts.append(s);}
   else acts.append(el('p','onNote','Waiting for the host to start…'));
-  if(r.voice){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
+  if(r.voice&&voiceOK()){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
+  if(!r.quick&&CONFIG.server)acts.append(btn('📨 Invite a friend',()=>inviteView(r),'onSoft'));
   acts.append(btn('Leave',async()=>{await leaveRoom();menuView();},'onSoft'));
-  const hint=r.voice&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
+  const hint=r.voice&&voiceOK()&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
   view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,hint,acts,
     r.members.length>=CONFIG.maxPlayers&&el('p','onNote','The room is full.')]);
 }
 function hostStart(){
   const r=room;if(!r||!r.isHost)return;
   const ids=r.members.filter(m=>!m.busy).slice(0,CONFIG.maxPlayers).map(m=>m.id);
-  const world=(Math.random()*NG.worlds.length)|0;
+  const world=(Math.random()*5)|0; // builds from before the new worlds only have these five, and take the world from the level
   const g={seed:(Math.random()*2**31)|0,world,level:2+world,ids,delay:3500,k:(Math.random()*1e9)|0};
+  if(r.members.filter(m=>ids.includes(m.id)).every(m=>m.id===ME.id||m.tv>=2))g.map=NG.raceMap(g.seed); // new tracks only when everyone has them
   r.send('go',g);onGo(Object.assign({f:ME.id},g));
 }
 
@@ -430,13 +463,16 @@ async function quickMatch(){
   const waiting=()=>{const st=ch.presenceState(),l=[];for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)l.push(m);}return l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));};
   ch.on('presence',{event:'sync'},()=>{const l=waiting();ul.replaceChildren(...l.map(m=>{const li=el('li',m.id===ME.id?'me':'');const d=el('span','onDot');d.style.background=hx(deckOf(m.eq)||0xb5542a);li.append(d,el('span','nm',m.name+(m.id===ME.id?' (you)':'')));return li;}));note.textContent=l.length>1?'Starting soon…':'Looking for other squirrels…';});
   ch.on('broadcast',{event:'match'},async({payload})=>{if(done||!payload.ids.includes(ME.id))return;await qm.stop();const r=await enter(payload.code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,payload.ids);};lobbyView();autoStart(r,payload.ids);}});
-  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO});});
+  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO,bl:(ME.blocked||[]).slice(-50)});});
   const tick=setInterval(async()=>{
     if(done)return;const l=waiting();
     if(l.length<2||l[0].id!==ME.id){leadSince=0;return;}
     leadSince=leadSince||Date.now();
     if(l.length>=CONFIG.maxPlayers||Date.now()-leadSince>6000){
-      const ids=l.slice(0,CONFIG.maxPlayers).map(m=>m.id),code='Q'+newCode()+newCode();
+      const clash=(a,b)=>(a.bl||[]).includes(b.id)||(b.bl||[]).includes(a.id)||isBlocked(a.id)||isBlocked(b.id);
+      const pick=[l[0]];for(const m of l.slice(1)){if(pick.length>=CONFIG.maxPlayers)break;if(!pick.some(x=>x!==m&&clash(x,m)))pick.push(m);}
+      if(pick.length<2)return;
+      const ids=pick.map(m=>m.id),code='Q'+newCode()+newCode();
       ch.send({type:'broadcast',event:'match',payload:{ids,code}});
       await qm.stop();const r=await enter(code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,ids);};lobbyView();autoStart(r,ids);}
     }
@@ -454,6 +490,7 @@ const gridX=(ids,id)=>{const i=ids.indexOf(id),n=ids.length,gap=Math.min(4,(NG.W
 const rivals=new Map();
 function deckOf(eq){return eq&&NG.deckColor?NG.deckColor(eq):0;}
 function nameTag(text){
+  if(window.TR)text=TR(text);
   const T=window.THREE,c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
   x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
@@ -498,13 +535,13 @@ function onGo(g){
   if(!room||room.race&&room.race.k===g.k)return;
   if(!g.ids.includes(ME.id)){if(room.onChange)room.onChange();return;}// a race started without us (we joined late): wait for the next one
   clearRivals();
-  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
+  room.race={seed:g.seed,world:g.world,map:NG.mapOK(g.map)?g.map:null,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
   for(const id of g.ids){if(id===ME.id)continue;const m=room.members.find(x=>x.id===id);const r=addRival(id,m?m.name:'Squirrel',m&&m.eq);r.s={x:gridX(g.ids,id),h:0,z:0,vx:0,sp:0,t:now()};}
   beginCountdown(g.delay);
 }
 function beginCountdown(ms){
   const race=room.race;NO.inRace=true;ov.classList.add('hidden');room.setBusy&&room.setBusy(true);
-  NG.raceStart({seed:race.seed,world:race.world,level:race.level,x:gridX(race.ids,ME.id)});
+  NG.raceStart({seed:race.seed,world:race.world,map:race.map,level:race.level,x:gridX(race.ids,ME.id)});
   count.classList.remove('hidden');const end=now()+ms;
   const step=()=>{if(!room||room.race!==race)return count.classList.add('hidden');const left=end-now();
     if(left<=0){count.textContent='Go!';NG.go();race.start=now();NG.sfx(990,.25,'triangle');setTimeout(()=>count.classList.add('hidden'),700);return;}
@@ -517,8 +554,8 @@ async function botRace(){
   if(room)await leaveRoom();
   room={code:'CPU',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,
     send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
-  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*NG.worlds.length)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
-  room.race={seed:g.seed,world:g.world,level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
+  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*5)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
+  room.race={seed:g.seed,world:g.world,map:NG.raceMap(g.seed),level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
   const used=new Set([ME.name]);
   for(const id of['b1','b2','b3']){let n;do n=newName();while(used.has(n));used.add(n);
     const r=addRival(id,n,NG.randomLook(),true);r.ai={skill:.86+Math.random()*.16,wob:Math.random()*6,x:gridX(g.ids,id),tx:gridX(g.ids,id),stun:0,z:0,sp:16};r.s={x:r.ai.x,h:0,z:0,vx:0,sp:0,t:now()};}
@@ -577,13 +614,14 @@ NO.onFinish=function(nuts){
 };
 function resultsView(){
   if(!room||!room.race)return;hideStand();
+  if(room.event)return eventResults();
   NG.raceHold();
   const race=room.race,rows=[];
   for(const id of race.ids){const f=room.fins.get(id);const nm=id===ME.id?ME.name:(rivals.get(id)||{}).name||'Squirrel';rows.push({id,nm,f,bot:rivals.get(id)&&rivals.get(id).bot,left:rivals.get(id)&&rivals.get(id).left});}
   rows.sort((a,b)=>(a.f?a.f.time:1e12)-(b.f?b.f.time:1e12));
   const ul=el('ul','onList');let myRank=0;
   rows.forEach((r,i)=>{const li=el('li',r.id===ME.id?'me':'');if(r.id===ME.id)myRank=i+1;
-    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));ul.append(li);});
+    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));if(!r.bot&&r.id!==ME.id)li.append(moreBtn(r.id,r.nm,resultsView));ul.append(li);});
   const humans=race.ids.filter(id=>!String(id).startsWith('b')).length;
   if(myRank===1&&race.my&&humans>=2&&!race.counted){race.counted=true;submit('wins',1);}
   const title=myRank===1?'You won!':myRank?('You came #'+myRank):'Race over';
@@ -595,6 +633,56 @@ function resultsView(){
   ov.classList.remove('hidden');
   view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
     humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
+  if(window.FX)FX.race(myRank,card.querySelector('h1')); // trophy, fireworks and confetti for the top three
+}
+
+// ---------- weekly event: one special track a week, its own leaderboard, a prize hat ----------
+// Everyone gets the same track all week (seed and world come from the week). Score = acorns in one run.
+// Collecting EVENT.goal acorns on it wins the Champion laurel hat (index.html: SHOP hats 'laurel', NG.giveItem).
+const EVENT={goal:250,hat:'laurel',wideFrom:'2027-W02'};
+function eventInfo(){
+  const w=isoWeek(),n=parseInt(w.slice(6),10)||1;let h=2166136261;for(const ch of'acorn-event-'+w)h=Math.imul(h^ch.charCodeAt(0),16777619);
+  // From this week on the event visits all the worlds. Before it, the first five, so a week never changes its track halfway.
+  const wide=w>=EVENT.wideFrom,world=n%(wide?NG.worlds.length:5),d=new Date(),day=d.getUTCDay()||7,ends=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+8-day);
+  return{week:w,seed:(h>>>0)%2147483647,world,level:world%5+6,map:wide?{z:world,s:'classic',m:'day'}:null,name:NG.worlds[world],ends};
+}
+function endsIn(ms){const h=Math.max(1,Math.round((ms-Date.now())/36e5));return h>=48?Math.round(h/24)+' days':h+' hours';}
+const hasPrize=()=>NG.owns?NG.owns('hats',EVENT.hat):ME.prize===EVENT.hat;
+async function eventView(){
+  const e=eventInfo();if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
+  const list=el('ul','onList');list.append(el('li','',online()?'Loading…':'The leaderboard needs an internet connection.'));
+  const mine=el('p','onNote',ME.ev.best?'Your best this week: 🌰 '+ME.ev.best:'You haven’t raced this week’s track yet.');
+  const acts=el('div','onActs');acts.append(btn('▶ Play',()=>eventRace(),'onBtn'),btn('Back',menuView,'onSoft'));
+  view([el('h1','','🏆 Weekly event'),el('p','sub',e.name+' Cup · ends in '+endsIn(e.ends)),
+    el('p','onHint',hasPrize()?'You won the Champion laurel 🏆. Keep climbing the board!':'Collect '+EVENT.goal+' acorns on this track in one run to win the Champion laurel hat. It can’t be bought.'),
+    list,mine,el('p','onNote','Everyone races the same track this week. Your best run counts. A new track every Monday.'),acts]);
+  if(!online())return;
+  try{const d=await board('event','week');list.replaceChildren();
+    if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
+    for(const r of d.top.slice(0,10)){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl','🌰 '+r.value));list.append(li);}
+    if(d.me&&!d.top.slice(0,10).some(r=>r.me)){const li=el('li','me');li.append(el('span','rk','#'+d.me.rank),el('span','nm',d.me.name),el('span','vl','🌰 '+d.me.value));list.append(li);}
+  }catch(err){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
+}
+async function eventRace(){
+  if(room)await leaveRoom();
+  const e=eventInfo();
+  room={code:'EVENT',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,event:e,
+    send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
+  room.race={seed:e.seed,world:e.world,map:e.map,level:e.level,ids:[ME.id],k:1,start:0,my:null,firstFin:0};
+  beginCountdown(3000);
+}
+function eventResults(){
+  const race=room.race,e=room.event,nuts=race.my?race.my.nuts:0;NG.raceHold();
+  if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
+  const better=nuts>ME.ev.best;if(better){ME.ev.best=nuts;saveMe();if(!race.counted){race.counted=true;submit('event',nuts);}}
+  let won=false;if(nuts>=EVENT.goal&&!hasPrize()&&NG.giveItem&&NG.giveItem('hats',EVENT.hat)){won=true;ME.prize=EVENT.hat;saveMe();NG.sfx&&NG.sfx(880,.3,'triangle');}
+  const acts=el('div','onActs');
+  acts.append(btn('Race again',()=>eventRace(),'onBtn'),btn('Leaderboard',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');eventView();},'onSoft'),
+    btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
+  ov.classList.remove('hidden');
+  view([el('h1','',won?'🏆 You won the Champion laurel!':better?'New best!':'Run complete'),
+    el('p','sub','You collected '+nuts+' acorns on the '+e.name+' Cup. They are in your shop.'),
+    el('p','onHint',won?'It’s on your head now. Find it in the shop under Hats.':hasPrize()?'Your best this week: 🌰 '+ME.ev.best:'Collect '+EVENT.goal+' acorns in one run to win the Champion laurel. Your best: 🌰 '+ME.ev.best),acts]);
 }
 
 // ---------- solo runs feed the "Best run" board ----------
@@ -605,5 +693,37 @@ NO.soloEnded=function(nuts){
 };
 
 NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!room.race,host:room.isHost,peers:room.peers?[...room.peers.values()].map(p=>({id:p.id,state:p.pc&&p.pc.connectionState,dc:p.dc&&p.dc.readyState,audio:!!(p.audio&&p.audio.srcObject),ice:p.ice,muted:p.muted,talk:talking(p),sending:!!(p.sender&&p.sender.track)})):[]},rivals:[...rivals.values()].map(r=>({name:r.name,spk:!!(r.spk&&r.spk.visible),vis:r.obj.g.visible,x:+r.obj.g.position.x.toFixed(1),z:+r.obj.g.position.z.toFixed(1),done:r.done})),mic:!!mic.track,deaf,mutedIds:ME.muted||[],me:NG.state()});
+// ---------- invite a friend with a link ----------
+// The link is a web page on our game server (WhatsApp and Messages only make https links tappable).
+// Its button opens acornrush://race/CODE, which lands the friend straight in this room.
+function inviteUrl(code){return CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/r/'+code;}
+function inviteView(r){
+  const url=inviteUrl(r.code),T=window.TR||(s=>s),text=T('Race me in Acorn Rush! 🐿️ Tap to join my sled race:')+' '+url;
+  const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
+  const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast('Invite link copied');};
+  const acts=el('div','onActs');
+  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text,url});}catch(e){}},'onBtn'));
+  acts.append(btn('WhatsApp',()=>go('https://wa.me/?text='+encodeURIComponent(text)),navigator.share?'onSoft':'onBtn'),btn('Copy link',copy,'onSoft'),btn('Back',lobbyView,'onSoft'));
+  view([el('h1','','Invite a friend'),el('p','sub','Send this link. When your friend taps it, the game opens in your room.'),el('div','onCode',r.code),el('p','onNote',url),acts,
+    el('p','onHint','Your friend needs Acorn Rush on their phone. Stay in this room until they arrive.')]);
+}
+// opening an invite link: acornrush://race/CODE in the app, or ?race=CODE on the web
+let pendingInvite=null;
+function inviteCode(u){const m=String(u||'').match(/race[\/=]([A-Za-z]{4})(?![A-Za-z])/);return m?m[1].toUpperCase():null;}
+async function openInvite(code){
+  if(!code||!CONFIG.server)return;
+  if(!window.__gameStarted||!window.NG){pendingInvite=code;setTimeout(()=>{if(pendingInvite===code){pendingInvite=null;openInvite(code);}},300);return;}
+  if(room&&room.code===code&&!room.race){openPanel(lobbyView);return;}
+  await leaveRoom();NG.raceQuit(false);backTo=$('start');openPanel(()=>{});joinRoom(code);
+}
+NO.openInvite=openInvite;
+try{
+  const C=window.Capacitor;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin){const App=C.registerPlugin('App');
+    App.addListener('appUrlOpen',e=>openInvite(inviteCode(e&&e.url)));
+    App.getLaunchUrl().then(r=>{if(r&&r.url)openInvite(inviteCode(r.url));}).catch(()=>{});}
+  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));}
+}catch(e){console.warn('invite links',e);}
 window.addEventListener('pagehide',()=>{if(room)room.leave();});
 })();
