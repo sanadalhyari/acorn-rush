@@ -1347,7 +1347,13 @@ function crash(){if(!RACE){countRun();quickRetry=true;freeRetry=-pz/LEN<.2;$('ag
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;trick=null;if(RACE){$('combo').classList.add('hidden');st='win';bank();sfx('win');NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();level++;if(level>D.level)D.level=level;saveD();$('revive').classList.add('hidden');renderBoosts();
  $('ovTitle').textContent='Level '+(level-1)+' complete!';showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
  $('sum').textContent=gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+' in '+ZONES[(level-1)%ZONES.length].name+'. You have '+D.acorns+' acorns to spend.';$('again').textContent='Next level';
- updAds();setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();}},900);}
+ updAds();setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();}},900);askRating(!bonked);}
+// ---- Apple's own rating box: only just after a win (never a crash), after a few good runs, at most every 40 days from our side.
+// iOS itself shows it at most 3 times a year and never in TestFlight copies. Kept in its own key so the main save is untouched.
+function askRating(clean){try{const k='acorn-rate',r=JSON.parse(localStorage.getItem(k)||'{}');if(clean)r.good=(r.good||0)+1;
+ const ok=clean&&r.good>=3&&D.level>=4&&(!r.last||Date.now()-r.last>40*864e5);localStorage.setItem(k,JSON.stringify(r));if(!ok)return;
+ const C=window.Capacitor;if(!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin))return;
+ setTimeout(()=>{if(st!=='win')return;r.last=Date.now();r.n=(r.n||0)+1;localStorage.setItem(k,JSON.stringify(r));C.registerPlugin('InAppReview').requestReview().catch(()=>{});},2200);}catch(e){}}
 // ---- star ratings: 1 star to finish, 2 for no bonks, 3 for also collecting the level's acorn target ----
 const nutGoal=l=>30+l*6;
 function starsFor(){let n=1;if(!bonked)n++;if(!bonked&&nuts>=nutGoal(level))n++;return n;}
