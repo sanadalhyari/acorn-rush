@@ -56,7 +56,7 @@
       'Next up: level {n} in {x}.': 'التالي: المستوى {n} في {x}.', 'You have {n} acorns to spend.': 'رصيدك {n:acornP}.', 'Doubled!': 'تضاعفت!',
       'Time {n} s.': 'الزمن {n} ث.', 'Time {n} s (best {n2} s).': 'الزمن {n} ث (الأفضل {n2} ث).', 'New best, {n} s faster!': 'رقم جديد، أسرع بـ {n} ث!',
       'Your ghost is updated.': 'تم تحديث شبحك.', 'Your ghost will race you next time': 'سيسابقك شبحك في المرة القادمة',
-      'For 3 stars: {a} and {b}.': 'للحصول على 3 نجوم: {a} و{b}.', 'For 3 stars: {a}.': 'للحصول على 3 نجوم: {a}.', 'finish without a bonk': 'أنهِ المستوى دون اصطدام', 'collect {n} acorns': 'اجمع {n:acorn}', 'Perfect level!': 'مستوى مثالي!',
+      'For 3 stars: {a} and {b}.': 'للحصول على 3 نجوم: {a} و{b}.', 'For 3 stars: {a}.': 'للحصول على 3 نجوم: {a}.', 'finish without a bonk': 'أنهِ المستوى دون اصطدام', 'collect {n} acorns': 'اجمع {n:acorn}', 'Perfect level!': 'مستوى مثالي!', 'Perfect!': 'مثالي!', 'Level complete!': 'اكتمل المستوى!', 'Boss beaten!': 'هزمت الزعيم!', 'Jackpot!': 'الجائزة الكبرى!',
       'So close! Only {n} m from the finish!': 'كنت قريبًا جدًا! بقي {n} م فقط على خط النهاية!', 'Only {n} m from the finish!': 'بقي {n} م فقط على خط النهاية!',
       'You were {n} s ahead of your best!': 'كنت متقدمًا على أفضل زمن لك بـ {n} ث!', 'Only {n} s off your best!': 'ينقصك {n} ث فقط عن أفضل زمن لك!',
       'New furthest on this level: {n}%!': 'أبعد مسافة لك في هذا المستوى: {n}%!', '{n}% short of your best ({n2}%).': 'ينقصك {n}% عن أفضل نتيجة لك ({n2}%).',
