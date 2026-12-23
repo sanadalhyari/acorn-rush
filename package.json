@@ -10,7 +10,7 @@
     "android": "npm run sync && npx cap open android",
     "ios": "npm run sync && npx cap open ios",
     "serve": "npx http-server www -p 8080 -c-1",
-    "assets": "npx capacitor-assets generate --iconBackgroundColor \"#7fb6e0\" --splashBackgroundColor \"#7fb6e0\""
+    "assets": "python3 art/icon/make.py"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.0.0",
