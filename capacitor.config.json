@@ -21,6 +21,11 @@
     "StatusBar": {
       "overlaysWebView": true,
       "style": "LIGHT"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_acorn",
+      "iconColor": "#c8741c",
+      "presentationOptions": []
     }
   }
 }

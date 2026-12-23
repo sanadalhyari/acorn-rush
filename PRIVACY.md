@@ -12,6 +12,8 @@ Acorn Rush ("the game") is made by [your name or company] ([contact email]).
 
 **Voice chat.** Voice chat is only available in private rooms that you join with a code from a friend. Your microphone is off until you turn it on, and you can mute any player. Voice goes directly between the players' devices and is not recorded or stored by us.
 
+**Reminders.** If you turn on reminders, your phone schedules them itself. Nothing is sent to us, and you can turn them off in the game's Settings.
+
 **Purchases.** In-app purchases are handled by Apple App Store or Google Play. We do not receive your payment details.
 
 **Children.** The game is not directed at children under 13 [or: change this if you target children, and follow the Families / Kids rules].

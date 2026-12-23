@@ -282,6 +282,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="sec">Steering</div><div class="seg" data-set="mode"><button data-v="swipe">Swipe</button><button data-v="tilt">Tilt phone</button></div>
 <div class="sec">Steering sensitivity</div><div class="seg" data-set="sens"><button data-v="0.7">Low</button><button data-v="1">Medium</button><button data-v="1.4">High</button></div>
 <div class="sec">Vibration</div><div class="seg" data-set="vib"><button data-v="1">On</button><button data-v="0">Off</button></div>
+<div id="remRow" class="hidden"><div class="sec">Reminders</div><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
 <div class="sec">Ghost of your best run</div><div class="seg" data-set="ghost"><button data-v="1">Show</button><button data-v="0">Hide</button></div>
 <div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
 <div class="sec">Music</div><div class="seg" data-set="mus"><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -300,6 +301,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p id="enMsg"></p>
 <button class="adbtn" id="enAd">Watch a video: +8 energy</button>
 <button id="enBuy" class="enBuy">Buy energy</button>
+<button id="enRemind" class="enBuy hidden" data-remind>🔔 Remind me when it's full</button>
 <p class="keys" id="enRule"></p>
 </div></div>
 <div class="ov hidden" id="howto" role="dialog" aria-label="How to play" aria-live="polite"><div class="card">
@@ -332,6 +334,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </script>
 <script src="lib/three.min.js"></script>
 <script src="monetize.js"></script>
+<script src="reminders.js"></script>
 <script src="online.js"></script>
 <script>
 {
@@ -696,8 +699,8 @@ const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:40,t:0}};
-try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j)for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:0},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:40,t:0}};
+try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
 function saveD(){try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}}
 if((D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.runs=3; // players from before the calmer start keep everything
@@ -898,7 +901,7 @@ function enUI(){const n=enNow(),w=enWait();document.querySelectorAll('.enN').for
   $('enMsg').textContent=(n<EN.cost?'You need '+EN.cost+' energy to play. ':'')+(w?'Next energy in '+mmss(w)+'.':'Your energy is full.')+(n<EN.max?' Full in '+mmss(w+(EN.max-n-1)*EN.every)+'.':'');}}
 let enPending=null;
 function openEnergy(then){enPending=then||null;$('enMax').textContent=EN.max;$('enAd').textContent='Watch a video: +'+EN.ad+' energy'+(NM.enabled&&!NM.rewardReady()?' (loading…)':'');$('enAd').classList.toggle('hidden',!NM.enabled);
- $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();}
+ $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();remUI();}
 const enBuysLeft=()=>{if(D.en.bd!==today()){D.en.bd=today();D.en.bn=0;}return Math.max(0,EN.buysPerDay-(D.en.bn||0));};
 function enBuyUI(){const b=$('enBuy');if(!b)return;const left=enBuysLeft(),can=left>0&&D.acorns>=EN.price;b.disabled=!can;
  b.innerHTML='Buy +'+EN.buy+' energy for 🌰 '+EN.price+'<small>'+(left?left+' of '+EN.buysPerDay+' left today'+(D.acorns<EN.price?' · you have '+D.acorns+' acorns':''):'All '+EN.buysPerDay+' used today. More tomorrow!')+'</small>';}
@@ -913,7 +916,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-energy]'))openE
 document.addEventListener('click',e=>{const b=e.target.closest('#start .onRow .onBtn,#over .onRow .onBtn,#onl .onActs button');if(!b)return;
  const t=b.textContent;if(!/Online race|Race again|Race CPU|Quick race|Create|Join/.test(t))return;if(enNow()>=EN.cost)return;
  e.stopImmediatePropagation();e.preventDefault();sfx('bonk');openEnergy();},true);
-setInterval(()=>{if(st!=='play')enUI();},1000);
+setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
 function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
@@ -1104,6 +1107,7 @@ function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('whee
  let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
  else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
  if(!(D.prem.spin_plus||D.prem.mega_bundle))h+=`<p class="keys">Lucky spin plus in the ⭐ Premium shop: 2 free spins a day, double prizes.</p>`;
+ if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
 function doSpin(){if(spinning)return;spinning=true;renderSpin();const tot=WSEG.reduce((t,g)=>t+(g.w||1),0);let r=Math.random()*tot,i=0;for(;i<WSEG.length;i++){r-=WSEG[i].w||1;if(r<=0)break;}i=Math.min(i,WSEG.length-1);
  const n=WSEG.length,step=360/n,jit=(Math.random()-.5)*step*.6,target=360-(i*step+step/2)+jit,from=wheelRot,to=from+360*5+((target-from%360)+360)%360,dur=3000,t0=performance.now(),wl=$('wheel'),wr=wl.parentNode;
@@ -1135,8 +1139,18 @@ function renderSettings(){document.querySelectorAll('#settings [data-set]').forE
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
 document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]')){renderSettings();$('settings').classList.remove('hidden');return;}
  const b=e.target.closest('#settings [data-set] button');if(!b)return;const k=b.closest('[data-set]').dataset.set;let v=b.dataset.v;
- if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else D.set[k]=+v;
+ if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else if(k==='rem'){await setReminders(+v);return;}else D.set[k]=+v;
  saveD();renderSettings();audioVol();applyComfort();if(k==='vib'&&D.set.vib)buzz(30);if(k==='snd'&&D.set.snd)sfx('acorn');});
+// ---- phone reminders (reminders.js): off until the player turns them on, here or from the energy and spin screens ----
+if(!window.RM)window.RM={enabled:false,on:()=>false,energyWorth:()=>false,init(){},sync(){},resumed(){},allow:async()=>false}; // reminders.js missing: everything else still works
+function remUI(){$('remRow').classList.toggle('hidden',!RM.enabled);$('enRemind').classList.toggle('hidden',!(RM.enabled&&!RM.on()&&RM.energyWorth()));}
+async function setReminders(on){const ok=!on||await RM.allow();D.set.rem=on&&ok?1:0;saveD();RM.sync();renderSettings();remUI();if(!$('spinOv').classList.contains('hidden')&&!spinning)renderSpin();
+ if(on)toast(ok?'Reminders on 🔔 You can turn them off in Settings.':'Allow notifications for Acorn Rush in your phone\'s settings first.');}
+document.addEventListener('click',e=>{if(e.target.closest('[data-remind]'))setReminders(1);});
+RM.init({on:()=>!!D.set.rem,off(){D.set.rem=0;saveD();renderSettings();remUI();},
+ state(){const now=Date.now(),n=enNow();return{now,fullAt:n>=EN.max?0:now+enWait()+(EN.max-n-1)*EN.every,spin:(D.runs||0)>=2};},
+ open(kind){if(kind!=='energy'&&st==='menu'&&(D.runs||0)>=2&&freeSpinLeft()>0){drawWheel();renderSpin();$('spinOv').classList.remove('hidden');}}});
+remUI();
 function startLine(){updRes();return 'Level '+level+' · '+ZONES[(level-1)%ZONES.length].name;}
 function updRes(){document.querySelectorAll('.acN').forEach(e=>e.textContent=D.acorns.toLocaleString());enUI();}
 let quickRetry=false,freeRetry=false;
@@ -1183,10 +1197,10 @@ function pause(){if(st!=='play')return;drag=null;const r=!!RACE;$('pTitle').text
  $('resume').textContent=r?'Keep racing':'Keep sliding';$('leaveRace').classList.toggle('hidden',!(r&&NO.leave));$('paused').classList.remove('hidden');if(r)return;st='paused';try{ac&&ac.suspend()}catch(e){}}
 function resume(){if(RACE&&st!=='paused'){$('paused').classList.add('hidden');return;}if(st!=='paused')return;$('paused').classList.add('hidden');last=performance.now();st='play';try{ac&&ac.resume()}catch(e){}}
 $('pauseBtn').onclick=pause;$('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());$('leaveRace').onclick=()=>{$('paused').classList.add('hidden');if(NO.leave)NO.leave();};$('resume').onclick=resume;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){RM.sync();if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}});
 addEventListener('touchend',()=>{if(!AU)audioInit();else if(ac.state==='suspended'&&st!=='paused'&&!document.hidden)ac.resume();},{capture:true,passive:true});
 if(NM.native){try{const Cap=window.Capacitor,App=Cap.registerPlugin('App');const safe=p=>{try{p&&p.catch&&p.catch(()=>{});}catch(e){}};
- safe(App.addListener('appStateChange',s=>{if(!s.isActive){if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}}));
+ safe(App.addListener('appStateChange',s=>{if(s.isActive)RM.resumed();else RM.sync();if(!s.isActive){if(!RACE)pause();try{ac&&ac.suspend()}catch(e){}}else if(st!=='paused'){try{ac&&ac.resume()}catch(e){}}}));
  safe(App.addListener('backButton',()=>{if(!$('shop').classList.contains('hidden'))closeShop();else if(st==='play')pause();else if(st==='paused')resume();else safe(App.minimizeApp());}));
  safe(Cap.registerPlugin('StatusBar').hide());}catch(e){console.warn('native setup',e);}}
 const skyC=new T.Color(),fogC=new T.Color();
