@@ -12,7 +12,7 @@ The first time you play, the game asks for your birth year. It keeps only an age
 In places where the law requires it, such as Texas, Apple gives the game your age group instead. The game uses it only for these protections and does not save it or send it to us.
 
 ## Your progress
-Your level, acorns, items and settings are saved on your device. If backup through Apple's iCloud is available, your progress is also saved in your own iCloud account, which we cannot see.
+Your level, acorns, items and settings are saved on your device. On iPhone, if you are signed in to iCloud, a backup is also kept in your own iCloud account through Apple, so you can continue on a new phone. It holds your progress and settings, a record of your purchases, and your online profile (player ID, racing name, best scores, and players you muted or blocked). We cannot see it. On Android, Google may back up the game's data to your own Google account.
 
 ## Ads
 Ads come from Google AdMob. To show, limit and measure ads and to prevent fraud, Google may collect your IP address (which can show your approximate location), device and advertising identifiers, the ads you see and tap, and crash and performance data. On iPhone the game asks before your activity is tracked, and it works the same if you say no. In places where the law requires it, you are also asked for consent, and you can change your answer under Settings > Ad privacy choices. How Google uses this data: https://policies.google.com/technologies/partner-sites
@@ -43,7 +43,7 @@ Like most internet services, the company that hosts our game server logs technic
 We do not sell your data. It is shared only with Google (ads, and setting up direct links), the hosting company that runs our game server, and other players as described above. We require the companies that work for us to protect data at least as well as this policy does.
 
 ## How long we keep it, and deleting it
-Leaderboard entries stay until you ask us to remove them. Tap Settings > Contact us: the email includes your player ID, and we delete your entries within 30 days. Deleting the game removes what is stored on your device. For data that Google holds, see the link above.
+Leaderboard entries stay until you ask us to remove them. Tap Settings > Contact us: the email includes your player ID, and we delete your entries within 30 days. Deleting the game removes what is stored on your device. A backup in your own iCloud or Google account stays there, so that your progress can come back if you reinstall. For data that Google holds, see the link above.
 
 ## Your rights
 Depending on where you live, you can ask to see, correct or delete your data, object to its use, or withdraw consent. You can also complain to your local data protection authority.
