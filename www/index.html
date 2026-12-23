@@ -190,6 +190,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .wrap.tick .pin{animation:ptick .12s}@keyframes ptick{50%{transform:translateX(-50%) rotate(-14deg)}}
 #spinMsg.win{font-size:22px;font-weight:700;color:#e0541c}
 /* energy */
+#energy{z-index:35} /* above the online panel (#onl, 30) so it shows wherever it opens from */
 #energy .card{text-align:center}
 .enBig{font-size:56px;line-height:1;margin-top:4px}
 .enMeter{height:16px;border-radius:9px;background:#f1e2c8;overflow:hidden;margin:10px 4px 4px;box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
@@ -206,7 +207,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div id="lines"></div><div id="zone"></div>
 <div id="speed" class="hidden"><i></i></div><div id="pows"></div><div id="ghostTag" class="hidden"></div><div id="combo" class="hidden"><b>x2</b><span>COMBO</span><i></i></div><div id="kmh" class="hidden" aria-live="off"><em></em><b>0</b><small>km/h</small></div><div id="prog" class="hidden"><i></i><b>🏁</b><em id="pct">0%</em></div><div id="aim" class="hidden"><div class="arrow">👇</div><div class="pw"><i></i></div><span id="aimTxt">Pull back and let go!</span></div>
 <div class="ov hidden" id="start"><div class="card">
-<div class="topbar"><button class="gear" data-settings aria-label="Settings">⚙</button><button class="gear" data-howto aria-label="How to play">?</button><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">40</b><small class="enT"></small></button><span class="res acorn acN">0</span></div>
+<div class="topbar"><button class="gear" data-settings aria-label="Settings">⚙</button><button class="gear" data-howto aria-label="How to play">?</button><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn acN">0</span></div>
 <div class="hero" aria-hidden="true">🐿️</div>
 <h1 class="logo">Acorn Rush<small>Nutmeg's sled adventure</small></h1>
 <p id="bestStart" class="lvLine"></p>
@@ -220,7 +221,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 </div>
 </div></div>
 <div class="ov hidden" id="over"><div class="card">
-<button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">40</b><small class="enT"></small></button>
+<button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button>
 <h1 id="ovTitle">Bonk!</h1>
 <div class="big" id="final">0 m</div>
 <div class="stars hidden" id="stars"></div><p class="starNeed hidden" id="starNeed"></p>
@@ -297,7 +298,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="x" data-close="energy" aria-label="Close">✕</button>
 <div class="enBig" aria-hidden="true">⚡</div><h1>Energy</h1>
 <div class="enMeter"><i id="enBar"></i></div>
-<p class="enNum"><b class="enN">40</b> / <span id="enMax">40</span></p>
+<p class="enNum"><b class="enN">120</b> / <span id="enMax">120</span></p>
 <p id="enMsg"></p>
 <button class="adbtn" id="enAd">Watch a video: +8 energy</button>
 <button id="enBuy" class="enBuy">Buy energy</button>
@@ -841,7 +842,7 @@ const PACKS={starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:0},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:40,t:0}};
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:0},stars:{},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
 function saveD(){try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}}
@@ -1031,8 +1032,8 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:40,cost:4,ad:8,every:10*60*1000,buy:8,price:300,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
-function enNow(){const e=D.en,t=Date.now();if((e.v||1)<2){e.v=2;e.n=Math.min(EN.max,e.n+20);saveD();} // 2026-12-23: tank grew from 20 to 40, so earlier players get the extra 20
+const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:300,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+'h '+String(m).padStart(2,'0')+'m':m+':'+String(x).padStart(2,'0');};
