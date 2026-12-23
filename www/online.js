@@ -116,14 +116,18 @@ button.onSoft{background:#f1e2c8;color:#3a2410;box-shadow:none;font-size:16px;pa
 button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onl{z-index:30}
 #onl .card{max-width:420px;text-align:left}
-#onl h1{font-size:32px;text-align:center}
+#onl h1{font-size:34px;text-align:center}
+#onl .onActs button{flex:1 1 140px;border-radius:18px}
 #onl .sub{text-align:center;font-size:15px;opacity:.8;margin:2px 0 10px}
 .onSeg{display:flex;gap:6px;justify-content:center;margin:8px 0}
 .onList{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .onList li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #f1e2c8;border-radius:14px;padding:8px 12px;font-size:16px}
 .onList li.me{border-color:#ff8a1f}
 .onList .rk{font-weight:700;width:2.2em;text-align:right;color:#d2481c}
-.onList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onList .nm{flex:1;line-height:1.2;overflow-wrap:anywhere}
+.onList .vl{white-space:nowrap;font-size:15px}
+.onList li{min-height:48px}
+.onList li.me{background:#fff7e6;box-shadow:0 0 0 2px #ffd34a}
 .onList .vl{font-weight:700}
 .onList .onDot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.15)}
 .onList button{margin:0;padding:6px 10px;font-size:14px;min-height:38px;background:#f1e2c8;color:#3a2410;box-shadow:none}
@@ -375,6 +379,7 @@ async function joinRoom(code){
   setTimeout(()=>{if(room===r&&r.members.length<2&&!r.race){view([el('h1','','Room is empty'),el('p','sub','Nobody is in room '+code+' right now. Check the code with your friend.'),(()=>{const a=el('div','onActs');a.append(btn('Wait here',lobbyView,'onSoft'),btn('Back',async()=>{await leaveRoom();menuView();},'onSoft'));return a;})()]);}},2500);
   lobbyView();
 }
+NO.leave=async function(){await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();}; // from the in-race pause menu
 async function leaveRoom(){if(room){const r=room;room=null;await r.leave();}micOff();micBtn.classList.add('hidden');deafBtn.classList.add('hidden');clearRivals();NO.inRace=false;}
 function lobbyView(){
   if(!room||room.race)return;
