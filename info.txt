@@ -1,0 +1,4 @@
+Simulator 84580152-07FE-46A4-9F6A-F9B165C1FE69
+com.acornrush.game: 12955
+localspeechrecognition-2026-12-15-045058.ips
+Retired
