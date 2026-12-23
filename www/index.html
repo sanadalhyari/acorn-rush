@@ -1376,15 +1376,16 @@ function ghostResult(){if(RACE)return'';const best=loadGhost(level),t=runT;let m
 // ---- tricks and combos: flick up in the air for a flip, flick sideways for a spin; land it to cash in ----
 let trick=null,airTricks=[],combo=1,comboT=0,flick=null;const COMBO_T=4,TRICK={flip:{name:'Flip',pts:4,dur:.6},spin:{name:'Spin',pts:3,dur:.5}};
 // what a landing pays: each trick's points, plus a bonus for two or three in one jump, times the combo. The same in races for everyone.
-const TRICK_MULTI=[0,0,3,7],TRICK_BOOST=[0,16,22,28];let trickRun=0,tPop=null;
+// No limit on tricks per jump: the time in the air is the limit. From the 4th on, each adds its points plus 4.
+const TRICK_MULTI=n=>n<2?0:n<3?3:7+(n-3)*4,TRICK_BOOST=n=>Math.min(34,n<4?10+n*6:28+(n-3)*3);let trickRun=0,tPop=null;
 const trickPay=c=>Math.max(1,Math.round(trickPts()*c*(STYLES[LV.style].tr||1))); // tr: tracks full of jumps pay less per trick, so they can't be farmed
-const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI[airTricks.length];
-function trickName(){const n=airTricks.length,f=airTricks.filter(t=>t==='flip').length;return f===n?['','Flip!','Double flip!','Triple flip!'][n]:f===0?['','Full spin!','Double spin!','Triple spin!'][n]:n===2?'Mixed double!':'Mixed triple!';}
+const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI(airTricks.length);
+function trickName(){const n=airTricks.length,f=airTricks.filter(t=>t==='flip').length;if(n>3)return n+(f===n?' flips!':f===0?' spins!':' tricks!');return f===n?['','Flip!','Double flip!','Triple flip!'][n]:f===0?['','Full spin!','Double spin!','Triple spin!'][n]:n===2?'Mixed double!':'Mixed triple!';}
 function payTricks(){const n=airTricks.length,name=trickName();track('tricks',n);trickRun+=n;addCombo(1);const gain=trickPay(combo);nuts+=gain;track('nuts',gain);airTricks=[];return{n,name,gain};}
 // The trick card: counts tricks in the air and what they are worth, then pays out on landing. Moved from the game loop, because CSS animations don't play with Reduce Motion on.
 const txt=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t;}};
 function trickCard(name,big,chips){const e=$('trick');e.classList.remove('hidden');txt(e.querySelector('b'),name);txt(e.querySelector('strong'),big);['.tc','.ts','.tn'].forEach((c,i)=>txt(e.querySelector(c),chips[i]||''));}
-function trickDone(){sfx('trickEnd');buzz(15);tPop={t:0,air:true,n:airTricks.length};}
+function trickDone(){sfx('trickEnd',airTricks.length);buzz(15);tPop={t:0,air:true,n:airTricks.length};}
 function trickLanded(p){dropTrickNuts();tPop={t:0,gain:p.gain,fly:[]};trickCard(p.name,'+0 🌰',['Combo x'+combo,'⚡ Speed boost!',trickRun===1?'1 trick this run':trickRun+' tricks this run']);}
 function dropTrickNuts(){if(tPop&&tPop.fly)for(const f of tPop.fly)f.e.remove();$('nuts').style.scale='';}
 function hideTrick(){if(!tPop)return;dropTrickNuts();tPop=null;$('trick').classList.add('hidden');}
@@ -1400,7 +1401,7 @@ function trickTick(dt){if(!tPop||st==='paused'||st==='resume')return;const p=tPo
  if(p.t>1.85)hideTrick();}
 function showCombo(pop){const e=$('combo');e.classList.toggle('hidden',combo<2);e.querySelector('b').textContent='x'+combo;if(pop){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 function addCombo(n,msg){combo=Math.min(5,combo+n);if(combo>1)setTimeout(()=>sfx('combo',combo),120);comboT=COMBO_T;showCombo(true);if(msg)toast(msg+(combo>1?'  x'+combo:''));}
-function startTrick(type,dir){if(FLY||trick||st!=='play'||!air||airTricks.length>=3)return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
+function startTrick(type,dir){if(FLY||trick||st!=='play'||!air)return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
 addEventListener('pointerdown',e=>{if(st==='play')flick={x:e.clientX,y:e.clientY,t:performance.now()};});
 addEventListener('pointermove',e=>{if(!flick||st!=='play')return;const n=performance.now(),dt=n-flick.t,dy=flick.y-e.clientY,dx=e.clientX-flick.x;
  if(air&&!trick){if(dt<380&&dy>55&&dy>Math.abs(dx)*1.2){startTrick('flip',1);flick={x:e.clientX,y:e.clientY,t:n};return;}
@@ -1425,8 +1426,8 @@ function landTricks(){ // called on touchdown; returns true for a clean landing
  let sloppy=false;const half=trick&&trick.type;if(trick){if(trick.t/trick.dur>.72)airTricks.push(trick.type);else sloppy=true;trick=null;}
  if(sloppy&&half==='flip'&&airTricks.length){/* only extra flips are a risk: the first one gets enough lift to finish, so a hill cutting it short is just sloppy */wipeout();return false;}
  if(sloppy){airTricks=[];combo=1;comboT=0;showCombo();v=Math.max(9,v*.7);boost=0;shake=.5;buzz(40);toast('Sloppy landing!');sfx('sloppy');return false;}
- if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST[p.n])));/* always a push, even right after a boost pad */
-  puff(px,Y+.8,pz,14+p.n*12,7,0xffd34a);sfx('landTrick',p.n);buzz(25+p.n*10);}
+ if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST(p.n))));/* always a push, even right after a boost pad */
+  puff(px,Y+.8,pz,Math.min(62,14+p.n*12),7,0xffd34a);sfx('landTrick',p.n);buzz(Math.min(65,25+p.n*10));}
  return true;}
 function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();setPlane(FLY=!RACE&&!!LV.fly);flyReset();curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
  for(let z=10;z>-200;z-=8)spawnSide(z);nextSide=-200;for(nextFence=10;nextFence>-200;nextFence-=FL)fenceAt(nextFence);setSky(curZone);placeSling();while(nextRow>-160){spawnRow(nextRow);nextRow-=14;}if(FLY)flyFinish();else add(finish(),'finish',0,-LEN,0);}
@@ -1528,7 +1529,7 @@ function sfx(name,a){if(!ok())return;const r=Math.random;switch(name){
  case 'shieldPop':noise(.25,'highpass',2000,8000,.18);tone(900,.2,'sine',.08,300);break;
  case 'smash':noise(.3,'bandpass',800,200,.3,0,.8);tone(200,.2,'square',.07,60);break;
  case 'trick':noise(.35,'bandpass',800,3500,.14,0,2);tone(300,.3,'sine',.06,600);break;
- case 'trickEnd':tone(hz(19),.08,'triangle',.07);break;
+ case 'trickEnd':tone(hz(19+Math.min(12,((a||1)-1)*2)),.08,'triangle',.07);break;
  case 'landTrick':{const n=a||1;[0,4,7,12,16,19].slice(0,3+n).forEach((s,i)=>tone(hz(12+s),.18,'triangle',.09,0,i*.055));tone(hz(36),.4,'sine',.03,0,.2);break;}
  case 'sloppy':tone(300,.3,'sawtooth',.06,120);noise(.25,'lowpass',1200,200,.2);break;
  case 'close':noise(.22,'highpass',1500,7000,.12,0,.7);tone(hz(24),.08,'sine',.05,0,.1);break;

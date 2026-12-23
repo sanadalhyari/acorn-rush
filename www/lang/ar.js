@@ -24,6 +24,7 @@
       pad: { one: 'لوحة تسريع واحدة', two: 'لوحتي تسريع', few: '# لوحات تسريع', other: '# لوحة تسريع' },
       jump: { one: 'قفزة كبيرة', two: 'قفزتين كبيرتين', few: '# قفزات كبيرة', other: '# قفزة كبيرة' },
       ramp: { one: 'منصّة قفز واحدة', two: 'منصّتي قفز', few: '# منصّات قفز', other: '# منصّة قفز' },
+      flip: { few: '# شقلبات', other: '# شقلبة' }, turn: { few: '# دورات', other: '# دورة' },
       trick: { one: 'حركة واحدة', two: 'حركتين', few: '# حركات', other: '# حركة' },
       gate: { one: 'بوابة واحدة', two: 'بوابتين', few: '# بوابات', other: '# بوابة' },
       power: { one: 'قوة خارقة واحدة', two: 'قوتين خارقتين', few: '# قوى خارقة', other: '# قوة خارقة' },
@@ -54,7 +55,7 @@
       'Pull back and let go!': 'اسحب للخلف ثم اترك!', 'Pull back further!': 'اسحب أكثر!', 'Max power! Let go!': 'أقصى قوة! اترك!', 'Max power!': 'أقصى قوة!', 'Let go to launch!': 'اترك لتنطلق!',
       'Swipe to steer': 'اسحب إصبعك للتوجيه', 'Lift your finger to hop': 'ارفع إصبعك لتقفز',
       'Rocket': 'صاروخ', 'Shield': 'درع', 'Magnet': 'مغناطيس', 'Double acorns': 'بلوط مضاعف', 'Super jump': 'قفزة خارقة', 'Rocket used up': 'انتهى الصاروخ',
-      'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
+      'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', '{n} flips!': '{n:flip}!', '{n} spins!': '{n:turn}!', '{n} tricks!': '{n:trick}!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
       'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '⚡ Speed boost!': '⚡ دفعة سرعة!', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
       'Spin!': 'لِفّ!', 'Knocked off! Finish your flip': 'سقطت جوزة! أكمل الشقلبة', 'Sloppy landing!': 'هبوط غير متقن!',
       // ---- flying levels ----
