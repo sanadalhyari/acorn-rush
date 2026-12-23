@@ -311,6 +311,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="wrap"><div id="wheel"></div><div class="hub"></div><div class="pin"></div></div>
 <p class="center" id="spinMsg"></p>
 <div class="center" id="spinAct"></div>
+<p class="keys center" id="spinOdds">Every spin wins a prize. 2,500 acorns: about 5%. Every other prize: about 14% each.</p>
 </div></div>
 <div class="ov ov2 hidden" id="ageQ" role="dialog" aria-label="Your birth year" style="z-index:40"><div class="card">
 <h1>Welcome!</h1>
@@ -1304,17 +1305,17 @@ const SHOP={
   {id:'lucky',name:'Lucky acorns',desc:'More acorns count triple.',costs:[90,180,320,520,850]},
   {id:'grip',name:'Grippy paws',desc:'Sharper, quicker steering.',costs:[60,130,250,400,650]},
   {id:'jump',name:'Bouncy sled',desc:'Launch higher off ramps and bumps to reach sky acorns.',costs:[90,190,340,540,880]}]};
-// ---- economy: every acorn price is set from what one round pays (measured 2026-12-23 with test players, flip rewards included) ----
-// BEST_RUN: a near-perfect level 15, before the "watch a video" double. A typical round pays about a fifth of it (400).
-// Rules: one best round (level 15) never buys a sled; all upgrades together stay under 30,000 (the Acorn vault says so); energy costs more than its two typical rounds bring in.
-// Price new things with bestRuns(how many best rounds it should take). The multipliers below turn the old list prices into that scale. Owned items are kept.
-const BEST_RUN=2000,bestRuns=n=>Math.round(n*BEST_RUN/10)*10;
+// ---- economy: every acorn price is set from what one good round pays (measured 2026-12-23 with unlimited flips) ----
+// ROUND: a clean round by a good player on levels 7 to 12 pays about 2,000 acorns, doubled by the "watch a video" button. A test player matching Sanad's
+// real round (1,232 on level 7, with the old limit of 3 flips) was used. A new player gets 200 to 400 a round, so the cheapest scarves stay at about 2 of those.
+// Rules: one good round never buys a sled; all upgrades together stay under the Acorn vault's 150,000 (its text says so); +8 energy costs one good round.
+// Price new things with rounds(how many good rounds it should take). The multipliers below turn the old list prices into that scale. Owned items are kept.
+const ROUND=4000,rounds=n=>Math.round(n*ROUND/10)*10;
 for(const c of['sleds','hats','scarves','trails'])for(const it of SHOP[c])it.rank=it.price; // rarity labels go by the original price
-const PRICE_X={sleds:16,hats:10,scarves:8,trails:12,power:5},UPG_X=3.3;
+const PRICE_X={sleds:40,hats:25,scarves:8,trails:30,power:8},UPG_X=10;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
-// legendary set for acorns: priced on its own, not by PRICE_X. A best run pays about 2,000 acorns and a typical one 400,
-// so the sled takes about 30 best runs or 150 typical ones
-const LEGEND_PRICE={sleds:60000,hats:40000,scarves:25000,trails:30000};
+// legendary set for acorns: priced on its own, not by PRICE_X. 50 to 125 good rounds each, so days of play even with a video every round
+const LEGEND_PRICE={sleds:rounds(125),hats:rounds(75),scarves:rounds(50),trails:rounds(62.5)};
 for(const c in LEGEND_PRICE)for(const it of SHOP[c])if(it.legend&&!it.premium)it.price=LEGEND_PRICE[c];
 for(const u of SHOP.upg)u.costs=u.costs.map(c=>Math.round(c*UPG_X/10)*10);
 // acorns banked per run shrink a little on later levels (level 13 pays about 60%), so late levels don't flood the shop
@@ -1376,15 +1377,16 @@ function ghostResult(){if(RACE)return'';const best=loadGhost(level),t=runT;let m
 // ---- tricks and combos: flick up in the air for a flip, flick sideways for a spin; land it to cash in ----
 let trick=null,airTricks=[],combo=1,comboT=0,flick=null;const COMBO_T=4,TRICK={flip:{name:'Flip',pts:4,dur:.6},spin:{name:'Spin',pts:3,dur:.5}};
 // what a landing pays: each trick's points, plus a bonus for two or three in one jump, times the combo. The same in races for everyone.
-const TRICK_MULTI=[0,0,3,7],TRICK_BOOST=[0,16,22,28];let trickRun=0,tPop=null;
+// No limit on tricks per jump: the time in the air is the limit. From the 4th on, each adds its points plus 4.
+const TRICK_MULTI=n=>n<2?0:n<3?3:7+(n-3)*4,TRICK_BOOST=n=>Math.min(34,n<4?10+n*6:28+(n-3)*3);let trickRun=0,tPop=null;
 const trickPay=c=>Math.max(1,Math.round(trickPts()*c*(STYLES[LV.style].tr||1))); // tr: tracks full of jumps pay less per trick, so they can't be farmed
-const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI[airTricks.length];
-function trickName(){const n=airTricks.length,f=airTricks.filter(t=>t==='flip').length;return f===n?['','Flip!','Double flip!','Triple flip!'][n]:f===0?['','Full spin!','Double spin!','Triple spin!'][n]:n===2?'Mixed double!':'Mixed triple!';}
+const trickPts=()=>airTricks.reduce((a,t)=>a+TRICK[t].pts,0)+TRICK_MULTI(airTricks.length);
+function trickName(){const n=airTricks.length,f=airTricks.filter(t=>t==='flip').length;if(n>3)return n+(f===n?' flips!':f===0?' spins!':' tricks!');return f===n?['','Flip!','Double flip!','Triple flip!'][n]:f===0?['','Full spin!','Double spin!','Triple spin!'][n]:n===2?'Mixed double!':'Mixed triple!';}
 function payTricks(){const n=airTricks.length,name=trickName();track('tricks',n);trickRun+=n;addCombo(1);const gain=trickPay(combo);nuts+=gain;track('nuts',gain);airTricks=[];return{n,name,gain};}
 // The trick card: counts tricks in the air and what they are worth, then pays out on landing. Moved from the game loop, because CSS animations don't play with Reduce Motion on.
 const txt=(e,t)=>{if(e._t!==t){e._t=t;e.textContent=t;}};
 function trickCard(name,big,chips){const e=$('trick');e.classList.remove('hidden');txt(e.querySelector('b'),name);txt(e.querySelector('strong'),big);['.tc','.ts','.tn'].forEach((c,i)=>txt(e.querySelector(c),chips[i]||''));}
-function trickDone(){sfx('trickEnd');buzz(15);tPop={t:0,air:true,n:airTricks.length};}
+function trickDone(){sfx('trickEnd',airTricks.length);buzz(15);tPop={t:0,air:true,n:airTricks.length};}
 function trickLanded(p){dropTrickNuts();tPop={t:0,gain:p.gain,fly:[]};trickCard(p.name,'+0 🌰',['Combo x'+combo,'⚡ Speed boost!',trickRun===1?'1 trick this run':trickRun+' tricks this run']);}
 function dropTrickNuts(){if(tPop&&tPop.fly)for(const f of tPop.fly)f.e.remove();$('nuts').style.scale='';}
 function hideTrick(){if(!tPop)return;dropTrickNuts();tPop=null;$('trick').classList.add('hidden');}
@@ -1400,7 +1402,7 @@ function trickTick(dt){if(!tPop||st==='paused'||st==='resume')return;const p=tPo
  if(p.t>1.85)hideTrick();}
 function showCombo(pop){const e=$('combo');e.classList.toggle('hidden',combo<2);e.querySelector('b').textContent='x'+combo;if(pop){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}}
 function addCombo(n,msg){combo=Math.min(5,combo+n);if(combo>1)setTimeout(()=>sfx('combo',combo),120);comboT=COMBO_T;showCombo(true);if(msg)toast(msg+(combo>1?'  x'+combo:''));}
-function startTrick(type,dir){if(FLY||trick||st!=='play'||!air||airTricks.length>=3)return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
+function startTrick(type,dir){if(FLY||trick||st!=='play'||!air)return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
 addEventListener('pointerdown',e=>{if(st==='play')flick={x:e.clientX,y:e.clientY,t:performance.now()};});
 addEventListener('pointermove',e=>{if(!flick||st!=='play')return;const n=performance.now(),dt=n-flick.t,dy=flick.y-e.clientY,dx=e.clientX-flick.x;
  if(air&&!trick){if(dt<380&&dy>55&&dy>Math.abs(dx)*1.2){startTrick('flip',1);flick={x:e.clientX,y:e.clientY,t:n};return;}
@@ -1425,8 +1427,8 @@ function landTricks(){ // called on touchdown; returns true for a clean landing
  let sloppy=false;const half=trick&&trick.type;if(trick){if(trick.t/trick.dur>.72)airTricks.push(trick.type);else sloppy=true;trick=null;}
  if(sloppy&&half==='flip'&&airTricks.length){/* only extra flips are a risk: the first one gets enough lift to finish, so a hill cutting it short is just sloppy */wipeout();return false;}
  if(sloppy){airTricks=[];combo=1;comboT=0;showCombo();v=Math.max(9,v*.7);boost=0;shake=.5;buzz(40);toast('Sloppy landing!');sfx('sloppy');return false;}
- if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST[p.n])));/* always a push, even right after a boost pad */
-  puff(px,Y+.8,pz,14+p.n*12,7,0xffd34a);sfx('landTrick',p.n);buzz(25+p.n*10);}
+ if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST(p.n))));/* always a push, even right after a boost pad */
+  puff(px,Y+.8,pz,Math.min(62,14+p.n*12),7,0xffd34a);sfx('landTrick',p.n);buzz(Math.min(65,25+p.n*10));}
  return true;}
 function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();setPlane(FLY=!RACE&&!!LV.fly);flyReset();curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
  for(let z=10;z>-200;z-=8)spawnSide(z);nextSide=-200;for(nextFence=10;nextFence>-200;nextFence-=FL)fenceAt(nextFence);setSky(curZone);placeSling();while(nextRow>-160){spawnRow(nextRow);nextRow-=14;}if(FLY)flyFinish();else add(finish(),'finish',0,-LEN,0);}
@@ -1528,7 +1530,7 @@ function sfx(name,a){if(!ok())return;const r=Math.random;switch(name){
  case 'shieldPop':noise(.25,'highpass',2000,8000,.18);tone(900,.2,'sine',.08,300);break;
  case 'smash':noise(.3,'bandpass',800,200,.3,0,.8);tone(200,.2,'square',.07,60);break;
  case 'trick':noise(.35,'bandpass',800,3500,.14,0,2);tone(300,.3,'sine',.06,600);break;
- case 'trickEnd':tone(hz(19),.08,'triangle',.07);break;
+ case 'trickEnd':tone(hz(19+Math.min(12,((a||1)-1)*2)),.08,'triangle',.07);break;
  case 'landTrick':{const n=a||1;[0,4,7,12,16,19].slice(0,3+n).forEach((s,i)=>tone(hz(12+s),.18,'triangle',.09,0,i*.055));tone(hz(36),.4,'sine',.03,0,.2);break;}
  case 'sloppy':tone(300,.3,'sawtooth',.06,120);noise(.25,'lowpass',1200,200,.2);break;
  case 'close':noise(.22,'highpass',1500,7000,.12,0,.7);tone(hz(24),.08,'sine',.05,0,.1);break;
@@ -1605,7 +1607,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=(e.clientX-sx)*(document.documentElement.dir==='rtl'?-1:1);sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:bestRuns(.5),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:rounds(1),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
@@ -1826,12 +1828,12 @@ function grant(p,txId){
   if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])paidInv(k,5);toast('+5 of every power-up. Thank you!');}
   if(p.id==='revive_pack'){paidInv('revive',5);toast('+5 second chances. Thank you!');}}
  else{if(D.prem[p.id]&&!/^restore-/.test(txId||'')){saveD();return;}const had=D.prem[p.id];D.prem[p.id]=true;
-  if(p.id==='starter_pack'&&!had){D.acorns+=2000;D.paid.a+=2000;for(const k of['shield','head','mega','revive'])paidInv(k,3);}
+  if(p.id==='starter_pack'&&!had){D.acorns+=10000;D.paid.a+=10000;for(const k of['shield','head','mega','revive'])paidInv(k,3);}
   if(PACKS[p.id])givePack(p.id);
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
-function refreshUI(){updDots();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
+function refreshUI(){updDots();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- progress backup (cloudsave.js): the player's own iCloud ----
 function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
@@ -1902,27 +1904,30 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  let a='';if(canStreak()){const r=SREW[cur];a+=`<div class="mis"><div class="t">Day ${n} reward<small>${rewText(r)}${n>1?' · '+(n-1)+'-day streak':''}</small></div><button data-claimstreak>Claim</button></div>`;
   if(NM.enabled)a+=`<button class="adbtn" data-adstreak>Watch a video: claim it twice${NM.rewardReady()?'':' (loading…)'}</button>`;}
  else a+=`<p class="keys">Today's reward claimed. Come back tomorrow for day ${n+1}: ${rewText(SREW[n%7])}.</p>`;
- if(club())a+=canClub()?`<div class="mis"><div class="t">Nutmeg Club bonus<small>300 acorns, every day</small></div><button data-claimclub>Claim</button></div>`:'';
+ if(club())a+=canClub()?`<div class="mis"><div class="t">Nutmeg Club bonus<small>1,500 acorns, every day</small></div><button data-claimclub>Claim</button></div>`:'';
  $('streakAct').innerHTML=a;
  let m=D.daily.ms.map((q,i)=>`<div class="mis"><div class="t">${esc(mText(q))}<small>${mRew(q)} acorns${club()?' (Club ×2)':''}</small><div class="bar"><i style="width:${q.p/q.goal*100}%"></i></div></div>${q.claimed?'<button disabled>Done</button>':q.done?`<button data-claimm="${i}">Claim</button>`:`<button disabled>${Math.floor(q.p).toLocaleString()}/${q.goal.toLocaleString()}</button>`}</div>`).join('');
  const all=D.daily.ms.every(q=>q.claimed);
  m+=`<div class="mis" style="border-color:#ffd34a"><div class="t">Finish all 3<small>Bonus: 150 acorns + a mystery power-up</small></div>${D.daily.bonus?'<button disabled>Done</button>':all?'<button data-claimbonus>Claim</button>':'<button disabled>'+D.daily.ms.filter(q=>q.claimed).length+'/3</button>'}</div>`;
  $('missions').innerHTML=m;updDots();}
 // ---- lucky spin ----
-const WSEG=[{a:25,c:'#ffd34a'},{a:60,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:100,c:'#ffb7cf'},{a:40,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:250,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
+// An average spin is worth about 700 acorns with the power-ups counted: worth a video, but well below what the video after a good round adds (about 2,000), so spinning is no shortcut.
+// AdMob asks for the chances to be shown before the video, so change #spinOdds together with these.
+const WSEG=[{a:250,c:'#ffd34a'},{a:600,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:1000,c:'#ffb7cf'},{a:400,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:2500,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
 const freeSpins=()=>D.prem.spin_plus?2:1; // Lucky spin plus isn't sold in version 1 (paid random prizes count as loot boxes)
 function spinState(){if(D.spin.day!==today())D.spin={day:today(),used:0,ads:0};return D.spin;}
 const freeSpinLeft=()=>Math.max(0,freeSpins()-spinState().used);
-const adSpinLeft=()=>Math.max(0,3-spinState().ads);
+const AD_SPINS=20,adSpinLeft=()=>Math.max(0,AD_SPINS-spinState().ads); // video spins a day, on top of the free one
 let spinning=false,wheelRot=0;const WICON={shield:'🛡️',mega:'🧲',revive:'💖',head:'🚀'};
 function drawWheel(){const n=WSEG.length,step=360/n;$('wheel').style.background=`conic-gradient(${WSEG.map((g,i)=>`${g.c} ${i*step}deg ${(i+1)*step}deg`).join(',')})`;
  const WI=WICON,WT={shield:'Shield',mega:'Magnet',revive:'Revive',head:'Boost'};
- $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a:WT[g.p]||PN[g.p]}</span>`).join('');}
-function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=D.prem.spin_plus?2:1;
- $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. Come back tomorrow!';
- let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
+ $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a.toLocaleString():WT[g.p]||PN[g.p]}</span>`).join('');}
+function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),mult=D.prem.spin_plus?2:1;
+ $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:!NM.enabled?'Free spin used. Come back tomorrow!':adSpinLeft()?'Free spin used. Watch videos to keep spinning!':'';
+ spinBtns();}
+function spinBtns(){const f=freeSpinLeft(),a=adSpinLeft();let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
  else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
- 
+ else if(NM.enabled&&!spinning)h+=`<p>You used all ${AD_SPINS} video spins today. Come back tomorrow!</p>`; // stays under the last win
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
 FX.init({calm:()=>D.set.shk===0,low:()=>gfxQ===0,sfx,buzz});
@@ -1934,9 +1939,9 @@ function doSpin(){if(spinning)return;FX.clear();spinning=true;renderSpin();const
   const sg=Math.floor(a/step);if(sg!==lastSeg){lastSeg=sg;try{beep(900+Math.random()*80,.025,'square')}catch(e){}wr.classList.remove('tick');void wr.offsetWidth;wr.classList.add('tick');}
   if(k<1){requestAnimationFrame(fr);return;}
   wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const had=D.acorns,g=WSEG[i],m=D.prem.spin_plus?2:1;let msg;
-  if(g.a){D.acorns+=g.a*m;msg='You won '+g.a*m+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
+  if(g.a){D.acorns+=g.a*m;msg='You won '+(g.a*m).toLocaleString()+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
   sfx('win');buzz(30);saveD();renderSpin();renderBoosts();updDots();updRes();wr.classList.add('won');$('spinMsg').textContent='🎉 '+msg;$('spinMsg').classList.add('win');
-  if(!$('spinOv').classList.contains('hidden'))FX.spin({wheel:wl,card:wr.parentNode,msg:$('spinMsg'),pill:$('spinBal'),i,n,icon:g.a?'🌰':WICON[g.p]||'🎁',acorns:!!g.a,amount:(g.a||1)*m,before:had,after:D.acorns,big:g.a>=250});})(t0);}
+  if(!$('spinOv').classList.contains('hidden'))FX.spin({wheel:wl,card:wr.parentNode,msg:$('spinMsg'),pill:$('spinBal'),i,n,icon:g.a?'🌰':WICON[g.p]||'🎁',acorns:!!g.a,amount:(g.a||1)*m,before:had,after:D.acorns,big:g.a>=2500});})(t0);}
 // ---- open / close / claim ----
 var dailyReady=false;
 function updDots(){if(!dailyReady)return;ensureDay();const md=canStreak()||canClub()||D.daily.ms.some(q=>q.done&&!q.claimed)||(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed));
@@ -1947,11 +1952,11 @@ document.addEventListener('click',async e=>{const t=e.target;
  const cl=t.closest('[data-close]');if(cl){FX.clear();$(cl.dataset.close).classList.add('hidden');if($('start')&&st==='menu')$('bestStart').textContent=startLine();updDots();return;}
  if(t.closest('[data-claimstreak]')){claimStreak(1);return;}
  const ads=t.closest('[data-adstreak]');if(ads){ads.disabled=true;const ok=await NM.showRewarded();if(ok)claimStreak(2);else renderDaily();return;}
- if(t.closest('[data-claimclub]')){D.streak.clubDay=today();D.acorns+=300;saveD();toast('+300 Club acorns');sfx('coin');FX.reward(300,null,true);renderDaily();return;}
+ if(t.closest('[data-claimclub]')){D.streak.clubDay=today();D.acorns+=1500;saveD();toast('+1,500 Club acorns');sfx('coin');FX.reward(1500,null,true);renderDaily();return;}
  const cm=t.closest('[data-claimm]');if(cm){const q=D.daily.ms[+cm.dataset.claimm];if(q&&q.done&&!q.claimed){q.claimed=true;D.acorns+=mRew(q);saveD();toast('+'+mRew(q)+' acorns');sfx('coin');FX.reward(mRew(q));}renderDaily();return;}
  if(t.closest('[data-claimbonus]')){if(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed)){D.daily.bonus=true;const k=['shield','head','mega','revive'][Math.floor(Math.random()*4)];D.acorns+=150;D.inv[k]++;saveD();toast('+150 acorns + '+PN[k]);sfx('reveal');FX.reward(150,WICON[k],true);renderBoosts();}renderDaily();return;}
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
-  else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
+  else{if(adSpinLeft()<1){renderSpin();return;}sp.disabled=true;const ok=await NM.showRewarded();if(ok){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
 NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
  $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};

@@ -16,7 +16,7 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | Product ID | Type | Gives | Suggested price |
 |---|---|---|---|
 | `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $9.99 |
-| `starter_pack` | Non-consumable | Remove ads + 2,000 acorns + 3 of each power-up | $3.99 |
+| `starter_pack` | Non-consumable | Remove ads + 10,000 acorns + 3 of each power-up | $3.99 |
 | `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
 | `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
 | `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
@@ -26,13 +26,13 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | `ninja_pack` | Non-consumable | Shadow sled (+10%), Ninja headband, Ninja-night scarf, Smoke trail | $2.99 |
 | `holiday_pack` | Non-consumable | Candy-cane sled (+10%), Santa hat, Peppermint scarf, Snowflake trail | $2.99 |
 | `trail_pack` | Non-consumable | Rainbow, Fire and Hearts trails | $1.99 |
-| `acorns_pouch` | Consumable | 1,000 acorns | $0.99 |
-| `acorns_basket` | Consumable | 3,500 acorns | $2.99 |
-| `acorns_chest` | Consumable | 10,000 acorns | $6.99 |
-| `acorns_vault` | Consumable | 30,000 acorns | $14.99 |
+| `acorns_pouch` | Consumable | 5,000 acorns | $0.99 |
+| `acorns_basket` | Consumable | 17,500 acorns | $2.99 |
+| `acorns_chest` | Consumable | 50,000 acorns | $6.99 |
+| `acorns_vault` | Consumable | 150,000 acorns | $14.99 |
 | `powerup_box` | Consumable | 5 of every power-up | $1.99 |
 | `revive_pack` | Consumable | 5 second chances | $0.99 |
-| `nutmeg_club` | Auto-renewing subscription (1 month) | 300 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
+| `nutmeg_club` | Auto-renewing subscription (1 month) | 1,500 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
 
 Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs with a ⭐ Premium button that jumps to their pack.
 "Restore purchases" (required by Apple) is at the bottom of the Premium tab. Purchases are saved with the rest of the game in `localStorage` `nutmeg-save`.
@@ -41,7 +41,7 @@ Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs w
 
 **Controls (mobile only)**
 - How to play: a 5-card tutorial opens before the very first run (swipe or tap Next, or Skip). It can be opened again any time from the ❓ How to play button on the menu or the ? button on the pause screen.
-- Tricks and combos: in the air, flick up to flip or flick sideways to spin (up to 3 per jump); land it for bonus acorns (flip 4, spin 3, +3 for a double, +7 for a triple, times the combo) and a burst of speed, shown on the trick card with the trick count and combo; land half-way through a flip and Nutmeg is knocked off, hits the ground and starts again from 0 speed (run continues, combo lost); land half-way through a spin and it's a sloppy landing (speed and combo lost). Tricks, close calls past obstacles and big air build a combo (x2 to x5, 4 seconds) that multiplies those bonuses. New daily mission: land N tricks.
+- Tricks and combos: in the air, flick up to flip or flick sideways to spin (as many as fit in one jump); land it for bonus acorns (flip 4, spin 3, +3 for a double, +7 for a triple and +4 more for each trick after that, times the combo) and a burst of speed, shown on the trick card with the trick count and combo; land half-way through a flip and Nutmeg is knocked off, hits the ground and starts again from 0 speed (run continues, combo lost); land half-way through a spin and it's a sloppy landing (speed and combo lost). Tricks, close calls past obstacles and big air build a combo (x2 to x5, 4 seconds) that multiplies those bonuses. New daily mission: land N tricks.
 - Power-ups on the track: glowing rings to drive through. 🚀 Rocket (3 s of top speed, smashes obstacles), 🛡️ Shield, 🧲 Magnet (8 s), ✖2 Double acorns (10 s), 🦘 Super jump (10 s, much higher hops). Level 1 always has a rocket early on. Active ones show with timers on the left. New daily mission: grab N power-ups.
 - Ghost races: finishing a level saves your run; replaying a level shows a see-through Nutmeg doing your best time, with a 👻 +/- seconds tag at the top right. Beating it updates the ghost. Can be hidden in ⚙ Settings. Stored per level in localStorage (acorn-ghost-N).
 - Star ratings and Levels map: 1 star for finishing, 2 for no bonks, 3 for no bonks plus the level's acorn target (30 + 6 per level). The end screen shows the stars and what's missing; the 🗺️ Levels button (menu and end screen) shows chapters of 5 levels with stars, and any unlocked level can be replayed.
@@ -64,7 +64,7 @@ Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs w
 **Retention features**
 - Daily missions: 3 new missions every day (easy, medium, hard) from 9 kinds (acorns, boost pads, big jumps, mid-air acorns, levels, distance, ramps, clean level, shop). Finishing all 3 gives a bonus. Club members get double rewards.
 - Login streak: a 7-day reward calendar that grows each day (power-ups on days 3, 5, 6 and 7). It opens by itself on the first launch each day. A rewarded video claims it twice.
-- Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus up to 3 extra spins a day by watching a video.
+- Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus up to 20 extra spins a day by watching a video for each.
 - Red dots on the Daily missions and Lucky spin buttons show when something is waiting.
 
 Other mobile touches: portrait lock, safe areas for notches, pause button, auto-pause when the app goes to the background, Android back button (closes the shop, pauses), app icon and splash screen (placeholders in `assets/`, regenerate with `npm run assets`).
