@@ -2012,16 +2012,17 @@ const WSEG=[{a:250,c:'#ffd34a'},{a:600,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:
 const freeSpins=()=>D.prem.spin_plus?2:1; // Lucky spin plus isn't sold in version 1 (paid random prizes count as loot boxes)
 function spinState(){if(D.spin.day!==today())D.spin={day:today(),used:0,ads:0};return D.spin;}
 const freeSpinLeft=()=>Math.max(0,freeSpins()-spinState().used);
+const AD_SPINS=20,adSpinLeft=()=>Math.max(0,AD_SPINS-spinState().ads); // video spins a day, on top of the free one
 let spinning=false,wheelRot=0;const WICON={shield:'🛡️',mega:'🧲',revive:'💖',head:'🚀'};
 function drawWheel(){const n=WSEG.length,step=360/n;$('wheel').style.background=`conic-gradient(${WSEG.map((g,i)=>`${g.c} ${i*step}deg ${(i+1)*step}deg`).join(',')})`;
  const WI=WICON,WT={shield:'Shield',mega:'Magnet',revive:'Revive',head:'Boost'};
  $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a.toLocaleString():WT[g.p]||PN[g.p]}</span>`).join('');}
 function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),mult=D.prem.spin_plus?2:1;
- $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. '+(NM.enabled?'Watch videos to keep spinning!':'Come back tomorrow!');
+ $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:!NM.enabled?'Free spin used. Come back tomorrow!':adSpinLeft()?'Free spin used. Watch videos to keep spinning!':'';
  spinBtns();}
-function spinBtns(){const f=freeSpinLeft();let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
- else if(NM.enabled)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again${NM.rewardReady()?'':' (loading…)'}</button>`;
- 
+function spinBtns(){const f=freeSpinLeft(),a=adSpinLeft();let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
+ else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
+ else if(NM.enabled&&!spinning)h+=`<p>You used all ${AD_SPINS} video spins today. Come back tomorrow!</p>`; // stays under the last win
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
 FX.init({calm:()=>D.set.shk===0,low:()=>gfxQ===0,sfx,buzz});
@@ -2050,7 +2051,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const cm=t.closest('[data-claimm]');if(cm){const q=D.daily.ms[+cm.dataset.claimm];if(q&&q.done&&!q.claimed){q.claimed=true;D.acorns+=mRew(q);saveD();toast('+'+mRew(q)+' acorns');sfx('coin');FX.reward(mRew(q));}renderDaily();return;}
  if(t.closest('[data-claimbonus]')){if(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed)){D.daily.bonus=true;const k=['shield','head','mega','revive'][Math.floor(Math.random()*4)];D.acorns+=150;D.inv[k]++;saveD();toast('+150 acorns + '+PN[k]);sfx('reveal');FX.reward(150,WICON[k],true);renderBoosts();}renderDaily();return;}
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
-  else{sp.disabled=true;const ok=await NM.showRewarded();if(ok)doSpin();else renderSpin();}return;}});
+  else{if(adSpinLeft()<1){renderSpin();return;}sp.disabled=true;const ok=await NM.showRewarded();if(ok){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
 NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
  $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};
