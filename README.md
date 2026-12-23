@@ -66,7 +66,7 @@ Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs w
 - Lucky spin: 1 free spin a day (2 with Lucky spin plus), plus up to 3 extra spins a day by watching a video.
 - Red dots on the Daily missions and Lucky spin buttons show when something is waiting.
 
-Other mobile touches: portrait lock, safe areas for notches, pause button, auto-pause when the app goes to the background, Android back button (closes the shop, pauses), app icon and splash screen (placeholders in `assets/`, regenerate with `npm run assets`).
+Other mobile touches: portrait lock, safe areas for notches, pause button, auto-pause when the app goes to the background, Android back button (closes the shop, pauses), app icon and splash screen (3D scene and size script in `art/icon/`, regenerate with `npm run assets`).
 
 ## Files
 
