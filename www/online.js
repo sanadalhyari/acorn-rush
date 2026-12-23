@@ -402,6 +402,7 @@ function lobbyView(){
   if(r.isHost){const s=btn(r.members.length>1?'Start race':'Start (waiting for friends)',()=>hostStart(),'onBtn');s.disabled=r.members.length<2;acts.append(s);}
   else acts.append(el('p','onNote','Waiting for the host to start…'));
   if(r.voice){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
+  if(!r.quick&&CONFIG.server)acts.append(btn('📨 Invite a friend',()=>inviteView(r),'onSoft'));
   acts.append(btn('Leave',async()=>{await leaveRoom();menuView();},'onSoft'));
   const hint=r.voice&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
   view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,hint,acts,
@@ -605,5 +606,37 @@ NO.soloEnded=function(nuts){
 };
 
 NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!room.race,host:room.isHost,peers:room.peers?[...room.peers.values()].map(p=>({id:p.id,state:p.pc&&p.pc.connectionState,dc:p.dc&&p.dc.readyState,audio:!!(p.audio&&p.audio.srcObject),ice:p.ice,muted:p.muted,talk:talking(p),sending:!!(p.sender&&p.sender.track)})):[]},rivals:[...rivals.values()].map(r=>({name:r.name,spk:!!(r.spk&&r.spk.visible),vis:r.obj.g.visible,x:+r.obj.g.position.x.toFixed(1),z:+r.obj.g.position.z.toFixed(1),done:r.done})),mic:!!mic.track,deaf,mutedIds:ME.muted||[],me:NG.state()});
+// ---------- invite a friend with a link ----------
+// The link is a web page on our game server (WhatsApp and Messages only make https links tappable).
+// Its button opens acornrush://race/CODE, which lands the friend straight in this room.
+function inviteUrl(code){return CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/r/'+code;}
+function inviteView(r){
+  const url=inviteUrl(r.code),text='Race me in Acorn Rush! 🐿️ Tap to join my sled race: '+url;
+  const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
+  const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast('Invite link copied');};
+  const acts=el('div','onActs');
+  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text,url});}catch(e){}},'onBtn'));
+  acts.append(btn('WhatsApp',()=>go('https://wa.me/?text='+encodeURIComponent(text)),navigator.share?'onSoft':'onBtn'),btn('Copy link',copy,'onSoft'),btn('Back',lobbyView,'onSoft'));
+  view([el('h1','','Invite a friend'),el('p','sub','Send this link. When your friend taps it, the game opens in your room.'),el('div','onCode',r.code),el('p','onNote',url),acts,
+    el('p','onHint','Your friend needs Acorn Rush on their phone. Stay in this room until they arrive.')]);
+}
+// opening an invite link: acornrush://race/CODE in the app, or ?race=CODE on the web
+let pendingInvite=null;
+function inviteCode(u){const m=String(u||'').match(/race[\/=]([A-Za-z]{4})(?![A-Za-z])/);return m?m[1].toUpperCase():null;}
+async function openInvite(code){
+  if(!code||!CONFIG.server)return;
+  if(!window.__gameStarted||!window.NG){pendingInvite=code;setTimeout(()=>{if(pendingInvite===code){pendingInvite=null;openInvite(code);}},300);return;}
+  if(room&&room.code===code&&!room.race){openPanel(lobbyView);return;}
+  await leaveRoom();NG.raceQuit(false);backTo=$('start');openPanel(()=>{});joinRoom(code);
+}
+NO.openInvite=openInvite;
+try{
+  const C=window.Capacitor;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin){const App=C.registerPlugin('App');
+    App.addListener('appUrlOpen',e=>openInvite(inviteCode(e&&e.url)));
+    App.getLaunchUrl().then(r=>{if(r&&r.url)openInvite(inviteCode(r.url));}).catch(()=>{});}
+  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));}
+}catch(e){console.warn('invite links',e);}
 window.addEventListener('pagehide',()=>{if(room)room.leave();});
 })();
