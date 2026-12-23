@@ -12,8 +12,6 @@ Acorn Rush ("the game") is made by [your name or company] ([contact email]).
 
 **Voice chat.** Voice chat is only available in private rooms that you join with a code from a friend. Your microphone is off until you turn it on, and you can mute any player. Voice goes directly between the players' devices and is not recorded or stored by us.
 
-**Game statistics.** To make the game better, the app sends our game server anonymous counts, for example how often each level is started, finished or crashed on and where on the track, how many minutes the game was open, whether a new player came back after some days, how many acorns were earned and spent and on what, how often energy ran out, and which bonus videos were watched. We store only daily totals for all players together. The counts carry no name, player ID, device ID or location, we do not save your IP address with them (our hosting provider, Railway, keeps short-term connection logs that include IP addresses, as with any internet service), and we do not use them for ads or share them. You can turn this off in the game's Settings under "Game statistics"; counts that have not been sent are then deleted.
-
 **Reminders.** If you turn on reminders, your phone schedules them itself. Nothing is sent to us, and you can turn them off in the game's Settings.
 
 **Purchases.** In-app purchases are handled by Apple App Store or Google Play. We do not receive your payment details.
