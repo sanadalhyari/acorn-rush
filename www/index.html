@@ -1046,9 +1046,13 @@ const SHOP={
   {id:'lucky',name:'Lucky acorns',desc:'More acorns count triple.',costs:[90,180,320,520,850]},
   {id:'grip',name:'Grippy paws',desc:'Sharper, quicker steering.',costs:[60,130,250,400,650]},
   {id:'jump',name:'Bouncy sled',desc:'Launch higher off ramps and bumps to reach sky acorns.',costs:[90,190,340,540,880]}]};
-// ---- economy (2026-12-23 rebalance): prices scale up so the shop stays worth playing for; owned items are kept ----
+// ---- economy: every acorn price is set from what one round pays (measured 2026-12-23 with test players, flip rewards included) ----
+// BEST_RUN: a near-perfect level 15, before the "watch a video" double. A typical round pays about a fifth of it (400).
+// Rules: one best round (level 15) never buys a sled; all upgrades together stay under 30,000 (the Acorn vault says so); energy costs more than its two typical rounds bring in.
+// Price new things with bestRuns(how many best rounds it should take). The multipliers below turn the old list prices into that scale. Owned items are kept.
+const BEST_RUN=2000,bestRuns=n=>Math.round(n*BEST_RUN/10)*10;
 for(const c of['sleds','hats','scarves','trails'])for(const it of SHOP[c])it.rank=it.price; // rarity labels go by the original price
-const PRICE_X={sleds:4,hats:3,scarves:3,trails:3,power:2},UPG_X=2.5;
+const PRICE_X={sleds:16,hats:10,scarves:8,trails:12,power:5},UPG_X=3.3;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
 // legendary set for acorns: priced on its own, not by PRICE_X. A best run pays about 2,000 acorns and a typical one 400,
 // so the sled takes about 30 best runs or 150 typical ones
@@ -1336,7 +1340,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=(e.clientX-sx)*(document.documentElement.dir==='rtl'?-1:1);sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:600,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:bestRuns(.5),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
