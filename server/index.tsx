@@ -124,11 +124,32 @@ function leave(ws: Sock, name: string) {
   if (!c.members.size) channels.delete(name); else presence(name);
 }
 
+// The page a shared invite link lands on. Tapping the button opens the app (acornrush://race/CODE);
+// people without the app get the room code and how to get the game. Optional env TESTFLIGHT_URL adds a "Get the beta" button.
+function invitePage(code: string) {
+  const app = "acornrush://race/" + code, tf = Bun.env.TESTFLIGHT_URL || "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race me in Acorn Rush!</title><meta property="og:title" content="Race me in Acorn Rush! 🐿️">
+<meta property="og:description" content="Tap to join my sled race. Room code ${code}."><meta name="theme-color" content="#7fb6e0">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7fb6e0,#f6c27a);font-family:system-ui,-apple-system,sans-serif;color:#3a2410}
+.c{background:#fff8ec;border-radius:24px;padding:28px 24px;max-width:340px;margin:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+h1{margin:0 0 6px;font-size:26px;color:#d2481c}p{margin:8px 0;line-height:1.4}.code{font-size:34px;font-weight:800;letter-spacing:6px;background:#f3e3c8;border-radius:14px;padding:8px 0;margin:12px 0}
+a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#3a7bd5;color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.s{background:#e9d8bb;color:#3a2410}small{opacity:.75}</style></head>
+<body><div class="c"><h1>🐿️ Race me!</h1><p>Your friend is waiting in an <b>Acorn Rush</b> sled race.</p>
+<a class="b" href="${app}">Open Acorn Rush</a><div class="code">${code}</div>
+<p><small>If the button does nothing, open the game, tap <b>Online race</b>, then <b>Join with code</b> and type the code above.</small></p>
+${tf ? `<a class="b s" href="${tf}">Don't have it? Get the game</a>` : `<p><small>Don't have the game yet? It's in testing on iPhone: ask your friend to invite you as a tester, then open this link again.</small></p>`}
+</div></body></html>`;
+}
+
 Bun.serve<WSData, {}>({
   port: PORT,
   fetch(req, server) {
     const url = new URL(req.url);
     if (url.pathname === "/health") return new Response("ok " + channels.size);
+    // friend invite links: /r/CODE opens the game straight into that room (or explains how to get it)
+    const inv = url.pathname.match(/^\/r\/([A-Za-z]{4})\/?$/);
+    if (inv) return new Response(invitePage(inv[1].toUpperCase()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (server.upgrade(req, { data: { chans: new Map(), tokens: RATE, last: Date.now() } })) return;
     return new Response("Nutmeg's Leaf Slide game server", { status: 200 });
   },
