@@ -302,6 +302,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p id="enMsg"></p>
 <button class="adbtn" id="enAd">Watch a video: +8 energy</button>
 <button id="enBuy" class="enBuy">Buy energy</button>
+<button id="enTest" class="enBuy hidden" style="background:linear-gradient(180deg,#3cbf95,#2a9a76)">Refill energy (test only)<small>Shown only in TestFlight copies</small></button>
 <button id="enRemind" class="enBuy hidden" data-remind>🔔 Remind me when it's full</button>
 <p class="keys" id="enRule"></p>
 </div></div>
@@ -1043,13 +1044,17 @@ function enUI(){const n=enNow(),w=enWait();document.querySelectorAll('.enN').for
  if(!$('energy').classList.contains('hidden')){$('enBar').style.width=Math.min(100,n/EN.max*100)+'%';
   $('enMsg').textContent=(n<EN.cost?'You need '+EN.cost+' energy to play. ':'')+(w?'Next energy in '+mmss(w)+'.':'Your energy is full.')+(n<EN.max?' Full in '+mmss(w+(EN.max-n-1)*EN.every)+'.':'');}}
 let enPending=null;
-function openEnergy(then){enPending=then||null;$('enMax').textContent=EN.max;$('enAd').textContent='Watch a video: +'+EN.ad+' energy'+(NM.enabled&&!NM.rewardReady()?' (loading…)':'');$('enAd').classList.toggle('hidden',!NM.enabled);
+function openEnergy(then){enPending=then||null;$('enTest').classList.toggle('hidden',!enTestOK());$('enMax').textContent=EN.max;$('enAd').textContent='Watch a video: +'+EN.ad+' energy'+(NM.enabled&&!NM.rewardReady()?' (loading…)':'');$('enAd').classList.toggle('hidden',!NM.enabled);
  $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();remUI();}
 const enBuysLeft=()=>{if(D.en.bd!==today()){D.en.bd=today();D.en.bn=0;}return Math.max(0,EN.buysPerDay-(D.en.bn||0));};
 function enBuyUI(){const b=$('enBuy');if(!b)return;const left=enBuysLeft(),can=left>0&&D.acorns>=EN.price;b.disabled=!can;
  b.innerHTML='Buy +'+EN.buy+' energy for 🌰 '+EN.price+'<small>'+(left?left+' of '+EN.buysPerDay+' left today'+(D.acorns<EN.price?' · you have '+D.acorns+' acorns':''):'All '+EN.buysPerDay+' used today. More tomorrow!')+'</small>';}
 $('enBuy').onclick=()=>{if(enBuysLeft()<1||D.acorns<EN.price)return;D.acorns-=EN.price;D.en.bn=(D.en.bn||0)+1;D.en.n=enNow()+EN.buy;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.buy+' energy ⚡');sfx('coin');updRes();enBuyUI();
  if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
+// TestFlight-only refill for testing; never shown in App Store installs (the iOS app sets __acornTestFlight from the receipt)
+const enTestOK=()=>window.__acornTestFlight===true||!!NM.sim;
+$('enTest').onclick=()=>{if(!enTestOK())return;D.en.n=EN.max;D.en.t=Date.now();saveD();toast('Energy refilled ⚡ (test)');sfx('coin');enUI();
+ if(enPending){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 function withEnergy(fn){if(enSpend())fn();else{sfx('bonk');openEnergy(fn);}}
 $('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
  if(ok){D.en.n=enNow()+EN.ad;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.ad+' energy ⚡');sfx('coin');enUI();
