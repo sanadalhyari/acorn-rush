@@ -29,6 +29,12 @@
     interstitialEveryRuns: 3,
     interstitialMinGapSec: 120,
     interstitialFirstAfterRuns: 4, // let new players settle in first
+    // Shown in Settings and under the Club offer (Apple requires both links inside the app).
+    links: {
+      privacy: '', // public privacy policy page; its button stays hidden while this is empty
+      terms: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/', // Apple's standard licence
+      support: '', // public support email; Contact us stays hidden while this is empty
+    },
     freeAcornsPerAd: 60,
     freeAcornAdsPerDay: 5,
 
@@ -37,20 +43,19 @@
     // price is only a fallback label; the real local price comes from the store.
     products: [
       // section: deals | packs | acorns | power | club   (sets where it shows in the Premium tab)
-      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Everything bundle', desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$9.99', icon: 'mega', tag: 'Save 70%' },
+      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Everything bundle', desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$9.99', icon: 'mega', tag: 'Best deal' },
       { id: 'starter_pack',  type: 'non-consumable', section: 'deals', title: 'Starter pack',     desc: 'No more ads between runs, 2,000 acorns and 3 of every power-up', price: '$3.99', icon: 'starter', tag: 'One time' },
       { id: 'golden_acorn',  type: 'non-consumable', section: 'deals', title: 'Golden acorn',     desc: 'Every acorn you collect counts double, forever', price: '$4.99', icon: 'golden' },
       { id: 'remove_ads',    type: 'non-consumable', section: 'deals', title: 'Remove ads',       desc: 'No more ads between runs. Bonus video ads stay optional.', price: '$2.99', icon: 'noads' },
-      { id: 'spin_plus',     type: 'non-consumable', section: 'deals', title: 'Lucky spin plus',  desc: 'A second free spin every day, and every spin prize is doubled', price: '$1.99', icon: 'spin' },
       { id: 'royal_pack',    type: 'non-consumable', section: 'packs', title: 'Royal pack',       desc: 'Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail', price: '$4.99', icon: 'royal', tag: 'Legendary' },
       { id: 'starlight_pack',type: 'non-consumable', section: 'packs', title: 'Starlight pack',   desc: 'Starlight sled (+15% acorns), Wizard hat, Galaxy scarf, Starlight trail', price: '$3.99', icon: 'starlight' },
       { id: 'ninja_pack',    type: 'non-consumable', section: 'packs', title: 'Ninja pack',       desc: 'Shadow sled (+10% acorns), Ninja headband, Midnight scarf, Smoke trail', price: '$2.99', icon: 'ninja' },
       { id: 'holiday_pack',  type: 'non-consumable', section: 'packs', title: 'Holiday pack',     desc: 'Candy-cane sled (+10% acorns), Santa hat, Peppermint scarf, Snowflake trail', price: '$2.99', icon: 'holiday', tag: 'Seasonal' },
       { id: 'trail_pack',    type: 'non-consumable', section: 'packs', title: 'Trail pack',       desc: 'Rainbow, Fire and Hearts trails behind your sled', price: '$1.99', icon: 'trails' },
       { id: 'acorns_pouch',  type: 'consumable',     section: 'acorns', title: 'Pouch of acorns',  desc: '1,000 acorns',                              acorns: 1000,  price: '$0.99', icon: 'pouch' },
-      { id: 'acorns_basket', type: 'consumable',     section: 'acorns', title: 'Basket of acorns', desc: '3,500 acorns (best for a new sled)',        acorns: 3500,  price: '$2.99', icon: 'basket', tag: 'Popular' },
-      { id: 'acorns_chest',  type: 'consumable',     section: 'acorns', title: 'Treasure chest',   desc: '10,000 acorns',                             acorns: 10000, price: '$6.99', icon: 'chest', tag: 'Best value' },
-      { id: 'acorns_vault',  type: 'consumable',     section: 'acorns', title: 'Acorn vault',      desc: '30,000 acorns: enough for every upgrade',   acorns: 30000, price: '$14.99', icon: 'vault', tag: '+50% free' },
+      { id: 'acorns_basket', type: 'consumable',     section: 'acorns', title: 'Basket of acorns', desc: '3,500 acorns (best for a new sled)',        acorns: 3500,  price: '$2.99', icon: 'basket' },
+      { id: 'acorns_chest',  type: 'consumable',     section: 'acorns', title: 'Treasure chest',   desc: '10,000 acorns',                             acorns: 10000, price: '$6.99', icon: 'chest' },
+      { id: 'acorns_vault',  type: 'consumable',     section: 'acorns', title: 'Acorn vault',      desc: '30,000 acorns: enough for every upgrade',   acorns: 30000, price: '$14.99', icon: 'vault', tag: 'Best value' },
       { id: 'powerup_box',   type: 'consumable',     section: 'power', title: 'Power-up box',     desc: '5 shields, 5 head starts, 5 mega magnets and 5 second chances', price: '$1.99', icon: 'pbox' },
       { id: 'revive_pack',   type: 'consumable',     section: 'power', title: 'Second-chance pack', desc: '5 second chances to keep sliding after a bonk', price: '$0.99', icon: 'rpack' },
       { id: 'nutmeg_club',   type: 'subscription',   section: 'club', title: 'Nutmeg Club',      desc: '300 acorns every day, double mission rewards, no ads between runs and the Club headphones', price: '$4.99/month', icon: 'club', tag: 'Monthly' },
@@ -80,13 +85,56 @@
   let AdMob = null, runsSinceAd = 0, lastInterAt = 0, runs = 0;
   const units = () => CONFIG.ads[platform] || CONFIG.ads.android;
 
+  /** Resolves with the promise's value, or rejects after ms so a stuck native call can't freeze ad setup. */
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
+
+  // Age group from the one-time birth-year question. Only the group is saved, never the year:
+  // 'kid' (may be under 13): child-safe ads, no tracking prompt, no voice chat.
+  // 'teen' (may be under 16): no personalised ads and no tracking prompt. 'adult': everything.
+  const AGE = 'acorn-age';
+  const readAge = () => { try { const g = localStorage.getItem(AGE); return /^(kid|teen|adult)$/.test(g) ? g : ''; } catch (e) { return ''; } };
+  let age = readAge();
+  NM.askAge = () => NM.enabled && !age;
+  NM.voiceAllowed = !NM.enabled || (!!age && age !== 'kid');
+  /** Saves the group for a birth year. Someone who may still be 12 or 15 counts as the younger group. */
+  NM.setBirthYear = year => {
+    const max = new Date().getFullYear() - year; // the oldest they turn this year
+    age = max <= 13 ? 'kid' : max <= 16 ? 'teen' : 'adult';
+    try { localStorage.setItem(AGE, age); } catch (e) {}
+    NM.voiceAllowed = age !== 'kid';
+    if (native) initAds();
+  };
+  // Some places (Texas, for example) require apps to use the age group that Apple provides. There it
+  // replaces the birth-year question. It is read on every start and never saved.
+  let ageChecked = !(native && platform === 'ios');
+  let inited = false; // set by NM.init, so ads never start before the game's hooks are in place
+  NM.ageReady = ageChecked ? Promise.resolve() : (async () => {
+    await null; // let the rest of this file load first
+    try {
+      const r = await withTimeout(plugin('AcornAge').check(), 6000, 'age check');
+      if (r && r.required && /^(kid|teen|adult)$/.test(r.group)) { age = r.group; NM.voiceAllowed = age !== 'kid'; }
+    } catch (e) { log('age check', (e && e.message) || e); }
+    ageChecked = true;
+    initAds();
+  })();
+
   let adsStarted = false;
   // ---- ad status, shown on screen in TestFlight and simulator copies so problems can be reported
   NM.adSteps = [];
   const step = s => { NM.adSteps.push(new Date().toTimeString().slice(3, 8) + ' ' + s); if (NM.adSteps.length > 7) NM.adSteps.shift(); log('ads:', s); drawAdDebug(); };
   NM.storeReady = false; NM.storeError = '';
   NM.adStatus = () => (CONFIG.testAds ? 'test ads' : 'real ads') + ' · ' + (NM._rewardReady ? 'video ready' : 'no video') + ' · ' + (NM.adSteps[NM.adSteps.length - 1] || 'not started');
-  const adDebug = () => native && (window.__acornTestFlight === true || window.__acornSim === true);
+  // Apple's reviewers run copies that look like TestFlight ones, so test tools stay hidden until
+  // someone taps the Settings title 7 times (remembered on that phone).
+  const TESTER = 'acorn-tester';
+  NM.tester = () => { try { return localStorage.getItem(TESTER) === '1'; } catch (e) { return false; } };
+  NM.setTester = on => {
+    try { localStorage.setItem(TESTER, on ? '1' : '0'); } catch (e) {}
+    const el = document.getElementById('adDebug'); if (el) el.remove();
+    drawAdDebug();
+  };
+  NM.testCopy = native && (window.__acornTestFlight === true || window.__acornSim === true);
+  const adDebug = () => NM.testCopy && NM.tester();
   function drawAdDebug() {
     if (!adDebug() || !document.body) return;
     let el = document.getElementById('adDebug');
@@ -97,11 +145,10 @@
     }
     el.textContent = 'Ads (TestFlight only): ' + (CONFIG.testAds ? 'test' : 'REAL') + ', video ' + (NM._rewardReady ? 'READY' : 'not ready') + '\n' + NM.adSteps.join('\n');
   }
-  /** Resolves with the promise's value, or rejects after ms so a stuck native call can't freeze ad setup. */
-  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 
   async function initAds() {
-    if (!native || adsStarted) return;
+    if (!native || !inited || adsStarted || !ageChecked || !age) return; // no ads or tracking before the age question is answered
+    const young = age !== 'adult';
     adsStarted = true;
     AdMob = plugin('AdMob');
     if (!AdMob) { step('AdMob plugin missing'); return; }
@@ -109,15 +156,15 @@
     // 1) Consent (GDPR / US states) through Google's User Messaging Platform.
     //    Each native call has a time limit, and a consent problem never stops ads.
     try {
-      const info = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      const info = await withTimeout(AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: young }), 10000, 'consent');
       if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
-      const after = await withTimeout(AdMob.requestConsentInfo({}), 10000, 'consent');
+      const after = await withTimeout(AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: young }), 10000, 'consent');
       NM.privacyRequired = after.privacyOptionsRequirementStatus === 'REQUIRED';
       step('consent ' + (after.status || '?') + (after.canRequestAds === false ? ', cannot request ads' : ''));
       if (after.canRequestAds === false) { NM.adProblem = 'consent'; hooks.onChange(); return; }
     } catch (e) { step('consent skipped: ' + ((e && e.message) || e)); }
     // 2) iOS App Tracking Transparency prompt (never wait more than 20 s for an answer)
-    if (platform === 'ios') {
+    if (platform === 'ios' && !young) {
       try {
         const s = await withTimeout(AdMob.trackingAuthorizationStatus(), 5000, 'tracking status');
         if (s.status === 'notDetermined') await withTimeout(AdMob.requestTrackingAuthorization(), 20000, 'tracking prompt');
@@ -125,7 +172,7 @@
       } catch (e) { step('tracking: ' + ((e && e.message) || e)); }
     }
     // 3) Start the SDK. Content rating General keeps ads family friendly. Loading works even if start is slow.
-    try { await withTimeout(AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General' }), 15000, 'SDK start'); step('SDK started'); }
+    try { await withTimeout(AdMob.initialize({ initializeForTesting: CONFIG.testAds, maxAdContentRating: 'General', tagForChildDirectedTreatment: age === 'kid', tagForUnderAgeOfConsent: age === 'teen' }), 15000, 'SDK start'); step('SDK started'); }
     catch (e) { step('SDK start: ' + ((e && e.message) || e) + ', loading anyway'); }
 
     try {
@@ -144,7 +191,7 @@
     if (!AdMob || rewardBusy) return;
     rewardBusy = true;
     step('loading video' + (retry ? ' (try ' + (retry + 1) + ')' : ''));
-    try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
+    try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds, npa: age !== 'adult' }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
     catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; step('video failed: ' + NM.adProblem + (e && e.code ? ' (code ' + e.code + ')' : '')); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     rewardBusy = false;
   }
@@ -152,7 +199,7 @@
   async function loadInter(retry = 0) {
     if (!AdMob || interBusy || hooks.isRemoveAds()) return;
     interBusy = true;
-    try { await AdMob.prepareInterstitial({ adId: units().interstitial, isTesting: CONFIG.testAds }); NM._interReady = true; }
+    try { await AdMob.prepareInterstitial({ adId: units().interstitial, isTesting: CONFIG.testAds, npa: age !== 'adult' }); NM._interReady = true; }
     catch (e) { NM._interReady = false; log('interstitial load failed', e); setTimeout(() => loadInter(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
     interBusy = false;
   }
@@ -205,6 +252,7 @@
       setTimeout(() => { if (interResolve === res) finishInter(); }, 90000); // never leave the game stuck
     });
   };
+  NM.openLink = url => { if (/^mailto:/.test(url)) location.href = url; else window.open(url, '_blank'); };
   NM.showPrivacyOptions = () => AdMob ? AdMob.showPrivacyOptionsForm().catch(() => {}) : Promise.resolve();
 
   // ============================================================ IN-APP PURCHASES
@@ -301,6 +349,7 @@
   // ============================================================ START
   NM.init = function (h) {
     hooks = Object.assign(hooks, h || {});
+    inited = true;
     // Never let a plugin problem stop the game from starting.
     const tryStore = () => { try { return initStore(); } catch (e) { log('store init failed', e); return false; } };
     if (!native) { hooks.onChange(); return; }

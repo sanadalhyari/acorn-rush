@@ -192,6 +192,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #pows{top:calc(66px + var(--st))}
 #pows span{width:auto;min-width:26px;white-space:nowrap}#pows span.tx{font-size:15px;font-weight:700;color:#ffd34a;padding:0 2px}
 
+#ageGo:disabled{opacity:.45}
 #paused .quit{display:block;width:100%;margin-top:12px;background:#f3e4c9;color:#3a2410;box-shadow:0 4px 0 #e0caa4;text-shadow:none;font-size:17px}
 /* lucky spin */
 #wheel{transition:none!important;box-shadow:0 6px 0 #c25a0a,inset 0 0 0 4px #fff,0 0 0 4px #ffd34a}
@@ -288,9 +289,16 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p class="center" id="spinMsg"></p>
 <div class="center" id="spinAct"></div>
 </div></div>
+<div class="ov ov2 hidden" id="ageQ" role="dialog" aria-label="Your birth year" style="z-index:40"><div class="card">
+<h1>Welcome!</h1>
+<p class="center">What year were you born?</p>
+<p class="center"><select id="ageY" aria-label="Birth year" style="font:inherit;font-size:20px;padding:10px 16px;min-height:48px;border-radius:14px;border:2px solid #e3cfae;background:#fff;color:#3a2410"><option value="">Choose a year</option></select></p>
+<p class="keys center">This sets up ads and online features for you. The year itself is not saved.</p>
+<div class="center"><button id="ageGo" disabled>Continue</button></div>
+</div></div>
 <div class="ov ov2 hidden" id="settings" role="dialog" aria-label="Settings"><div class="card">
 <button class="x" data-close="settings" aria-label="Close">✕</button>
-<h1>Settings</h1>
+<h1 id="setTitle">Settings</h1>
 <div class="sgrp"><h2>🔋 Graphics &amp; battery</h2><div class="sec">Graphics</div><div class="seg" data-set="gfx"><button data-v="-1">Auto</button><button data-v="2">High</button><button data-v="0">Battery saver</button></div>
 <p class="keys">Battery saver keeps your phone cooler and lasts longer. Auto picks for you.</p></div>
 <div class="sgrp"><h2>🔊 Sound</h2><div class="sec">Sound effects</div><div class="seg" data-set="snd"><button data-v="1">On</button><button data-v="0">Off</button></div>
@@ -309,6 +317,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="sgrp" id="remGrp"><div id="remRow" class="hidden"><h2>🔔 Reminders</h2><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
 </div>
 <div class="sgrp hidden" id="statRow"><h2>📊 Game statistics</h2><div class="seg" data-set="stat"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Sends anonymous counts, like how often a level is finished, to help make the game better. No names, no IDs.</p></div>
+<div class="links" id="setLinks"></div>
 <p class="keys" id="tiltNote"></p>
 </div></div>
 <div class="ov ov2 hidden" id="energy" role="dialog" aria-label="Energy"><div class="card">
@@ -1180,7 +1189,7 @@ function enBuyUI(){const b=$('enBuy');if(!b)return;const left=enBuysLeft(),can=l
 $('enBuy').onclick=()=>{if(enBuysLeft()<1||D.acorns<EN.price)return;D.acorns-=EN.price;ST.buy('energy','refill',EN.price);D.en.bn=(D.en.bn||0)+1;D.en.n=enNow()+EN.buy;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.buy+' energy ⚡');sfx('coin');updRes();enBuyUI();
  if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 // TestFlight-only refill for testing; never shown in App Store installs (the iOS app sets __acornTestFlight from the receipt)
-const enTestOK=()=>window.__acornTestFlight===true||!!NM.sim;
+const enTestOK=()=>(NM.testCopy&&NM.tester())||!!NM.sim;
 $('enTest').onclick=()=>{if(!enTestOK())return;D.en.n=EN.max;D.en.t=Date.now();saveD();toast('Energy refilled ⚡ (test)');sfx('coin');enUI();
  if(enPending){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 function withEnergy(fn){if(enSpend())fn();else{ST.empty();sfx('bonk');openEnergy(fn);}}
@@ -1272,10 +1281,15 @@ function renderPremium(){
  const prods=NM.products();
  for(const[sec,title]of SECT){const ps=prods.filter(p=>(p.section||'deals')===sec);if(!ps.length)continue;h+=`<div class="premhead">${title}</div>`;
   h+=ps.map(p=>{const owned=isOwnedP(p);
-   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price):p.unavailable?'Not available yet':'Loading…'}</button>`;
-   return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');}
- if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Privacy settings</button>':''}</div>`;
+   const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
+   return `<div class="item pitem" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}).join('');
+  if(sec==='club')h+=`<div class="item wide"><div class="txt"><small>Nutmeg Club is a 1-month subscription. It renews every month at the price shown until you cancel. To stop the next payment, cancel in your ${NM.platform==='android'?'Google Play':'App Store'} account at least 24 hours before the month ends.</small></div></div><div class="links">${linkBtns(false)}</div>`;}
+ if(NM.enabled)h+=`<div class="links"><button data-restore>Restore purchases</button>${NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':''}</div>`;
  return h;}
+// Links Apple needs inside the app: privacy policy, terms of use and a way to reach us.
+function linkBtns(contact){const L=NM.CONFIG.links;return (L.privacy?'<button data-link="privacy">Privacy policy</button>':'')+(L.terms?'<button data-link="terms">Terms of use</button>':'')+(contact&&L.support?'<button data-link="support">Contact us</button>':'')+(contact&&NM.privacyRequired?'<button data-privacy>Ad privacy choices</button>':'');}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];let id='';try{id=JSON.parse(localStorage.getItem('nutmeg-online')||'{}').id||'';}catch(x){}
+ NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush')+'&body='+encodeURIComponent('\n\n(Player ID, so we can find your leaderboard entry: '+id+')'):u);}});
 const rar=it=>it.premium?['r4','Premium']:it.price>=900?['r4','Legendary']:it.price>=400?['r3','Epic']:it.price>=150?['r2','Rare']:['r1','Common'];
 const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails'};
 let balShown=null,balAnim=0;
@@ -1309,7 +1323,7 @@ $('grid').addEventListener('click',async e=>{
  const pk=e.target.closest('[data-pack]');if(pk&&!e.target.closest('[data-iap]')&&PACKS[pk.dataset.pack]){const k=PACKS[pk.dataset.pack];pv={};for(const c of['sleds','hats','scarves','trails'])if(k[c])pv[c]=[].concat(k[c])[0];applyLook(pv);previewTrail=pv.trails||null;toast('Trying on: '+find('premium',pk.dataset.pack).title);return;}
  const iap=e.target.closest('[data-iap]');if(iap){iap.disabled=true;iap.textContent='…';const r=await NM.buy(iap.dataset.iap);if(r.message)toast(r.message);renderShop();return;}
  if(e.target.closest('[data-restore]')){const r=await NM.restore();toast(r.ok?'Purchases restored':(r.message||'Could not restore'));renderShop();return;}
- if(e.target.closest('[data-privacy]')){NM.showPrivacyOptions();return;}
+ 
  const fr=e.target.closest('[data-free]');if(fr){if(freeLeft()<=0)return;fr.disabled=true;const ok=await NM.showRewarded();
   if(ok){if(D.adDay!==today()){D.adDay=today();D.adN=0;}D.adN++;D.acorns+=NM.CONFIG.freeAcornsPerAd;saveD();toast('+'+NM.CONFIG.freeAcornsPerAd+' acorns');beep(990,.15,'triangle');}renderShop();return;}
  const card=e.target.closest('[data-item]');if(!card)return;const id=card.dataset.item,buy=e.target.closest('[data-buy]');
@@ -1323,7 +1337,7 @@ function givePack(id){const k=PACKS[id];if(!k)return;D.prem[id]=true;for(const c
  if(id!=='trail_pack'){D.eq.sleds=k.sleds;D.eq.hats=k.hats;D.eq.scarves=k.scarves;D.eq.trails=k.trails;}else D.eq.trails='rainbow';}
 function grant(p,txId){
  if(txId&&!/^restore-/.test(txId)){if(D.tx.includes(txId))return;D.tx.push(txId);if(D.tx.length>300)D.tx=D.tx.slice(-300);}
- if(p.type==='subscription'){D.clubUntil=Math.max(D.clubUntil,Date.now())+31*864e5;if(!D.own.hats.includes('headphones'))D.own.hats.push('headphones');D.eq.hats='headphones';toast('Welcome to the Nutmeg Club!');}
+ if(p.type==='subscription'){D.clubUntil=Math.max(D.clubUntil,Date.now()+31*864e5);if(!D.own.hats.includes('headphones'))D.own.hats.push('headphones');D.eq.hats='headphones';toast('Welcome to the Nutmeg Club!');}
  else if(p.type==='consumable'){if(p.acorns){D.acorns+=p.acorns;toast('+'+p.acorns.toLocaleString()+' acorns. Thank you!');}
   if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])D.inv[k]+=5;toast('+5 of every power-up. Thank you!');}
   if(p.id==='revive_pack'){D.inv.revive+=5;toast('+5 second chances. Thank you!');}}
@@ -1380,7 +1394,7 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  $('missions').innerHTML=m;updDots();}
 // ---- lucky spin ----
 const WSEG=[{a:25,c:'#ffd34a'},{a:60,c:'#ff8a1f'},{p:'shield',c:'#8fe0ff'},{a:100,c:'#ffb7cf'},{a:40,c:'#b6e3a8'},{p:'mega',c:'#ff8f8f'},{a:250,c:'#f4c430',w:.4},{p:'revive',c:'#d9c2ff'}];
-const freeSpins=()=>D.prem.spin_plus||D.prem.mega_bundle?2:1;
+const freeSpins=()=>D.prem.spin_plus?2:1; // Lucky spin plus isn't sold in version 1 (paid random prizes count as loot boxes)
 function spinState(){if(D.spin.day!==today())D.spin={day:today(),used:0,ads:0};return D.spin;}
 const freeSpinLeft=()=>Math.max(0,freeSpins()-spinState().used);
 const adSpinLeft=()=>Math.max(0,3-spinState().ads);
@@ -1388,11 +1402,11 @@ let spinning=false,wheelRot=0;
 function drawWheel(){const n=WSEG.length,step=360/n;$('wheel').style.background=`conic-gradient(${WSEG.map((g,i)=>`${g.c} ${i*step}deg ${(i+1)*step}deg`).join(',')})`;
  const WI={shield:'🛡️',mega:'🧲',revive:'💖',head:'🚀'},WT={shield:'Shield',mega:'Magnet',revive:'Revive',head:'Boost'};
  $('wheel').innerHTML=WSEG.map((g,i)=>`<span class="wl" style="transform:rotate(${i*step+step/2}deg)"><em>${g.a?'🌰':WI[g.p]||'🎁'}</em>${g.a?g.a:WT[g.p]||PN[g.p]}</span>`).join('');}
-function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=(D.prem.spin_plus||D.prem.mega_bundle)?2:1;
+function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('wheel').parentNode.classList.remove('won');}const f=freeSpinLeft(),a=adSpinLeft(),mult=D.prem.spin_plus?2:1;
  $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:'Free spin used. Come back tomorrow!';
  let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
  else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
- if(!(D.prem.spin_plus||D.prem.mega_bundle))h+=`<p class="keys">Lucky spin plus in the ⭐ Premium shop: 2 free spins a day, double prizes.</p>`;
+ 
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}
 function doSpin(){if(spinning)return;spinning=true;renderSpin();const tot=WSEG.reduce((t,g)=>t+(g.w||1),0);let r=Math.random()*tot,i=0;for(;i<WSEG.length;i++){r-=WSEG[i].w||1;if(r<=0)break;}i=Math.min(i,WSEG.length-1);
@@ -1402,7 +1416,7 @@ function doSpin(){if(spinning)return;spinning=true;renderSpin();const tot=WSEG.r
  (function fr(now){const k=Math.min(1,(now-t0)/dur),a=from+(to-from)*ease(k);wl.style.transform='rotate('+a+'deg)';
   const sg=Math.floor(a/step);if(sg!==lastSeg){lastSeg=sg;try{beep(900+Math.random()*80,.025,'square')}catch(e){}wr.classList.remove('tick');void wr.offsetWidth;wr.classList.add('tick');}
   if(k<1){requestAnimationFrame(fr);return;}
-  wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const g=WSEG[i],m=(D.prem.spin_plus||D.prem.mega_bundle)?2:1;let msg;
+  wheelRot=to%360;wl.style.transform='rotate('+wheelRot+'deg)';spinning=false;const g=WSEG[i],m=D.prem.spin_plus?2:1;let msg;
   if(g.a){D.acorns+=g.a*m;msg='You won '+g.a*m+' acorns!';}else{D.inv[g.p]+=m;msg='You won '+(m>1?m+'× ':'')+PN[g.p]+'!';}
   sfx('win');buzz(30);saveD();renderSpin();renderBoosts();updDots();updRes();wr.classList.add('won');$('spinMsg').textContent='🎉 '+msg;$('spinMsg').classList.add('win');})(t0);}
 // ---- open / close / claim ----
@@ -1421,8 +1435,14 @@ document.addEventListener('click',async e=>{const t=e.target;
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
   else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
-function renderSettings(){document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
+NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
+ $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};
+ $('ageGo').onclick=()=>{const v=+$('ageY').value;if(!v)return;NM.setBirthYear(v);$('ageQ').classList.add('hidden');};
+ $('ageQ').classList.remove('hidden');});
+function renderSettings(){$('setLinks').innerHTML=linkBtns(true);document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
+document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))NM.showPrivacyOptions();});
+let tapN=0,tapT=0;$('setTitle').onclick=()=>{const t=Date.now();tapN=t-tapT<900?tapN+1:1;tapT=t;if(tapN>=7&&NM.testCopy){tapN=0;const on=!NM.tester();NM.setTester(on);toast('Test tools '+(on?'on':'off'));}};
 document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]')){renderSettings();$('settings').classList.remove('hidden');return;}
  const b=e.target.closest('#settings [data-set] button');if(!b)return;const k=b.closest('[data-set]').dataset.set;let v=b.dataset.v;
  if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else if(k==='rem'){await setReminders(+v);return;}else D.set[k]=+v;
