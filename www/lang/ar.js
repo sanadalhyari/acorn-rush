@@ -56,6 +56,10 @@
       'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
       'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '⚡ Speed boost!': '⚡ دفعة سرعة!', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
       'Spin!': 'لِفّ!', 'Knocked off! Finish your flip': 'سقطت جوزة! أكمل الشقلبة', 'Sloppy landing!': 'هبوط غير متقن!',
+      // ---- flying levels ----
+      'Fly through the rings!': 'طِر عبر الحلقات!', 'Slide your finger to fly up, down and sideways': 'حرّك إصبعك لتطير لأعلى ولأسفل وعلى الجانبين', 'Tilt to steer, slide up or down to climb or dive': 'أمِل الهاتف للتوجيه، وحرّك إصبعك لأعلى أو لأسفل للصعود والنزول',
+      'Tap to do a barrel roll': 'انقر لتلتفّ الطائرة حول نفسها', 'Ring! +{n} 🌰': 'حلقة! +{n} 🌰', 'Barrel roll! +{n} 🌰': 'لفّة بهلوانية! +{n} 🌰', 'Ring streak ×{n}! +{n2} 🌰': 'حلقات متتالية ×{n}! +{n2} 🌰',
+      'On ✈️ levels Nutmeg flies a plane.': 'في مستويات ✈️ تقود جوزة طائرة.',
       'Big air!': 'طيران عالٍ!', 'Perfect landing!': 'هبوط مثالي!', 'Close call! +{n} 🌰': 'نجوت بأعجوبة! +{n} 🌰',
       'Acorn chain ×{n}! +{n2} 🌰': 'سلسلة بلوط ×{n}! +{n2} 🌰', 'Lucky acorn ×3': 'بلوطة الحظ ×3',
       'Smash!': 'تحطيم!', 'Shield popped!': 'انفجر الدرع!', 'Bonk! Keep going': 'طاخ! واصل التزلج',
