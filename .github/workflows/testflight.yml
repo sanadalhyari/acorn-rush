@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # arm64 Mac runners were out of capacity on 2026-12-23
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
