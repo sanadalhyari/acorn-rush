@@ -32,6 +32,12 @@ final class AcornBridgeViewController: CAPBridgeViewController {
         let script = WKUserScript(source: "window.__acornTestFlight = \(flag); window.__acornSim = \(sim);",
                                   injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(script)
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: CloudSavePlugin.startScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return super.webView(with: frame, configuration: configuration)
+    }
+
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(CloudSavePlugin())
     }
 }

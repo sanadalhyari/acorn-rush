@@ -1,0 +1,212 @@
+/* Acorn Rush: progress backup in the player's own iCloud (no sign-in screen, no server of ours).
+ *
+ * How it stays safe:
+ *  - Every install writes only its own slot ("save.<id>"), so a new or empty game can never overwrite another save.
+ *  - Each slot says which revision of the other slots it already contains ("seen"). A save is replaced without asking
+ *    only when the incoming one contains it, or when this game has barely been played. Otherwise the player chooses.
+ *  - Level and runs never go down by themselves. If they do (a bad update, a lost or broken save), the last good copy
+ *    kept on the phone comes back at the next launch, and the damaged one is never sent to iCloud.
+ *
+ * Load this before the game reads 'nutmeg-save': it puts the right save in place first. The native side is
+ * ios/App/App/CloudSave.swift. Without it (Android, a browser) only the last good copy on the phone is used;
+ * Android restores the whole game through Google's own app backup.
+ */
+(function () {
+  'use strict';
+  const VER = 1; // raise it when older versions of the game could no longer read a save
+  const K = { save: 'nutmeg-save', me: 'nutmeg-online', meta: 'acorn-cloud', good: 'acorn-save-good', prev: 'acorn-save-prev' };
+  const KEEP_OLD = 4; // slots that newer ones already contain, kept as a safety net
+  const PUSH_DELAY = 4000;
+
+  const parse = s => { try { const j = JSON.parse(s); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch (e) { return null; } };
+  const read = k => { try { return parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+  const newId = () => { const a = new Uint32Array(3); crypto.getRandomValues(a); return Array.from(a, n => n.toString(36)).join(''); };
+
+  // ---------- the rules, free of storage and screens so they can be tested ----------
+  const usable = d => !!d && num(d.level) >= 1 && typeof d.own === 'object' && !!d.own;
+  const paid = d => !!((d.tx && d.tx.length) || num(d.clubUntil) || Object.values(d.prem || {}).some(Boolean));
+  /** Barely played: nothing worth asking about. */
+  const fresh = d => !usable(d) || (d.level <= 1 && num(d.runs) <= 3 && !paid(d));
+  /** What counts as progress. Opening the game, energy refilling and settings don't. */
+  const sig = d => JSON.stringify([d.level, d.acorns, d.runs, d.own, d.inv, d.up, d.prem, (d.tx || []).length, d.clubUntil, d.stars, d.streak]);
+  const further = (a, b) => num(b.d.level) - num(a.d.level) || num(b.d.runs) - num(a.d.runs) || num(b.t) - num(a.t);
+  const contains = (slot, id, rev) => num((slot.seen || {})[id]) >= rev;
+
+  /** The slot already contains everything this game has, so nothing is lost by moving to it. */
+  function covers(slot, meta) {
+    const f = meta.fork; // set when this phone was set up from another phone's backup: the slot we continued from
+    return contains(slot, meta.id, meta.rev) ||
+      !!(f && f.rev === meta.rev && ((slot.id === f.id && slot.rev >= f.rev) || contains(slot, f.id, f.rev)));
+  }
+
+  /** -> {act: 'none' | 'adopt' | 'ask', slot, seen: slots that need no further look} */
+  function decide(local, meta, slots) {
+    const seen = [], news = [];
+    for (const s of slots) {
+      if (s.id === meta.id || num(meta.seen[s.id]) >= s.rev) continue;
+      if (fresh(s.d) || (usable(local) && sig(s.d) === sig(local))) seen.push(s); else news.push(s);
+    }
+    const top = news.filter(s => !news.some(o => o !== s && contains(o, s.id, s.rev))).sort(further);
+    if (!top.length) return { act: 'none', seen };
+    const slot = top[0];
+    if (fresh(local) || covers(slot, meta)) return { act: 'adopt', slot, seen };
+    return { act: 'ask', slot, seen };
+  }
+  /** The save to continue with: the slot's progress, this phone's own settings, and everything bought on either. */
+  function merge(slot, local) {
+    const d = JSON.parse(JSON.stringify(slot.d));
+    if (usable(local)) {
+      if (!fresh(local) && local.set) d.set = local.set;
+      d.prem = Object.assign({}, d.prem); for (const k in local.prem || {}) if (local.prem[k]) d.prem[k] = true;
+      d.tx = Array.from(new Set((d.tx || []).concat(local.tx || []))).slice(-300);
+      d.clubUntil = Math.max(num(d.clubUntil), num(local.clubUntil));
+    }
+    if (d.set && d.set !== (local && local.set)) { d.set.gfx = -1; d.set.remAsked = 0; } // these belong to the phone, not the player
+    return d;
+  }
+
+  // ---------- this phone ----------
+  const native = window.__acornCloud || null; // {ok, dev, slots}: put there by CloudSave.swift before the page loads
+  let ok = !!(native && native.ok), slots = [], H = null, timer = 0, ticking = 0, busy = 0, asking = false, stopped = false;
+  let meta = read(K.meta);
+  if (!meta || !meta.id) meta = { id: newId(), rev: 1, seen: {}, level: 0, runs: 0 };
+  meta.seen = meta.seen || {};
+  if (native && native.dev && meta.dev !== native.dev) {
+    // This phone was set up from another phone's backup, and both would now write the same slot: take a new one.
+    if (meta.dev) { meta.seen[meta.id] = meta.rev; meta.fork = { id: meta.id, rev: meta.rev }; meta.id = newId(); meta.pushed = 0; }
+    meta.dev = native.dev;
+  }
+  const saveMeta = () => write(K.meta, meta);
+  const local = () => read(K.save);
+
+  function load(obj) {
+    const raw = obj || {}; slots = [];
+    for (const k in raw) {
+      const s = k.startsWith('save.') ? parse(raw[k]) : null;
+      if (s && s.id && 'save.' + s.id === k && num(s.v) <= VER && num(s.rev) && usable(s.d)) slots.push(s);
+    }
+  }
+  const markSeen = list => { for (const s of list) meta.seen[s.id] = Math.max(num(meta.seen[s.id]), s.rev); };
+  function adopt(slot) {
+    const before = local(), d = merge(slot, before);
+    if (usable(before) && !fresh(before)) write(K.prev, before);
+    if (!write(K.save, d)) return false; // storage is full: change nothing
+    if (fresh(before) && slot.me && slot.me.id) write(K.me, slot.me); // the same racer on the leaderboards
+    markSeen(slots);
+    for (const k in slot.seen || {}) if (k !== meta.id) meta.seen[k] = Math.max(num(meta.seen[k]), num(slot.seen[k]));
+    meta.rev++; meta.level = num(d.level); meta.runs = num(d.runs); meta.sig = sig(d);
+    write(K.good, d); saveMeta();
+    return true;
+  }
+
+  const plugin = () => { const C = window.Capacitor; return native && C && C.registerPlugin ? C.registerPlugin('AcornCloud') : null; };
+  let P = null;
+  function push() {
+    clearTimeout(timer); timer = 0;
+    const d = read(K.good);
+    if (!P || !ok || stopped || meta.pushed === meta.rev || fresh(d)) return;
+    const rev = meta.rev;
+    P.set({ key: 'save.' + meta.id, value: JSON.stringify({ v: VER, id: meta.id, rev, seen: meta.seen, t: Date.now(), d, me: read(K.me) || undefined }) })
+      .then(() => { meta.pushed = rev; saveMeta(); }).catch(() => {});
+    // Tidy up: only slots this save already contains, and never the newest few.
+    slots.filter(s => s.id !== meta.id && contains(meta, s.id, s.rev)).sort((a, b) => num(b.t) - num(a.t)).slice(KEEP_OLD)
+      .forEach(s => { P.remove({ key: 'save.' + s.id }).catch(() => {}); });
+  }
+
+  // ---------- while playing ----------
+  const when = t => { try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  function choice(title, d, t) {
+    const b = document.createElement('button'), s = document.createElement('small');
+    s.style.display = 'block';
+    s.textContent = 'Level ' + num(d.level) + ' · ' + num(d.acorns).toLocaleString() + ' acorns' + (t ? ' · ' + when(t) : '');
+    b.append(title, s); return b;
+  }
+  function ask(slot) {
+    if (asking) return; asking = true;
+    const now = local(), ov = document.createElement('div'), card = document.createElement('div');
+    ov.className = 'ov ov2'; ov.id = 'cloudAsk'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Two saved games');
+    ov.style.zIndex = 40; card.className = 'card'; card.style.textAlign = 'center';
+    const h = document.createElement('h1'), p = document.createElement('p'), n = document.createElement('p');
+    h.textContent = 'Two saved games';
+    p.textContent = 'This device and your iCloud have different progress. Which one do you want to keep playing?';
+    n.textContent = 'The other one will be replaced. Packs you bought stay yours either way.'; n.className = 'keys';
+    const mine = choice('This device', now), theirs = choice('iCloud', slot.d, slot.t);
+    const close = () => { ov.remove(); asking = false; };
+    mine.onclick = () => {
+      // Packs bought on the other device are kept too; the game adds their items at the next launch.
+      H.keep(slot.d.prem || {}); markSeen(slots); meta.rev++; saveMeta(); close(); push();
+    };
+    theirs.onclick = () => { const s = slots.find(x => x.id === slot.id) || slot; close(); take(s); };
+    card.append(h, p, mine, theirs, n); ov.append(card); document.body.append(ov);
+  }
+  function take(slot) {
+    if (!adopt(slot)) return;
+    stopped = true; // nothing may write the old save back before the page reloads
+    try { sessionStorage.setItem('acorn-cloud-note', '1'); } catch (e) {}
+    H.reload();
+  }
+  function check() {
+    clearInterval(ticking); ticking = 0;
+    if (!H || stopped || asking) return;
+    const r = decide(local(), meta, slots);
+    if (r.seen.length) { markSeen(r.seen); saveMeta(); }
+    if (r.act === 'none') return;
+    if (busy || !H.safe()) { ticking = setInterval(check, 1000); return; } // wait for the menu or the end screen
+    if (r.act === 'adopt') take(r.slot); else ask(r.slot);
+  }
+  function arrived(e) {
+    if (!e || !e.slots) return;
+    ok = !!e.ok; load(e.slots);
+    const own = slots.find(s => s.id === meta.id);
+    if (!e.full && (!own || own.rev < meta.rev)) meta.pushed = 0; // iCloud dropped our write: send it again
+    check(); push();
+  }
+
+  window.CloudSave = {
+    decide, merge, fresh, sig,
+    /** Backup to iCloud is really available in this copy of the game. */
+    on: () => ok,
+    /** True once a different save has been put in place and the page is about to reload. */
+    locked: () => stopped,
+    /** Call after every save of D. */
+    saved(d) {
+      if (stopped || num(d.level) < meta.level || num(d.runs) < meta.runs) return; // damaged: keep the last good copy
+      const s = sig(d);
+      if (s !== meta.sig) { meta.sig = s; meta.rev++; meta.level = num(d.level); meta.runs = num(d.runs); saveMeta(); }
+      write(K.good, d);
+      if (P && meta.pushed !== meta.rev && !timer) timer = setTimeout(push, PUSH_DELAY);
+    },
+    /** The app is going to the background: don't wait. */
+    flush: push,
+    /** Wraps something that must not be interrupted by a reload, such as a video ad. */
+    guard: f => function () { busy++; const r = f.apply(this, arguments); Promise.resolve(r).catch(() => {}).then(() => { busy--; }); return r; },
+    /** h: {safe(): a good moment to interrupt, keep(prem): add bought packs, reload(), toast(text)} */
+    init(h) {
+      H = h;
+      let note = null; try { note = sessionStorage.getItem('acorn-cloud-note'); sessionStorage.removeItem('acorn-cloud-note'); } catch (e) {}
+      if (note || restored) setTimeout(() => h.toast('☁️ Welcome back! Your progress is here.'), 900);
+      P = plugin(); if (!P) return;
+      try { const l = P.addListener('changed', arrived); if (l && l.catch) l.catch(() => {}); } catch (e) {}
+      P.getAll().then(arrived).catch(() => {});
+    },
+  };
+
+  // ---------- at launch, before the game reads its save ----------
+  let restored = false;
+  try {
+    const good = read(K.good), now = local();
+    if (usable(good) && (!usable(now) || num(now.level) < num(good.level) || num(now.runs) < num(good.runs))) {
+      if (now) write(K.prev, now);
+      write(K.save, good); restored = true;
+    }
+    if (native) {
+      load(native.slots);
+      const r = decide(local(), meta, slots);
+      markSeen(r.seen);
+      if (r.act === 'adopt' && adopt(r.slot)) restored = true;
+    }
+    saveMeta();
+  } catch (e) { console.warn('[cloud save]', e); }
+})();
