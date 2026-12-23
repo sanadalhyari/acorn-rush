@@ -632,6 +632,7 @@ function resultsView(){
   ov.classList.remove('hidden');
   view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
     humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
+  if(window.FX)FX.race(myRank,card.querySelector('h1')); // trophy, fireworks and confetti for the top three
 }
 
 // ---------- weekly event: one special track a week, its own leaderboard, a prize hat ----------
