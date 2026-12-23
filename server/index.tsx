@@ -29,6 +29,9 @@ create table if not exists scores (
   primary key (device, kind, period)
 );
 create index if not exists scores_board on scores (kind, period, value desc, updated_at);
+-- 'event' = the weekly event's board (best acorns on that week's track)
+alter table scores drop constraint if exists scores_kind_check;
+alter table scores add constraint scores_kind_check check (kind in ('run','wins','event'));
 create table if not exists stats (
   src text not null check (src in ('live','test')),
   day date not null,
@@ -54,17 +57,17 @@ async function submitScore(a: any) {
   const device = String(a.p_device || ""), name = String(a.p_name || ""), kind = String(a.p_kind || "");
   let value = Number(a.p_value) | 0;
   if (!UUID_RE.test(device) || !NAME_RE.test(name)) throw new Error("bad player");
-  if (kind !== "run" && kind !== "wins") throw new Error("bad kind");
-  if (kind === "run" && (value < 1 || value > 1500)) throw new Error("bad value");
+  if (kind !== "run" && kind !== "wins" && kind !== "event") throw new Error("bad kind");
+  if (kind !== "wins" && (value < 1 || value > 1500)) throw new Error("bad value");
   if (kind === "wins") value = 1;
   const w = isoWeek();
   const [p] = await db!`insert into players (device, name) values (${device}, ${name})
     on conflict (device) do update set name = excluded.name returning last_submit`;
   if (new Date(p.last_submit).getTime() > Date.now() - 15000) return { ok: false, reason: "too_fast" };
   await db!`update players set last_submit = now() where device = ${device}`;
-  for (const period of [w, "all"]) {
-    if (kind === "run")
-      await db!`insert into scores (device, kind, period, value) values (${device}, 'run', ${period}, ${value})
+  for (const period of kind === "event" ? [w] : [w, "all"]) {   // the weekly event only has a weekly board
+    if (kind !== "wins")
+      await db!`insert into scores (device, kind, period, value) values (${device}, ${kind}, ${period}, ${value})
         on conflict (device, kind, period) do update set value = greatest(scores.value, excluded.value),
         updated_at = case when excluded.value > scores.value then now() else scores.updated_at end`;
     else
@@ -75,8 +78,8 @@ async function submitScore(a: any) {
 }
 
 async function getBoard(a: any) {
-  const kind = a.p_kind === "wins" ? "wins" : "run";
-  const period = a.p_period === "week" ? isoWeek() : "all";
+  const kind = a.p_kind === "wins" ? "wins" : a.p_kind === "event" ? "event" : "run";
+  const period = a.p_period === "week" || kind === "event" ? isoWeek() : "all";
   const device = UUID_RE.test(String(a.p_device || "")) ? String(a.p_device) : null;
   const top = await db!`select s.device::text as device, pl.name, s.value, rank() over (order by s.value desc, s.updated_at) as rk
     from scores s join players pl using (device) where s.kind = ${kind} and s.period = ${period}

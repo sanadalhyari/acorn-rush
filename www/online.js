@@ -167,7 +167,7 @@ function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.co
  ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
 function view(nodes){card.replaceChildren(...nodes.filter(Boolean));}
-function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.onclick=fn;return b;}
+function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.dataset.k=txt;b.onclick=fn;return b;} // data-k keeps the English label for checks, even when the screen shows Arabic
 const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
 
 // entry buttons on the start and game-over cards
@@ -191,6 +191,7 @@ function menuView(){
   if(!online())return offlineView();
   const acts=el('div','onActs');
   acts.append(btn('Quick race',()=>quickMatch(),'onBtn'),btn('Create room',()=>createRoom()),btn('Join with code',()=>joinView()));
+  acts.append(btn('🏆 Weekly event',()=>eventView(),'onBtn'));
   view([el('h1','','Online race'),el('p','sub','Race up to 3 other squirrels down the same slope. You keep every acorn you collect.'),
     el('p','onNote','Your racing name'),nameRow(),acts,
     el('p','onNote','Voice chat is only in private rooms, with friends who have your code. Your mic stays off until you tap it.'),
@@ -611,6 +612,7 @@ NO.onFinish=function(nuts){
 };
 function resultsView(){
   if(!room||!room.race)return;hideStand();
+  if(room.event)return eventResults();
   NG.raceHold();
   const race=room.race,rows=[];
   for(const id of race.ids){const f=room.fins.get(id);const nm=id===ME.id?ME.name:(rivals.get(id)||{}).name||'Squirrel';rows.push({id,nm,f,bot:rivals.get(id)&&rivals.get(id).bot,left:rivals.get(id)&&rivals.get(id).left});}
@@ -629,6 +631,54 @@ function resultsView(){
   ov.classList.remove('hidden');
   view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
     humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
+}
+
+// ---------- weekly event: one special track a week, its own leaderboard, a prize hat ----------
+// Everyone gets the same track all week (seed and world come from the week). Score = acorns in one run.
+// Collecting EVENT.goal acorns on it wins the Champion laurel hat (index.html: SHOP hats 'laurel', NG.giveItem).
+const EVENT={goal:250,hat:'laurel'};
+function eventInfo(){
+  const w=isoWeek(),n=parseInt(w.slice(6),10)||1;let h=2166136261;for(const ch of'acorn-event-'+w)h=Math.imul(h^ch.charCodeAt(0),16777619);
+  const world=n%NG.worlds.length,d=new Date(),day=d.getUTCDay()||7,ends=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+8-day);
+  return{week:w,seed:(h>>>0)%2147483647,world,level:world+6,name:NG.worlds[world],ends};
+}
+function endsIn(ms){const h=Math.max(1,Math.round((ms-Date.now())/36e5));return h>=48?Math.round(h/24)+' days':h+' hours';}
+const hasPrize=()=>NG.owns?NG.owns('hats',EVENT.hat):ME.prize===EVENT.hat;
+async function eventView(){
+  const e=eventInfo();if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
+  const list=el('ul','onList');list.append(el('li','',online()?'Loading…':'The leaderboard needs an internet connection.'));
+  const mine=el('p','onNote',ME.ev.best?'Your best this week: 🌰 '+ME.ev.best:'You haven’t raced this week’s track yet.');
+  const acts=el('div','onActs');acts.append(btn('▶ Play',()=>eventRace(),'onBtn'),btn('Back',menuView,'onSoft'));
+  view([el('h1','','🏆 Weekly event'),el('p','sub',e.name+' Cup · ends in '+endsIn(e.ends)),
+    el('p','onHint',hasPrize()?'You won the Champion laurel 🏆. Keep climbing the board!':'Collect '+EVENT.goal+' acorns on this track in one run to win the Champion laurel hat. It can’t be bought.'),
+    list,mine,el('p','onNote','Everyone races the same track this week. Your best run counts. A new track every Monday.'),acts]);
+  if(!online())return;
+  try{const d=await board('event','week');list.replaceChildren();
+    if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
+    for(const r of d.top.slice(0,10)){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl','🌰 '+r.value));list.append(li);}
+    if(d.me&&!d.top.slice(0,10).some(r=>r.me)){const li=el('li','me');li.append(el('span','rk','#'+d.me.rank),el('span','nm',d.me.name),el('span','vl','🌰 '+d.me.value));list.append(li);}
+  }catch(err){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
+}
+async function eventRace(){
+  if(room)await leaveRoom();
+  const e=eventInfo();
+  room={code:'EVENT',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,event:e,
+    send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
+  room.race={seed:e.seed,world:e.world,level:e.level,ids:[ME.id],k:1,start:0,my:null,firstFin:0};
+  beginCountdown(3000);
+}
+function eventResults(){
+  const race=room.race,e=room.event,nuts=race.my?race.my.nuts:0;NG.raceHold();
+  if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
+  const better=nuts>ME.ev.best;if(better){ME.ev.best=nuts;saveMe();if(!race.counted){race.counted=true;submit('event',nuts);}}
+  let won=false;if(nuts>=EVENT.goal&&!hasPrize()&&NG.giveItem&&NG.giveItem('hats',EVENT.hat)){won=true;ME.prize=EVENT.hat;saveMe();NG.sfx&&NG.sfx(880,.3,'triangle');}
+  const acts=el('div','onActs');
+  acts.append(btn('Race again',()=>eventRace(),'onBtn'),btn('Leaderboard',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');eventView();},'onSoft'),
+    btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
+  ov.classList.remove('hidden');
+  view([el('h1','',won?'🏆 You won the Champion laurel!':better?'New best!':'Run complete'),
+    el('p','sub','You collected '+nuts+' acorns on the '+e.name+' Cup. They are in your shop.'),
+    el('p','onHint',won?'It’s on your head now. Find it in the shop under Hats.':hasPrize()?'Your best this week: 🌰 '+ME.ev.best:'Collect '+EVENT.goal+' acorns in one run to win the Champion laurel. Your best: 🌰 '+ME.ev.best),acts]);
 }
 
 // ---------- solo runs feed the "Best run" board ----------
