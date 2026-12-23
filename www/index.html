@@ -312,7 +312,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div id="shop" class="hidden" role="dialog" aria-label="Acorn shop">
 <div class="shopTop"><h2>Acorn shop</h2><span class="bal" id="bal">0</span><span class="bal gbal" aria-label="Diamonds">💎 <span class="gmN">0</span></span><button id="shopClose">Done</button></div>
 <div class="tabs" role="tablist">
-<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="gems" aria-selected="false">💎 Diamonds</button><button role="tab" data-tab="legend" aria-selected="false">👑 Legendary</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="upg">Upgrades</button>
+<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="gems" aria-selected="false">💎 Diamonds</button><button role="tab" data-tab="legend" aria-selected="false">👑 Legendary</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="planes">Planes</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="upg">Upgrades</button>
 </div>
 <div class="grid" id="grid"></div>
 </div>
@@ -1222,7 +1222,7 @@ const PLANES={},planeG=id=>{const g=new T.Group();plane.add(g);PLANES[id]=g;g.vi
  bake(pA);pA.add(prop);prop.position.set(0,.62,-1.5);const hub=new T.Group();hub.add(pt(new T.ConeGeometry(.17,.4,10),0x5a3a22,0,0,-.12,1,1,1,-Math.PI/2,0,0));
  for(const s of[-1,1])hub.add(pt(new T.SphereGeometry(.5,10,6),0xd9a45a,0,s*.5,0,.24,1,.09));bake(hub);prop.add(hub);
  propDisc=new T.Mesh(new T.CircleGeometry(1.02,28),new T.MeshBasicMaterial({color:0xfff2d8,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}));prop.add(propDisc);}
-// more planes, bought with diamonds. They only look different: every plane flies the same
+// more planes, from the shop. They only look different: every plane flies the same
 const planeWheels=(g,c)=>{for(const s of[-1,1]){g.add(pt(new T.CylinderGeometry(.045,.045,.5,6),0x3a2a22,s*.42,.12,-.35,1,1,1,0,0,s*.35));g.add(pt(new T.SphereGeometry(.2,12,8),c,s*.52,-.1,-.35,.6,1,1));}};
 const planeSeat=(g,c,y)=>g.add(pt(new T.TorusGeometry(.42,.08,8,24),c,0,y||1.1,.16,1,1,1,Math.PI/2,0,0));
 // a see-through wing that beats: s is the side, a the sweep towards the back
@@ -1253,9 +1253,55 @@ const bugWing=(g,m,s,y,z,len,w,a,ph)=>{const p=new T.Group();p.position.set(s*.3
  for(const s of[-1,1]){g.add(pt(new T.SphereGeometry(.18,10,8),0xffb03a,s*.16,1.1,3.12,.5,.35,1.4,-.2,s*.5,0));g.add(pt(new T.SphereGeometry(.34,18,14),0xff6a5a,s*.27,.82,-1.26));g.add(pt(new T.SphereGeometry(.09,8,6),0xffffff,s*.31,.98,-1.53));
   bugWing(g,wm,s,1,-.5,2.75,.36,-.12,0);bugWing(g,wm,s,.95,.35,2.45,.4,.3,1.3);}
  g.add(pt(new T.SphereGeometry(.32,16,12),teal,0,.58,-1.2));planeSeat(g,deep);planeWheels(g,0xffb03a);bake(g,true);}
+// parts that turn or flicker: g turns round z (v = radians a second), or f = a flame that grows and shrinks
+const SPINS=[],spinG=(par,x,y,z,v)=>{const g=new T.Group();g.position.set(x,y,z);par.add(g);SPINS.push({g,v});return g;};
+const beat=(par,s,x,y,z,sp,amp,rest)=>{const g=new T.Group();g.position.set(s*x,y,z);par.add(g);FLAPS.push({g,s,ph:0,sp,amp,rest});return g;}; // a slow bird wing
+{ // Red biplane
+ const g=planeG('biplane'),red=0xd8322a,cream=0xfff0d8,wood=0x8a5a34;
+ g.add(pt(new T.CylinderGeometry(.56,.24,2.6,20),red,0,.62,.3,1,1,.95,-Math.PI/2,0,0));g.add(pt(new T.SphereGeometry(.24,14,10),red,0,.62,1.6));
+ g.add(pt(new T.CylinderGeometry(.575,.545,.22,20),cream,0,.62,.86,.77,1,.74,-Math.PI/2,0,0));
+ g.add(pt(new T.CylinderGeometry(.5,.6,.42,20),0x5a626e,0,.62,-1.18,1,1,.95,-Math.PI/2,0,0));g.add(pt(new T.CylinderGeometry(.36,.36,.06,18),0x2a2e36,0,.62,-1.4,1,1,1,-Math.PI/2,0,0));
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;g.add(pt(new T.CylinderGeometry(.09,.09,.24,8),0xb8c0ca,Math.cos(a)*.52,.62+Math.sin(a)*.5,-1.16,1,1,1,0,0,a-Math.PI/2));}
+ for(const[y,l]of[[.3,2.15],[1.98,2.4]]){g.add(pt(new T.BoxGeometry(l*2-.6,.1,.86),red,0,y,-.42));
+  for(const s of[-1,1]){g.add(pt(new T.CylinderGeometry(.43,.43,.1,20),red,s*(l-.3),y,-.42));g.add(pt(new T.BoxGeometry(.3,.115,.88),cream,s*(l-.85),y,-.42));}}
+ for(const s of[-1,1]){for(const z of[-.72,-.12])g.add(pt(new T.CylinderGeometry(.045,.045,1.7,7),wood,s*1.5,1.14,z));g.add(pt(new T.CylinderGeometry(.04,.04,1.05,7),wood,s*.42,1.48,-.62,1,1,1,0,0,s*.12));
+  g.add(pt(new T.CylinderGeometry(.34,.34,.07,18),red,s*.42,.74,1.55));}
+ g.add(pt(new T.BoxGeometry(.8,.07,.5),red,0,.74,1.62));g.add(pt(new T.CylinderGeometry(.36,.36,.07,18),cream,0,1.06,1.6,1,1,1,0,0,Math.PI/2));g.add(pt(new T.BoxGeometry(.07,.42,.5),cream,0,.82,1.64));
+ planeSeat(g,wood);planeWheels(g,0x2a2e36);bake(g,true);
+ const p=spinG(g,0,.62,-1.5,22);p.add(pt(new T.ConeGeometry(.14,.32,10),cream,0,0,-.1,1,1,1,-Math.PI/2,0,0));for(const s of[-1,1])p.add(pt(new T.SphereGeometry(.45,10,6),wood,0,s*.46,0,.26,1,.1));bake(p);
+ const d=new T.Mesh(new T.CircleGeometry(.95,28),new T.MeshBasicMaterial({color:0xfff2d8,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}));p.add(d);}
+{ // Ladybug: two red wing cases held open over beating wings
+ const g=planeG('ladybug'),dark=0x241a1c,red=0xe0301e,wm=new T.MeshLambertMaterial({color:0xf0faff,transparent:true,opacity:.66,depthWrite:false});
+ g.add(pt(new T.SphereGeometry(1,24,16),dark,0,.55,.2,.74,.46,1.2));g.add(pt(new T.SphereGeometry(.5,20,14),dark,0,.66,-1.12,1,.86,.8));
+ for(const s of[-1,1]){const c=new T.Group();c.position.set(s*.34,.78,-.15);c.rotation.set(-.1,-s*.32,-s*.42);g.add(c);
+  c.add(pt(new T.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),red,s*.2,0,.72,.52,.5,1.1));for(const[x,z]of[[.08,.1],[.36,.5],[.02,.75],[.34,1.1],[.1,1.4]]){const u=(x-.2)/.52,w=(z-.72)/1.1,h=Math.sqrt(Math.max(0,1-u*u-w*w));c.add(pt(new T.SphereGeometry(.13,10,7),dark,s*x,h*.5,z,1,.35,1,w*.5,0,-s*u*.7));}bake(c);
+  g.add(pt(new T.SphereGeometry(.15,12,9),0xffffff,s*.23,.84,-1.42,1,1.2,.6));g.add(pt(new T.SphereGeometry(.075,10,7),0x14100c,s*.22,.85,-1.51,1,1.2,.6));g.add(pt(new T.SphereGeometry(.11,8,6),0xffffff,s*.4,.66,-1.3,.7,1,.8));
+  g.add(pt(new T.CylinderGeometry(.03,.03,.46,6),dark,s*.18,1.2,-1.28,1,1,1,-.45,0,-s*.4));g.add(pt(new T.SphereGeometry(.09,10,8),red,s*.28,1.4,-1.39));
+  bugWing(g,wm,s,.9,-.1,2.5,.5,.16,0);bugWing(g,wm,s,.84,.5,1.9,.42,.5,.7);}
+ planeSeat(g,0x5a2a22,1.02);planeWheels(g,dark);bake(g,true);}
+{ // Toucan
+ const g=planeG('toucan'),blk=0x20222e,wht=0xfff8ea,org=0xff9420;
+ g.add(pt(new T.SphereGeometry(1,24,18),blk,0,.6,.2,.62,.56,1.3));g.add(pt(new T.SphereGeometry(.5,20,14),blk,0,.82,-1.05));g.add(pt(new T.SphereGeometry(.46,18,14),wht,0,.66,-1.12,.98,.9,.92));
+ g.add(pt(new T.SphereGeometry(1,20,14),org,0,.8,-1.86,.2,.27,.72,-.14,0,0));g.add(pt(new T.SphereGeometry(1,20,14),0xffc93a,0,.93,-1.84,.13,.17,.66,-.14,0,0));g.add(pt(new T.SphereGeometry(.17,12,9),blk,0,.68,-2.44,.8,.9,1));
+ for(const s of[-1,1]){g.add(pt(new T.SphereGeometry(.17,14,10),0x3aa8e0,s*.36,1,-1.32,.6,1,1));g.add(pt(new T.SphereGeometry(.09,10,8),0x14100c,s*.44,1.01,-1.36,.6,1,1));g.add(pt(new T.SphereGeometry(.03,6,5),0xffffff,s*.49,1.05,-1.39));
+  const w=beat(g,s,.42,.78,-.1,170,.26,.1);[[blk,2.3,.36,0],[0x2a3a6a,2.05,.3,.26],[0x2f8fd0,1.75,.26,.5]].forEach(([c,l,q,z],i)=>w.add(pt(new T.SphereGeometry(1,18,8),c,s*l*.47,-i*.02,z,l/2,.06,q,0,-s*(.08+i*.1),0)));for(let i=0;i<3;i++)w.add(pt(new T.SphereGeometry(1,10,6),blk,s*(2.05-i*.12),-.01,.12+i*.2,.42,.045,.11,0,-s*(.3+i*.16),0));bake(w);
+  g.add(pt(new T.SphereGeometry(1,12,7),s>0?0xe03a2a:blk,s*.16,.66,1.75,.17,.06,.62,.12,s*.16,0));}
+ g.add(pt(new T.SphereGeometry(1,12,7),0xe03a2a,0,.62,1.5,.26,.12,.4));planeSeat(g,org,1.06);planeWheels(g,org);bake(g,true);}
+{ // Star rocket (diamonds)
+ const g=planeG('rocket'),wht=0xf6f4ff,vio=0x7a4cd8,gold=0xffc93a;
+ g.add(pt(new T.LatheGeometry([[0,-1.75],[.2,-1.55],[.4,-1.1],[.55,-.5],[.6,.1],[.56,.75],[.42,1.35],[0,1.36]].map(p=>new T.Vector2(...p)),26),wht,0,.62,0,1,1,.95,Math.PI/2,0,0));
+ g.add(pt(new T.LatheGeometry([[0,-1.79],[.21,-1.57],[.41,-1.11],[.415,-1.05]].map(p=>new T.Vector2(...p)),26),vio,0,.62,0,1.02,1,.97,Math.PI/2,0,0));
+ for(const z of[-.62,.92])g.add(pt(new T.TorusGeometry(z<0?.545:.535,.045,8,26),gold,0,.62,z,1,.95,1));g.add(pt(new T.CylinderGeometry(.3,.42,.3,18),0x5a5f74,0,.62,1.45,1,1,1,-Math.PI/2,0,0));
+ const fin=new T.Shape();fin.moveTo(0,-.55);fin.quadraticCurveTo(1.15,-.1,1.35,1.05);fin.quadraticCurveTo(.7,.55,0,.75);const fg=new T.ExtrudeGeometry(fin,{depth:.09,bevelEnabled:false,curveSegments:10});fg.rotateX(Math.PI/2);
+ for(const a of[0,Math.PI,Math.PI/2]){const q=new T.Group();q.position.set(0,.62,.72);q.rotation.z=a;if(a===Math.PI/2)q.scale.set(.62,1,1);g.add(q);const m=mk(fg,vio);m.position.set(.45,.045,0);q.add(m);q.add(pt(new T.SphereGeometry(.11,10,8),gold,1.78,0,1.05));bake(q);}
+ const st=new T.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,r=i%2?.1:.23;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r);}const sg=new T.ExtrudeGeometry(st,{depth:.05,bevelEnabled:false});
+ for(const s of[-1,1]){g.add(pt(sg,gold,s*.585,.66,-.1,1,1,1,0,s*Math.PI/2,0));g.add(pt(new T.TorusGeometry(.17,.045,8,18),gold,s*.44,.78,-.95,1,1,1,0,s*1.15,0));g.add(pt(new T.SphereGeometry(.16,14,10),0x7ae0ff,s*.42,.78,-.94,.5,1,1,0,s*.3,0));}
+ planeSeat(g,vio);bake(g,true);
+ const f=new T.Group();f.position.set(0,.62,1.58);g.add(f);SPINS.push({g:f,f:1});for(const[c,r,l]of[[0xff7a1f,.3,1.25],[0xffd34a,.2,.85],[0xffffff,.11,.5]]){const m=new T.Mesh(new T.ConeGeometry(r,l,14),new T.MeshBasicMaterial({color:c,transparent:true,opacity:l>1?.6:.9,depthWrite:false}));m.rotation.x=Math.PI/2;m.position.z=l/2;m.renderOrder=l>1?1:l>.6?2:3;f.add(m);}}
 plane.traverse(o=>{if(o.isMesh&&o!==propDisc&&!o.material.transparent)o.castShadow=true;});
 const showPlane=id=>{for(const k in PLANES)PLANES[k].visible=k===(PLANES[id]?id:'acorn');};
-const flapPlane=now=>{for(const w of FLAPS)if(w.g.parent.visible)w.g.rotation.z=w.s*(.1+Math.sin(now/26+w.ph)*.3);};
+const flapPlane=now=>{for(const w of FLAPS)if(w.g.parent.visible)w.g.rotation.z=w.s*((w.rest||.1)+Math.sin(now/(w.sp||26)+w.ph)*(w.amp||.3));
+ for(const p of SPINS)if(p.g.parent.visible){if(p.f){const k=1+Math.sin(now/38)*.14+Math.sin(now/17)*.08;p.g.scale.set(.94+k*.06,.94+k*.06,k);}else p.g.rotation.z=now/1000*p.v%6.2832;}};
 function setPlane(on){sled.visible=!on;if(on)P.add(plane);else P.remove(plane);HY=on?1.3:.62;hog.position.set(0,HY,on?.12:.25);HATS.goggles.visible=D.eq.hats==='goggles'||(on&&D.eq.hats==='none');} // a pilot needs goggles
 // things in the sky
 const hoop=share(()=>{const g=G(),m=new T.Mesh(new T.TorusGeometry(RING,.15,10,40),new T.MeshToonMaterial({color:0xffc928,emissive:0x6a4000}));g.add(m);const b=G();for(let i=0;i<10;i++){const a=i/10*Math.PI*2;b.add(pt(new T.SphereGeometry(.2,8,6),i%2?0xe0492a:0x6fae3f,Math.cos(a)*RING,Math.sin(a)*RING,.05,1.5,.65,.8,0,0,a));}bake(b);g.add(b);return g;}); // a wreath of autumn leaves
@@ -1327,6 +1373,7 @@ let hum=null;function flyHum(on,sp){if(!AU||(!on&&!hum))return;const t=ac.curren
 
 // state
 let airT=0,bonked=false,Y=0,air=false,squash=0,shake=0,camY=5,lookY=1,pitch=0,camX=0,st='menu',px=0,py=0,pz=0,vy=0,vx=0,v=0,boost=0,dist=0,nuts=0,tx=0,zoneShown=-1,splash=0,banked=0,inv=0,shieldOn=false,megaOn=false,runGain=0,nutsF=0,doubled=false,adRevived=false,busy=false,revivedOnce=false;
+const ROUND=4000,rounds=n=>Math.round(n*ROUND/10)*10; // what one good round pays; the full rule is under the list
 const SHOP={
  sleds:[{id:'wood',name:'Oak sled',desc:'Trusty, sturdy, a little scuffed.',price:0,deck:0xb5542a,run:0x3b2a1c},
   {id:'maple',name:'Maple racer',desc:'Leaf red with golden rails.',price:150,deck:0xd23a1c,run:0xe2b13c},
@@ -1371,8 +1418,9 @@ const SHOP={
   {id:'prism',name:'Crystal sparkle',desc:'Pink, violet and icy glitter floats up behind you.',gems:300,c:[0xff9fe6,0xc79aff,0x9ff0ff,0xffffff,0x9ff0ff,0xc79aff],spark:[0xffffff,0xffb0ec,0xa8f4ff]},
   {id:'embers',name:'Phoenix embers',desc:'Glowing embers rise behind you.',legend:true,price:1,c:[0xe8341a,0xf0501c,0xff7a1f,0xffa030,0xffcf4a,0xffa030,0xff7a1f,0xf0501c],spark:[0xffcf4a,0xff7a1f,0xfff0b0]},
   {id:'aurora',name:'Northern lights',desc:'Green, blue and violet lights rise behind you.',legend:true,premium:'dragon_pack',c:[0x4af0b0,0x4ad8e0,0x5aa8ff,0x8a7aff,0xc07aff,0x8a7aff,0x5aa8ff,0x4ad8e0],spark:[0x9ff0ff,0x8affc8,0xd8b0ff]}],
- planes:[{id:'acorn',name:'Acorn plane',desc:'Oak-leaf wings, in the colour of your sled.',price:0},{id:'bee',name:'Honeybee',desc:'Stripes, feelers and very busy wings.',gems:200},
-  {id:'paper',name:'Paper dart',desc:'Folded from an airmail letter.',gems:200},{id:'dragonfly',name:'Dragonfly',desc:'Four long wings and big coral eyes.',gems:200}],
+ planes:[{id:'acorn',name:'Acorn plane',desc:'Oak-leaf wings, in the colour of your sled.',price:0},
+  {id:'biplane',name:'Red biplane',desc:'Two wings and a shiny old engine.',price:rounds(6),rank:200},{id:'ladybug',name:'Ladybug',desc:'Seven spots, more or less.',price:rounds(9),rank:300},{id:'toucan',name:'Toucan',desc:'A big beak and slow, wide wings.',price:rounds(14),rank:500},
+  {id:'bee',name:'Honeybee',desc:'Stripes, feelers and very busy wings.',gems:200},{id:'paper',name:'Paper dart',desc:'Folded from an airmail letter.',gems:200},{id:'dragonfly',name:'Dragonfly',desc:'Four long wings and big coral eyes.',gems:200},{id:'rocket',name:'Star rocket',desc:'Gold stars and a real flame.',gems:300}],
  power:[{id:'shield',name:'Bubble shield',desc:'Bounce off one bump in a run.',price:60},{id:'head',name:'Head start',desc:'Rocket off the line and smash through anything for 3 s.',price:50},
   {id:'mega',name:'Mega magnet',desc:'Pulls in acorns from far away for one run.',price:70},{id:'revive',name:'Second chance',desc:'Keep sliding after a crash.',price:120}],
  upg:[{id:'magnet',name:'Acorn magnet',desc:'Pull in acorns from a little farther each level.',costs:[80,160,300,500,800]},
@@ -1385,7 +1433,6 @@ const SHOP={
 // real round (1,232 on level 7, with the old limit of 3 flips) was used. A new player gets 200 to 400 a round, so the cheapest scarves stay at about 2 of those.
 // Rules: one good round never buys a sled; all upgrades together stay under 150,000; +8 energy costs one good round.
 // Price new things with rounds(how many good rounds it should take). The multipliers below turn the old list prices into that scale. Owned items are kept.
-const ROUND=4000,rounds=n=>Math.round(n*ROUND/10)*10;
 for(const c of['sleds','hats','scarves','trails'])for(const it of SHOP[c])it.rank=it.price; // rarity labels go by the original price
 const PRICE_X={sleds:40,hats:25,scarves:8,trails:30,power:8},UPG_X=10;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
@@ -1405,6 +1452,10 @@ const SLED_PW={wood:['','Steady and simple.'],maple:['launch','Faster slingshot 
 const SPV={launch:.25,grip:.45,jump:.15,river:1,speed:.07,reach:2.4,pad:.25};
 for(const it of SHOP.sleds){const w=SLED_PW[it.id];if(w){it.pw=w[0];it.power=w[1];it.desc=it.desc.replace(/ ?Earns \+\d+% acorns\./,'');}}
 function SLP(k){if(RACE)return 0;const sl=find('sleds',D.eq.sleds);return sl&&[].concat(sl.pw).includes(k)?SPV[k]:0;}
+// ---- items taken off the shelf: not sold any more, but everything stays with the players who own it ----
+// To bring one back, take its id out of this list. Never delete an item from SHOP: saves and online looks point to it.
+const OFF_SHELF={sleds:[],hats:[],scarves:[],trails:[]};
+const sold=(cat,it)=>!(OFF_SHELF[cat]||[]).includes(it.id),shelf=cat=>SHOP[cat].filter(it=>sold(cat,it)||D.own[cat].includes(it.id));
 const PHOENIX={sleds:'phoenix',hats:'phoenix',scarves:'phoenix',trails:'embers'};
 const PACKS={dragon_pack:{sleds:'frostdragon',hats:'dragonhorns',scarves:'frostdragon',trails:'aurora'},starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
@@ -1795,6 +1846,10 @@ let tab='premium',pv={},shopFrom=null,sumNow=()=>''; // sumNow rebuilds the end 
 const SVG=(b)=>`<svg viewBox="0 0 120 64" aria-hidden="true">${b}</svg>`,hx=n=>'#'+n.toString(16).padStart(6,'0');
 const headSVG=`<ellipse cx="60" cy="44" rx="22" ry="19" fill="#e07a2e"/><path d="M41 32 l-4-14 12 8z M79 32 l4-14-12 8z" fill="#e07a2e"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="#fff0d8"/><circle cx="52" cy="42" r="3.4" fill="#2a1a12"/><circle cx="68" cy="42" r="3.4" fill="#2a1a12"/><circle cx="60" cy="47" r="2" fill="#ff7b8f"/>`;
 const PLANESVG={
+ biplane:'<rect x="6" y="8" width="108" height="8" rx="4" fill="#d8322a"/><rect x="14" y="44" width="92" height="8" rx="4" fill="#d8322a"/><path d="M24 8 h9 v8 h-9z M87 8 h9 v8 h-9z M28 44 h9 v8 h-9z M83 44 h9 v8 h-9z" fill="#fff0d8"/><path d="M22 16 V44 M98 16 V44 M46 16 L51 30 M74 16 L69 30" stroke="#8a5a34" stroke-width="3"/><circle cx="60" cy="36" r="17" fill="#5a626e"/><circle cx="60" cy="36" r="11" fill="#2a2e36"/><rect x="57" y="10" width="6" height="52" rx="3" fill="#b9793f" transform="rotate(32 60 36)"/><circle cx="60" cy="36" r="4.5" fill="#fff0d8"/>',
+ ladybug:'<g fill="#eaf6ff" stroke="#9cc4d8"><ellipse cx="27" cy="26" rx="26" ry="9" transform="rotate(16 27 26)"/><ellipse cx="93" cy="26" rx="26" ry="9" transform="rotate(-16 93 26)"/></g><circle cx="60" cy="17" r="13" fill="#241a1c"/><path d="M53 7 L47 0 M67 7 L73 0" stroke="#241a1c" stroke-width="2.5"/><ellipse cx="60" cy="41" rx="24" ry="22" fill="#e0301e"/><path d="M60 19 V63" stroke="#241a1c" stroke-width="2.5"/><g fill="#241a1c"><circle cx="49" cy="33" r="4.5"/><circle cx="71" cy="33" r="4.5"/><circle cx="46" cy="47" r="4.5"/><circle cx="74" cy="47" r="4.5"/><circle cx="54" cy="56" r="3"/><circle cx="66" cy="56" r="3"/></g><circle cx="55" cy="14" r="4" fill="#fff"/><circle cx="65" cy="14" r="4" fill="#fff"/><circle cx="55.5" cy="13" r="2" fill="#241a1c"/><circle cx="64.5" cy="13" r="2" fill="#241a1c"/>',
+ toucan:'<path d="M66 34 Q34 2 6 8 Q14 30 50 46z" fill="#20222e"/><path d="M60 38 Q36 18 18 18 Q28 34 52 44z" fill="#2f8fd0"/><path d="M34 54 L10 60 L16 48z" fill="#e03a2a"/><ellipse cx="56" cy="44" rx="30" ry="14" fill="#20222e" transform="rotate(-14 56 44)"/><circle cx="82" cy="28" r="14" fill="#20222e"/><path d="M76 42 a14 14 0 0 0 19-9 l-13-1z" fill="#fff8ea"/><path d="M92 20 Q114 18 116 38 Q104 32 93 34z" fill="#ff9420"/><path d="M111 27 Q116 31 116 38 L109 34.5z" fill="#20222e"/><circle cx="84" cy="24" r="5" fill="#3aa8e0"/><circle cx="85" cy="24" r="2.5" fill="#14100c"/>',
+ rocket:'<g transform="rotate(62 60 32)"><path d="M52 58 L60 82 L68 58z" fill="#ff7a1f"/><path d="M56 58 L60 71 L64 58z" fill="#ffd34a"/><path d="M47 34 Q28 44 30 62 L49 54z M73 34 Q92 44 90 62 L71 54z" fill="#7a4cd8"/><path d="M60 -16 Q80 8 71 58 H49 Q40 8 60 -16z" fill="#f6f4ff" stroke="#c8c0e8" stroke-width="1.5"/><path d="M60 -16 Q69 -5 72 7 H48 Q51 -5 60 -16z" fill="#7a4cd8"/><circle cx="60" cy="20" r="7" fill="#7ae0ff" stroke="#ffc93a" stroke-width="3"/><rect x="48" y="44" width="24" height="4" fill="#ffc93a"/></g>',
  acorn:'<path d="M46 30 Q22 6 6 16 Q16 34 46 36z M70 30 Q94 6 114 16 Q104 34 70 36z" fill="#ffb93c" stroke="#b35f1c" stroke-width="2"/><ellipse cx="58" cy="34" rx="19" ry="21" fill="#c47a34"/><path d="M36 27 a22 17 0 0 1 44 0z" fill="#7a4c28"/><circle cx="58" cy="9" r="4" fill="#5a3a22"/><ellipse cx="58" cy="7" rx="22" ry="2.5" fill="#d9a45a" opacity=".8"/>',
  bee:'<ellipse cx="30" cy="20" rx="27" ry="11" transform="rotate(14 30 20)" fill="#d8f2ff" stroke="#8fc4e0"/><ellipse cx="90" cy="20" rx="27" ry="11" transform="rotate(-14 90 20)" fill="#d8f2ff" stroke="#8fc4e0"/><ellipse cx="60" cy="38" rx="19" ry="23" fill="#ffc928"/><path d="M43 30 h34 v7 h-34z M43 44 h34 l-3 7 h-28z" fill="#3a2618"/><circle cx="53" cy="22" r="3" fill="#2a1a12"/><circle cx="67" cy="22" r="3" fill="#2a1a12"/><path d="M54 16 L48 4 M66 16 L72 4" stroke="#3a2618" stroke-width="2.5"/><circle cx="48" cy="4" r="3" fill="#3a2618"/><circle cx="72" cy="4" r="3" fill="#3a2618"/>',
  paper:'<path d="M108 6 L10 30 L44 40z" fill="#fff" stroke="#b8c6dc" stroke-width="1.5"/><path d="M108 6 L44 40 L48 60z" fill="#dfe7f3" stroke="#b8c6dc" stroke-width="1.5"/><path d="M108 6 L48 42 L84 54z" fill="#fff" stroke="#b8c6dc" stroke-width="1.5"/><path d="M12 30 L44 39" stroke="#e0433a" stroke-width="4" stroke-dasharray="7 7"/><path d="M19 32 L44 39" stroke="#3a7bd5" stroke-width="4" stroke-dasharray="7 7"/>',
@@ -1881,7 +1936,8 @@ function linkBtns(contact){const L=NM.CONFIG.links;return (L.privacy?'<button da
 document.addEventListener('click',e=>{const b=e.target.closest('[data-link]');if(b){const u=NM.CONFIG.links[b.dataset.link];let id='';try{id=JSON.parse(localStorage.getItem('nutmeg-online')||'{}').id||'';}catch(x){}
  NM.openLink(b.dataset.link==='support'?'mailto:'+u+'?subject='+encodeURIComponent('Acorn Rush')+'&body='+encodeURIComponent('\n\n(Player ID, so we can find your leaderboard entry: '+id+')'):u);}});
 const rar=it=>it.gems?['r6','Diamond']:it.legend?['r5','Legendary']:it.premium?['r4','Premium']:it.rank>=400?['r3','Epic']:it.rank>=150?['r2','Rare']:['r1','Common'];
-const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails'};
+const TABN={sleds:'Sleds',hats:'Hats',scarves:'Scarves',trails:'Trails',planes:'Planes'};
+const FLEET={planes:'Nutmeg flies a plane on level 8 and every 5th level after it. All planes fly the same.'};
 let balShown=null,balAnim=0;
 function showBal(){const e=$('bal'),to=D.acorns,from=balShown===null?to:balShown;balShown=to;cancelAnimationFrame(balAnim);if(from===to){e.textContent=to.toLocaleString();return;}
  const d=to-from,t0=performance.now(),tag=document.createElement('span');tag.className='balDelta'+(d>0?' up':'');tag.textContent=(d>0?'+':'−')+Math.abs(d).toLocaleString();e.parentNode.appendChild(tag);setTimeout(()=>tag.remove(),1100);
@@ -1901,7 +1957,7 @@ function itemCard(cat,it){let info='',btn='';
 const CRYSTAL={sleds:'crystal',hats:'crystal',trails:'prism'};
 function renderGems(){const ps=NM.products().filter(p=>p.section==='gems'),cs=Object.keys(CRYSTAL),n=cs.filter(c=>D.own[c].includes(CRYSTAL[c])).length;
  return `<div class="premhead">Crystal collection</div><div class="item wide gemi"><div class="txt"><b>Only for diamonds</b><small>${n} of ${cs.length} pieces collected.</small></div><button class="act own" data-trygem>Try it on</button></div>`+cs.map(c=>itemCard(c,find(c,CRYSTAL[c]))).join('')
-  +`<div class="premhead">Planes</div><div class="item wide"><div class="txt"><small>Nutmeg flies a plane on level 8 and every 5th level after it. All planes fly the same.</small></div></div>`+SHOP.planes.map(it=>itemCard('planes',it)).join('')
+  +`<div class="premhead">Planes</div><div class="item wide"><div class="txt"><small>Nutmeg flies a plane on level 8 and every 5th level after it. All planes fly the same.</small></div></div>`+SHOP.planes.filter(it=>it.gems).map(it=>itemCard('planes',it)).join('')
   +`<div class="premhead">Get diamonds</div>`+ps.map(prodCard).join('')
   +`<div class="item wide"><div class="txt"><b>Earn them for free</b><ul class="gemList"><li>First win against a boss: ${GEM.boss} diamonds</li><li>First 3 stars on a level, up to level ${GEM.last}: 1 diamond</li><li>Every 7th day of your login streak: ${GEM.streak} diamonds</li><li>The goal of the weekly event: ${GEM.event} diamonds</li></ul></div></div>`;}
 function needGems(n){toast('You need '+(n-D.gem.n).toLocaleString()+' more diamonds 💎');tab='gems';renderShop();const e=$('grid').querySelector('[data-pack^=diamonds]')||$('grid').lastElementChild;if(e)e.scrollIntoView({block:'center'});}
@@ -1909,9 +1965,9 @@ function renderLegend(){const cs=Object.keys(PHOENIX),n=cs.filter(c=>D.own[c].in
  return `<div class="premhead">Phoenix set</div><div class="item wide legend"><div class="txt"><b>Buy it with acorns</b><small>${n} of ${cs.length} pieces collected.</small></div><button class="act own" data-tryset>Try it on</button></div>`
   +cs.map(c=>itemCard(c,find(c,PHOENIX[c]))).join('')+`<div class="premhead">Frost dragon set</div>`+(dp?prodCard(dp):'')
   +'<div class="item wide"><div class="txt"><small>Both legendary sleds have the same powers. Sled powers are switched off in online races.</small></div></div>';}
-function renderShop(){showBal();gemUI();document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===tab);const c=b.dataset.tab;if(TABN[c])b.textContent=TABN[c]+' '+D.own[c].filter(i=>find(c,i)).length+'/'+SHOP[c].length;});
+function renderShop(){showBal();gemUI();document.querySelectorAll('[data-tab]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.tab===tab);const c=b.dataset.tab;if(TABN[c])b.textContent=TABN[c]+' '+D.own[c].filter(i=>find(c,i)).length+'/'+shelf(c).length;});
  if(tab==='premium'){$('grid').innerHTML=renderPremium();return;}
- $('grid').innerHTML=tab==='legend'?renderLegend():tab==='gems'?renderGems():SHOP[tab].map(it=>itemCard(tab,it)).join('');}
+ $('grid').innerHTML=tab==='legend'?renderLegend():tab==='gems'?renderGems():(FLEET[tab]?`<div class="item wide"><div class="txt"><small>${FLEET[tab]}</small></div></div>`:'')+(WEAR.includes(tab)?shelf(tab):SHOP[tab]).map(it=>itemCard(tab,it)).join('');}
 // shop preview: nothing may stand between the camera and Nutmeg, and the run's HUD steps aside
 const SHOP_HUD=['hud','prog','kmh','speed','combo','pows','ghostTag','pauseBtn','zone'];let shopHid=[],shopHud=[];
 function clearShopView(){P.position.x=Math.max(-2.5,Math.min(2.5,P.position.x));const x=P.position.x,z=P.position.z;shopHid=[];for(const ob of objs){if(!ob.o||!ob.o.visible)continue;if(ob.z>z-7&&ob.z<z+9&&Math.abs(ob.x-x)<4.5){ob.o.visible=false;shopHid.push(ob);}}
@@ -2173,7 +2229,7 @@ function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop],[data
 const UNLOCKS={1:'🛒 The acorn shop is open!',2:'🎯 Daily missions and the lucky spin are unlocked!'};
 function countRun(){if(runCounted)return;runCounted=true;const before=D.runs||0;D.runs=before+1;if(UNLOCKS[D.runs])setTimeout(()=>toast(UNLOCKS[D.runs]),1100);gateUI();setTimeout(askReminders,3000);}
 // ---- always show the next goal on the end screen ----
-function nextBuy(){let best=null,bt=null;for(const tab of['sleds','hats','scarves','trails'])for(const it of SHOP[tab]){if(it.premium||it.event||!it.price||D.own[tab].includes(it.id))continue;if(!best||it.price<best.price){best=it;bt=tab;}}nextBuyTab=bt;return best;}
+function nextBuy(){let best=null,bt=null;for(const tab of['sleds','hats','scarves','trails'])for(const it of SHOP[tab]){if(it.premium||it.event||!it.price||!sold(tab,it)||D.own[tab].includes(it.id))continue;if(!best||it.price<best.price){best=it;bt=tab;}}nextBuyTab=bt;return best;}
 let nextBuyTab=null;
 function nearMiss(){const left=Math.round(Math.max(0,LEN+pz)*.5);if(-pz/LEN>=.7)return 'So close! Only '+left+' m from the finish!';
  const b=loadGhost(level);if(b){const s=b.s;for(let i=2;i<s.length;i+=4)if(s[i]<=pz){const d=runT-((i-2)/4+1)*GDT;if(Math.abs(d)<2)return d<=0?'You were '+(-d).toFixed(1)+' s ahead of your best!':'Only '+d.toFixed(1)+' s off your best!';break;}}
@@ -2321,7 +2377,7 @@ window.NG={W,worlds:ZONES.map(z=>z.name),tv:2, // tv: track version. 2 knows the
  state:()=>({x:px,h:air?Math.max(0,py):0,z:pz,vx,sp:st==='play'&&!isDown()?v+boost:0,bonk:performance.now()<bonkT,nuts}),
  look:()=>Object.assign({},D.eq),
  deckColor:eq=>(find('sleds',eq&&eq.sleds)||SHOP.sleds[0]).deck,
- randomLook:()=>{const r=a=>a[(Math.random()*a.length)|0].id;return{sleds:r(SHOP.sleds.filter(i=>!i.premium&&!i.legend&&!i.gems)),hats:r(SHOP.hats.filter(i=>!i.premium&&!i.event&&!i.legend&&!i.gems)),scarves:r(SHOP.scarves.filter(i=>!i.premium&&!i.legend))};},
+ randomLook:()=>{const r=a=>a[(Math.random()*a.length)|0].id;return{sleds:r(SHOP.sleds.filter(i=>sold('sleds',i)&&!i.premium&&!i.legend&&!i.gems)),hats:r(SHOP.hats.filter(i=>sold('hats',i)&&!i.premium&&!i.event&&!i.legend&&!i.gems)),scarves:r(SHOP.scarves.filter(i=>sold('scarves',i)&&!i.premium&&!i.legend))};},
  owns:(cat,id)=>!!(D.own[cat]&&D.own[cat].includes(id)),
  giveItem(cat,id){if(!D.own[cat]||!find(cat,id))return false;if(!D.own[cat].includes(id))D.own[cat].push(id);D.eq[cat]=id;saveD();applyLook();return true;}, // weekly event prize
  eventGems:GEM.event,eventPaid:w=>w<=D.gem.ev, // weekly event: diamonds once a week for reaching the goal
