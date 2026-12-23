@@ -16,7 +16,7 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | Product ID | Type | Gives | Suggested price |
 |---|---|---|---|
 | `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $9.99 |
-| `starter_pack` | Non-consumable | Remove ads + 2,000 acorns + 3 of each power-up | $3.99 |
+| `starter_pack` | Non-consumable | Remove ads + 10,000 acorns + 3 of each power-up | $3.99 |
 | `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
 | `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
 | `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
@@ -26,13 +26,13 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | `ninja_pack` | Non-consumable | Shadow sled (+10%), Ninja headband, Ninja-night scarf, Smoke trail | $2.99 |
 | `holiday_pack` | Non-consumable | Candy-cane sled (+10%), Santa hat, Peppermint scarf, Snowflake trail | $2.99 |
 | `trail_pack` | Non-consumable | Rainbow, Fire and Hearts trails | $1.99 |
-| `acorns_pouch` | Consumable | 1,000 acorns | $0.99 |
-| `acorns_basket` | Consumable | 3,500 acorns | $2.99 |
-| `acorns_chest` | Consumable | 10,000 acorns | $6.99 |
-| `acorns_vault` | Consumable | 30,000 acorns | $14.99 |
+| `acorns_pouch` | Consumable | 5,000 acorns | $0.99 |
+| `acorns_basket` | Consumable | 17,500 acorns | $2.99 |
+| `acorns_chest` | Consumable | 50,000 acorns | $6.99 |
+| `acorns_vault` | Consumable | 150,000 acorns | $14.99 |
 | `powerup_box` | Consumable | 5 of every power-up | $1.99 |
 | `revive_pack` | Consumable | 5 second chances | $0.99 |
-| `nutmeg_club` | Auto-renewing subscription (1 month) | 300 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
+| `nutmeg_club` | Auto-renewing subscription (1 month) | 1,500 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
 
 Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs with a ⭐ Premium button that jumps to their pack.
 "Restore purchases" (required by Apple) is at the bottom of the Premium tab. Purchases are saved with the rest of the game in `localStorage` `nutmeg-save`.
