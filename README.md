@@ -99,6 +99,13 @@ After editing anything in `www/`, run `npx cap sync`.
 
 Optional: purchases are trusted on the device. If you want server-side receipt checks against cheaters, set `store.validator` in `monetize.js` (for example with iaptic.com).
 
+## Game statistics
+
+- `www/stats.js` counts things on the phone (tries, crashes and where on the track, runs abandoned by closing the app, levels reached, play time, returning players, energy running out, acorns earned and spent, bonus videos watched) and posts the totals to `/stats` on the game server. `server/index.tsx` adds them to daily totals in the `stats` table.
+- Anonymous by design: no player or device ID is sent, "came back after N days" is worked out on the phone, and we store no IP address (Railway's own connection logs do hold them for a while). Keep it that way: PRIVACY.md and Apple's privacy answers depend on it.
+- On by default, with a switch in Settings. TestFlight and simulator copies are counted separately from App Store players; a plain browser counts nothing.
+- Results: `https://<game server>/stats#<STATS_KEY>`. `STATS_KEY` is a variable on the server; never put it in this public repo.
+
 ## Online play: races, voice chat and leaderboards
 
 **What players get** (🏁 Online race and 🏆 Leaderboards buttons on the start and game-over cards):
