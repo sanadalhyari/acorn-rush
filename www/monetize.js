@@ -85,6 +85,9 @@
   let AdMob = null, runsSinceAd = 0, lastInterAt = 0, runs = 0;
   const units = () => CONFIG.ads[platform] || CONFIG.ads.android;
 
+  /** Resolves with the promise's value, or rejects after ms so a stuck native call can't freeze ad setup. */
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
+
   // Age group from the one-time birth-year question. Only the group is saved, never the year:
   // 'kid' (may be under 13): child-safe ads, no tracking prompt, no voice chat.
   // 'teen' (may be under 16): no personalised ads and no tracking prompt. 'adult': everything.
@@ -101,6 +104,19 @@
     NM.voiceAllowed = age !== 'kid';
     if (native) initAds();
   };
+  // Some places (Texas, for example) require apps to use the age group that Apple provides. There it
+  // replaces the birth-year question. It is read on every start and never saved.
+  let ageChecked = !(native && platform === 'ios');
+  let inited = false; // set by NM.init, so ads never start before the game's hooks are in place
+  NM.ageReady = ageChecked ? Promise.resolve() : (async () => {
+    await null; // let the rest of this file load first
+    try {
+      const r = await withTimeout(plugin('AcornAge').check(), 6000, 'age check');
+      if (r && r.required && /^(kid|teen|adult)$/.test(r.group)) { age = r.group; NM.voiceAllowed = age !== 'kid'; }
+    } catch (e) { log('age check', (e && e.message) || e); }
+    ageChecked = true;
+    initAds();
+  })();
 
   let adsStarted = false;
   // ---- ad status, shown on screen in TestFlight and simulator copies so problems can be reported
@@ -129,11 +145,9 @@
     }
     el.textContent = 'Ads (TestFlight only): ' + (CONFIG.testAds ? 'test' : 'REAL') + ', video ' + (NM._rewardReady ? 'READY' : 'not ready') + '\n' + NM.adSteps.join('\n');
   }
-  /** Resolves with the promise's value, or rejects after ms so a stuck native call can't freeze ad setup. */
-  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]);
 
   async function initAds() {
-    if (!native || adsStarted || !age) return; // no ads or tracking before the age question is answered
+    if (!native || !inited || adsStarted || !ageChecked || !age) return; // no ads or tracking before the age question is answered
     const young = age !== 'adult';
     adsStarted = true;
     AdMob = plugin('AdMob');
@@ -335,6 +349,7 @@
   // ============================================================ START
   NM.init = function (h) {
     hooks = Object.assign(hooks, h || {});
+    inited = true;
     // Never let a plugin problem stop the game from starting.
     const tryStore = () => { try { return initStore(); } catch (e) { log('store init failed', e); return false; } };
     if (!native) { hooks.onChange(); return; }

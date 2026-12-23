@@ -1,6 +1,9 @@
 import SwiftUI
 import WebKit
 import Capacitor
+#if canImport(DeclaredAgeRange)
+import DeclaredAgeRange
+#endif
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -19,6 +22,10 @@ final class AcornBridgeViewController: CAPBridgeViewController {
         Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
     }
 
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AcornAgePlugin())
+    }
+
     // Capacitor replaces the configuration's userContentController after webViewConfiguration(for:)
     // returns, which silently dropped this script in builds 6 to 9. Add it here instead, once the
     // final controller is in place and just before the web view is made.
@@ -33,5 +40,49 @@ final class AcornBridgeViewController: CAPBridgeViewController {
                                   injectionTime: .atDocumentStart, forMainFrameOnly: true)
         configuration.userContentController.addUserScript(script)
         return super.webView(with: frame, configuration: configuration)
+    }
+}
+
+/// Reads the age group that Apple provides in places whose law requires it (Texas, for example).
+/// Elsewhere it answers required = false without showing anything, and the game asks for a birth year.
+/// Needs the com.apple.developer.declared-age-range entitlement; without it the check fails and the
+/// game falls back to the birth-year question.
+@objc(AcornAgePlugin)
+final class AcornAgePlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "AcornAgePlugin"
+    let jsName = "AcornAge"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "check", returnType: CAPPluginReturnPromise)
+    ]
+
+    /// Resolves { required, group }, where group is "kid" (under 13), "teen" (13 to 15), "adult" (16 and over) or "".
+    @objc func check(_ call: CAPPluginCall) {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.2, *) {
+            Task { @MainActor in
+                do {
+                    guard try await AgeRangeService.shared.isEligibleForAgeFeatures else {
+                        call.resolve(["required": false, "group": ""])
+                        return
+                    }
+                    guard let viewController = self.bridge?.viewController else {
+                        call.reject("No view controller")
+                        return
+                    }
+                    let response = try await AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: viewController)
+                    var group = ""
+                    if case let .sharing(range) = response {
+                        let lowest = range.lowerBound ?? 0
+                        group = lowest < 13 ? "kid" : lowest < 16 ? "teen" : "adult"
+                    }
+                    call.resolve(["required": true, "group": group])
+                } catch {
+                    call.reject("Age range unavailable: \(error)")
+                }
+            }
+            return
+        }
+        #endif
+        call.resolve(["required": false, "group": ""])
     }
 }

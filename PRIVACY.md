@@ -9,6 +9,8 @@ Acorn Rush ("the game") is made by [DEVELOPER NAME] ("we"). Questions or request
 ## Your age
 The first time you play, the game asks for your birth year. It keeps only an age group on your device, not the year, and sends neither to us. If you may be under 13, you get child-safe, non-personalised ads, no tracking request and no voice chat. If you may be under 16, you get non-personalised ads and no tracking request. The age group tells Google which kind of ads it may show.
 
+In places where the law requires it, such as Texas, Apple gives the game your age group instead. The game uses it only for these protections and does not save it or send it to us.
+
 ## Your progress
 Your level, acorns, items and settings are saved on your device. If backup through Apple's iCloud is available, your progress is also saved in your own iCloud account, which we cannot see.
 
@@ -26,13 +28,16 @@ Voice works only in private rooms joined with a code, and never for players who 
 If you report a player by email, we receive your email address and what you write, and use them only to handle the report.
 
 ## Game statistics
-The game may send us anonymous counts, such as "one crash on level 4", so we can improve it. They carry no name, player ID or location. You can turn this off in Settings.
+So we can improve the game, it sends us small anonymous totals, such as levels started and finished, where crashes happen, minutes played, acorns earned and spent, and bonus videos watched. They carry no name, player ID, device ID or location, and we keep only daily totals for all players together. You can turn this off in Settings.
 
 ## Purchases
 Apple or Google handles payments. We do not receive your name or payment details. The game keeps a record of purchases on your device so it can give you what you bought.
 
 ## Reminders
 Your phone schedules reminders itself. Nothing is sent to us, and you can turn them off in Settings.
+
+## Connection logs
+Like most internet services, the company that hosts our game server logs technical details of each connection, such as the IP address and device type. We use these only to keep the service running and safe.
 
 ## Who receives data
 We do not sell your data. It is shared only with Google (ads, and setting up direct links), the hosting company that runs our game server, and other players as described above. We require the companies that work for us to protect data at least as well as this policy does.

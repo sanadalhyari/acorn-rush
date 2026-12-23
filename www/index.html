@@ -1307,10 +1307,10 @@ document.addEventListener('click',async e=>{const t=e.target;
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
   else{sp.disabled=true;const ok=await NM.showRewarded();if(ok&&adSpinLeft()>0){spinState().ads++;saveD();doSpin();}else renderSpin();}return;}});
 ensureDay();dailyReady=true;
-if(NM.askAge()){const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
+NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$('ageY').insertAdjacentHTML('beforeend',Array.from({length:100},(_,i)=>`<option>${y-i}</option>`).join(''));
  $('ageY').onchange=()=>{$('ageGo').disabled=!$('ageY').value;};
  $('ageGo').onclick=()=>{const v=+$('ageY').value;if(!v)return;NM.setBirthYear(v);$('ageQ').classList.add('hidden');};
- $('ageQ').classList.remove('hidden');}
+ $('ageQ').classList.remove('hidden');});
 function renderSettings(){$('setLinks').innerHTML=linkBtns(true);document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
 document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))NM.showPrivacyOptions();});
