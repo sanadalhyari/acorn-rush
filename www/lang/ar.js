@@ -15,6 +15,8 @@
     },
     forms: {
       acorn: { one: 'بلوطة واحدة', two: 'بلوطتين', few: '# بلوطات', many: '# بلوطة', other: '# بلوطة' },
+      diamond: { one: 'ألماسة واحدة', two: 'ألماستين', few: '# ألماسات', other: '# ألماسة' },
+      diamondP: { few: '# ألماسات', other: '# ألماسة' },
       acornP: { few: '# بلوطات', other: '# بلوطة' }, // after a plus sign: always with the number
       level: { one: 'مستوى واحدًا', two: 'مستويين', few: '# مستويات', other: '# مستوى' },
       minute: { one: 'دقيقة', two: 'دقيقتين', few: '# دقائق', other: '# دقيقة' },
@@ -147,12 +149,23 @@
       'Ninja pack': 'حزمة النينجا', 'Shadow sled (+{n}% acorns), Ninja headband, Midnight scarf, Smoke trail': 'زلاجة الظل (+{n}% بلوط)، عصبة النينجا، وشاح الليل، أثر الدخان',
       'Holiday pack': 'حزمة الأعياد', 'Candy-cane sled (+{n}% acorns), Santa hat, Peppermint scarf, Snowflake trail': 'زلاجة عصا الحلوى (+{n}% بلوط)، قبعة سانتا، وشاح حلوى النعناع، أثر ندف الثلج', 'Seasonal': 'موسمية',
       'Trail pack': 'حزمة الآثار', 'Rainbow, Fire and Hearts trails behind your sled': 'آثار قوس قزح والنار والقلوب خلف زلاجتك',
-      'Pouch of acorns': 'كيس بلوط', '{n} acorns': '{n:acorn}', 'acorns': 'بلوطة', 'Basket of acorns': 'سلة بلوط', '17,500 acorns (best for a new sled)': '17,500 بلوطة (الأنسب لزلاجة جديدة)', 'Popular': 'الأكثر طلبًا',
-      'Treasure chest': 'صندوق الكنز', 'Best value': 'أفضل قيمة', 'Acorn vault': 'خزنة البلوط', '150,000 acorns: enough for every upgrade': '150,000 بلوطة: تكفي لكل الترقيات', '+{n}% free': '+{n}% مجانًا',
-      'Power-up box': 'صندوق القوى', '5 shields, 5 head starts, 5 mega magnets and 5 second chances': '5 دروع و5 انطلاقات صاروخية و5 مغناطيسات عملاقة و5 فرص ثانية', 'Second-chance pack': 'حزمة الفرصة الثانية', '5 second chances to keep sliding after a bonk': '5 فرص ثانية لتواصل التزلج بعد الاصطدام',
+      '{n} acorns': '{n:acorn}', 'acorns': 'بلوطة', 'Popular': 'الأكثر طلبًا',
+      'Best value': 'أفضل قيمة', '+{n}% free': '+{n}% مجانًا',
+      'Power-up box': 'صندوق القوى', '5 shields, 5 head starts, 5 mega magnets and 5 second chances': '5 دروع و5 انطلاقات صاروخية و5 مغناطيسات عملاقة و5 فرص ثانية', 'Second-chance pack': 'حزمة الفرصة الثانية', '10 second chances to keep sliding after a bonk': '10 فرص ثانية لتواصل التزلج بعد الاصطدام',
       'Nutmeg Club': 'نادي جوزة', '1,500 acorns every day, double mission rewards, no ads between runs and the Club headphones': '1,500 بلوطة كل يوم، ومكافآت مهام مضاعفة، وبلا إعلانات بين الجولات، مع سماعات النادي', 'Monthly': 'شهري', '{p}/month': '{p} شهريًا',
-      'Welcome to the Nutmeg Club!': 'أهلًا بك في نادي جوزة!', '+{n} acorns': '+{n:acornP}', '+{n} acorns. Thank you!': '+{n:acornP}. شكرًا لك!', '+5 of every power-up. Thank you!': '+5 من كل قوة خارقة. شكرًا لك!', '+5 second chances. Thank you!': '+5 فرص ثانية. شكرًا لك!', '{x} unlocked. Thank you!': 'حصلت على «{x}». شكرًا لك!',
+      'Welcome to the Nutmeg Club!': 'أهلًا بك في نادي جوزة!', '+{n} acorns': '+{n:acornP}', '+{n} acorns. Thank you!': '+{n:acornP}. شكرًا لك!', '+5 of every power-up. Thank you!': '+5 من كل قوة خارقة. شكرًا لك!', '+10 second chances. Thank you!': '+10 فرص ثانية. شكرًا لك!', '{x} unlocked. Thank you!': 'حصلت على «{x}». شكرًا لك!',
       'No internet, so no video right now. Try again when you are online.': 'لا يوجد إنترنت، فلا فيديو الآن. حاول عندما تتصل بالشبكة.', 'No video is ready right now. Please try again in a minute.': 'لا يوجد فيديو جاهز الآن. حاول بعد دقيقة من فضلك.',
+      // ---- diamonds ----
+      'Diamonds': 'الألماس', '{n} diamonds': '{n:diamond}', 'Handful of diamonds': 'حفنة ألماس', 'Pouch of diamonds': 'كيس ألماس', 'Chest of diamonds': 'صندوق ألماس', '+{n} diamonds. Thank you!': '+{n:diamondP}. شكرًا لك!',
+      'Crystal collection': 'مجموعة الكريستال', 'Only for diamonds': 'بالألماس فقط', 'Get diamonds': 'احصل على الألماس', 'Earn them for free': 'اكسبه مجانًا', 'Planes': 'الطائرات', 'Flying': 'تطير بها', 'Diamond': 'ألماسية',
+      'Crystal sled': 'زلاجة الكريستال', 'Grown from sparkling crystals.': 'نمت من بلورات متلألئة.', 'Crystal crown': 'تاج الكريستال', 'Ten crystals on a silver band.': 'عشر بلورات على طوق فضي.', 'Crystal sparkle': 'بريق الكريستال', 'Pink, violet and icy glitter floats up behind you.': 'بريق وردي وبنفسجي وجليدي يتصاعد خلفك.', 'Pulls in nearby acorns and earns +20% acorns.': 'تجذب البلوط القريب وتكسب +20% بلوط.',
+      'Acorn plane': 'طائرة البلوط', 'Oak-leaf wings, in the colour of your sled.': 'أجنحة من ورق البلوط، بلون زلاجتك.', 'Honeybee': 'نحلة العسل', 'Stripes, feelers and very busy wings.': 'خطوط وقرون استشعار وأجنحة لا تهدأ.', 'Paper dart': 'طائرة ورقية', 'Folded from an airmail letter.': 'مطوية من رسالة بريد جوي.', 'Dragonfly': 'اليعسوب', 'Four long wings and big coral eyes.': 'أربعة أجنحة طويلة وعينان مرجانيتان كبيرتان.',
+      'Nutmeg flies a plane on level 8 and every 5th level after it.': 'تطير جوزة بالطائرة في المستوى 8 ثم كل خمسة مستويات بعده.', 'All planes fly the same.': 'كل الطائرات تطير بالطريقة نفسها.',
+      'First win against a boss: {n} diamonds': 'أول فوز على كل زعيم: {n:diamond}', 'First 3 stars on a level, up to level {n}: 1 diamond': 'أول 3 نجوم في كل مستوى، حتى المستوى {n}: ألماسة واحدة', 'Every 7th day of your login streak: {n} diamonds': 'كل يوم سابع من أيام الدخول المتتالية: {n:diamond}', 'The goal of the weekly event: {n} diamonds': 'هدف الحدث الأسبوعي: {n:diamond}',
+      'First win against this boss: +{n} 💎': 'أول فوز على هذا الزعيم: +{n} 💎', 'First 3 stars on this level: +{n} 💎': 'أول 3 نجوم في هذا المستوى: +{n} 💎', '+{n} 💎 for the stars and bosses you already won!': '+{n} 💎 مقابل النجوم والزعماء الذين فزت بهم من قبل!',
+      'You need {n} more diamonds 💎': 'ينقصك {n:diamond} 💎', 'You have {n} diamonds': 'رصيدك {n:diamond}', 'Fill the tank for 💎 {n}': 'املأ الطاقة مقابل 💎 {n}', 'Energy full ⚡': 'امتلأت الطاقة ⚡', 'Keep sliding for 💎 {n}': 'واصل التزلج مقابل 💎 {n}',
+      'revive 💎 {n}': 'عودة 💎 {n}', 'Watch a video: double the acorns and gift': 'شاهد فيديو: ضاعف البلوط والهدية',
+      'This week’s {n} diamonds are yours 💎': 'حصلت على ألماسات هذا الأسبوع: {n} 💎', 'Reach {n} acorns in one run to earn {n2} diamonds 💎 this week.': 'اجمع {n:acorn} في جولة واحدة لتكسب {n2:diamond} 💎 هذا الأسبوع.', 'You earned {n} diamonds 💎': 'كسبت {n:diamond} 💎',
       // ---- daily rewards and missions ----
       'Daily rewards and missions': 'المكافآت والمهام اليومية', 'Login streak': 'أيام الدخول المتتالية', "Today's missions": 'مهام اليوم', 'Day {n}': 'اليوم {n}', 'Day {n} reward': 'مكافأة اليوم {n}', '{n}-day streak': '{n:day} على التوالي', 'Claim': 'استلم',
       'shield': 'درع', 'head start': 'انطلاقة صاروخية', 'mega magnet': 'مغناطيس عملاق', 'second chance': 'فرصة ثانية', 'boost': 'انطلاقة', 'magnet': 'مغناطيس', 'revive': 'عودة', 'gift': 'هدية', '+ {x}': '+ {x}',
@@ -168,8 +181,8 @@
       // ---- settings: start from zero ----
       'Start from zero': 'البدء من الصفر', 'Clears your progress and starts the game again from level 1.': 'يمسح تقدّمك ويبدأ اللعبة من جديد من المستوى 1.', 'Reset my game…': 'إعادة ضبط لعبتي…', 'Reset my game': 'إعادة ضبط لعبتي',
       'Start from zero?': 'هل تريد البدء من الصفر؟', 'Are you sure?': 'هل أنت متأكد؟', 'Continue': 'متابعة', 'Wait {n}': 'انتظر {n}', 'Resetting…': 'جارٍ إعادة الضبط…', 'Keep my game': 'الاحتفاظ بلعبتي',
-      'You will lose:': 'ستفقد:', 'Your level, stars and boss crowns': 'مستواك ونجومك وتيجان الزعماء', 'The acorns you collected': 'البلوط الذي جمعته', 'Sleds, hats, scarves and trails you got with acorns': 'الزلاجات والقبعات والأوشحة والآثار التي حصلت عليها بالبلوط', 'Upgrades, and power-ups you earned': 'الترقيات والقوى الخارقة التي كسبتها', 'Your best runs': 'أفضل جولاتك',
-      'You keep:': 'ستحتفظ بما يلي:', "Everything you paid for that you haven't used up": 'كل ما دفعت ثمنه ولم تستهلكه', 'Your settings and blocked players': 'إعداداتك واللاعبين المحظورين', 'Your energy and leaderboard scores': 'طاقتك ونتائجك في قوائم المتصدرين',
+      'You will lose:': 'ستفقد:', 'Your level, stars and boss crowns': 'مستواك ونجومك وتيجان الزعماء', 'The acorns and diamonds you earned': 'البلوط والألماس الذي كسبته', 'What you bought with acorns or earned diamonds': 'ما اشتريته بالبلوط أو بالألماس الذي كسبته', 'Upgrades, and power-ups you earned': 'الترقيات والقوى الخارقة التي كسبتها', 'Your best runs': 'أفضل جولاتك',
+      'You keep:': 'ستحتفظ بما يلي:', "Everything you paid for that you haven't used up, and what you bought with paid diamonds": 'كل ما دفعت ثمنه ولم تستهلكه، وما اشتريته بألماس مدفوع', "First-time diamonds, for bosses and 3 stars, are paid only once, so a new start doesn't pay them again.": 'ألماس المرة الأولى، للزعماء والنجوم الثلاث، يُمنح مرة واحدة فقط، فلا تحصل عليه مجددًا عند البدء من جديد.', '{n} earned diamonds': '{n:diamond} كسبتها', 'Your settings and blocked players': 'إعداداتك واللاعبين المحظورين', 'Your energy and leaderboard scores': 'طاقتك ونتائجك في قوائم المتصدرين',
       'You are about to lose': 'ستفقد الآن', 'Level {n} and {n2} acorns': 'المستوى {n} و{n2:acorn}', "This can't be undone.": 'لا يمكن التراجع عن هذا.', 'Your other devices with the same iCloud will be reset too.': 'ستُعاد اللعبة إلى الصفر على أجهزتك الأخرى التي تستخدم حساب iCloud نفسه.',
       'Go back to the main menu first.': 'عد إلى القائمة الرئيسية أولًا.', 'Your game was reset on another device.': 'أُعيد ضبط لعبتك من جهاز آخر.', "That didn't work.": 'لم ينجح ذلك.',
       // ---- settings ----

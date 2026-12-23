@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  const VER = 1; // raise it when older versions of the game could no longer read a save
+  const VER = 2; // 2: diamonds. Older versions would drop them, so they must not take over these saves. Raise it when older versions of the game could no longer read a save
   const K = { save: 'nutmeg-save', me: 'nutmeg-online', meta: 'acorn-cloud', good: 'acorn-save-good', prev: 'acorn-save-prev' };
   const KEEP_OLD = 4; // slots that newer ones already contain, kept as a safety net
   const PUSH_DELAY = 4000;
@@ -32,8 +32,16 @@
   const paid = d => !!((d.tx && d.tx.length) || num(d.clubUntil) || Object.values(d.prem || {}).some(Boolean));
   /** Barely played: nothing worth asking about. A game that was reset on purpose doesn't count. */
   const fresh = d => !usable(d) || (d.level <= 1 && num(d.runs) <= 3 && !paid(d) && !num(d.rst));
+  /** Diamonds, but nothing for a game without any, so it still matches a save from before there were diamonds. */
+  const gems = d => { const g = d.gem; return g && (num(g.n) || g.ev || Object.keys(g.buy || {}).length || Object.keys(g.got || {}).length) ? [g] : []; };
+  /** Adds to a save the diamonds bought in another one that it doesn't know about. Every purchase is counted once. */
+  function bought(into, from) {
+    const g = from && from.gem; if (!g || !g.buy) return;
+    into.gem = Object.assign({ n: 0, buy: {}, got: {}, ev: '' }, into.gem); into.gem.buy = Object.assign({}, into.gem.buy); into.paid = Object.assign({ a: 0, inv: {} }, into.paid);
+    for (const tx in g.buy) if (!(tx in into.gem.buy)) { const n = num(g.buy[tx]); into.gem.buy[tx] = n; into.gem.n = num(into.gem.n) + n; into.paid.g = num(into.paid.g) + n; }
+  }
   /** What counts as progress. Opening the game, energy refilling and settings don't. */
-  const sig = d => JSON.stringify([d.level, d.acorns, d.runs, d.own, d.inv, d.up, d.prem, (d.tx || []).length, d.clubUntil, d.stars, d.streak, d.boss, d.rst]);
+  const sig = d => JSON.stringify([d.level, d.acorns, d.runs, d.own, d.inv, d.up, d.prem, (d.tx || []).length, d.clubUntil, d.stars, d.streak, d.boss, d.rst].concat(gems(d)));
   const further = (a, b) => num(b.d.level) - num(a.d.level) || num(b.d.runs) - num(a.d.runs) || num(b.t) - num(a.t);
   /** Level or runs went down without a reset. */
   const damaged = (d, was) => num(d.rst) < num(was.rst) || (num(d.rst) === num(was.rst) && (num(d.level) < num(was.level) || num(d.runs) < num(was.runs)));
@@ -66,6 +74,7 @@
       if (!fresh(local) && local.set) d.set = local.set;
       d.prem = Object.assign({}, d.prem); for (const k in local.prem || {}) if (local.prem[k]) d.prem[k] = true;
       d.tx = Array.from(new Set((d.tx || []).concat(local.tx || []))).slice(-300);
+      bought(d, local);
       d.clubUntil = Math.max(num(d.clubUntil), num(local.clubUntil));
     }
     if (d.set && d.set !== (local && local.set)) { d.set.gfx = -1; d.set.remAsked = 0; } // these belong to the phone, not the player
@@ -154,7 +163,7 @@
     const close = () => { ov.remove(); asking = false; };
     mine.onclick = () => {
       // Packs bought on the other device are kept too; the game adds their items at the next launch.
-      H.keep(slot.d.prem || {}); markSeen(slots); meta.rev++; saveMeta(); close(); push();
+      H.keep(slot.d.prem || {}, slot.d); markSeen(slots); meta.rev++; saveMeta(); close(); push();
     };
     theirs.onclick = () => { const s = slots.find(x => x.id === slot.id) || slot; close(); take(s); };
     card.append(h, p, mine, theirs, n); ov.append(card); document.body.append(ov);
@@ -186,7 +195,7 @@
   }
 
   window.CloudSave = {
-    decide, merge, fresh, sig,
+    decide, merge, fresh, sig, bought,
     /** Backup to iCloud is really available in this copy of the game. */
     on: () => ok,
     /** The player deleted the backup and hasn't turned it on again. */
@@ -236,7 +245,7 @@
     flush: push,
     /** Wraps something that must not be interrupted by a reload, such as a video ad. */
     guard: f => function () { busy++; const r = f.apply(this, arguments); Promise.resolve(r).catch(() => {}).then(() => { busy--; }); return r; },
-    /** h: {safe(): a good moment to interrupt, keep(prem): add bought packs, reload(), toast(text), changed(): refresh Settings} */
+    /** h: {safe(): a good moment to interrupt, keep(prem, d): add packs and diamonds bought in save d, reload(), toast(text), changed(): refresh Settings} */
     init(h) {
       H = h;
       let text = null; try { text = sessionStorage.getItem('acorn-cloud-note'); sessionStorage.removeItem('acorn-cloud-note'); } catch (e) {}

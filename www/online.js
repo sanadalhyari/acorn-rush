@@ -648,6 +648,8 @@ function eventInfo(){
 }
 function endsIn(ms){const h=Math.max(1,Math.round((ms-Date.now())/36e5));return h>=48?Math.round(h/24)+' days':h+' hours';}
 const hasPrize=()=>NG.owns?NG.owns('hats',EVENT.hat):ME.prize===EVENT.hat;
+// Reaching the goal also pays diamonds, once every week.
+const gemHint=w=>NG.payEvent?[el('p','onHint',NG.eventPaid(w)?'This week’s '+NG.eventGems+' diamonds are yours 💎':'Reach '+EVENT.goal+' acorns in one run to earn '+NG.eventGems+' diamonds 💎 this week.')]:[];
 async function eventView(){
   const e=eventInfo();if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
   const list=el('ul','onList');list.append(el('li','',online()?'Loading…':'The leaderboard needs an internet connection.'));
@@ -655,7 +657,7 @@ async function eventView(){
   const acts=el('div','onActs');acts.append(btn('▶ Play',()=>eventRace(),'onBtn'),btn('Back',menuView,'onSoft'));
   view([el('h1','','🏆 Weekly event'),el('p','sub',e.name+' Cup · ends in '+endsIn(e.ends)),
     el('p','onHint',hasPrize()?'You won the Champion laurel 🏆. Keep climbing the board!':'Collect '+EVENT.goal+' acorns on this track in one run to win the Champion laurel hat. It can’t be bought.'),
-    list,mine,el('p','onNote','Everyone races the same track this week. Your best run counts. A new track every Monday.'),acts]);
+    ...gemHint(e.week),list,mine,el('p','onNote','Everyone races the same track this week. Your best run counts. A new track every Monday.'),acts]);
   if(!online())return;
   try{const d=await board('event','week');list.replaceChildren();
     if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
@@ -676,13 +678,15 @@ function eventResults(){
   if(!ME.ev||ME.ev.week!==e.week)ME.ev={week:e.week,best:0};
   const better=nuts>ME.ev.best;if(better){ME.ev.best=nuts;saveMe();if(!race.counted){race.counted=true;submit('event',nuts);}}
   let won=false;if(nuts>=EVENT.goal&&!hasPrize()&&NG.giveItem&&NG.giveItem('hats',EVENT.hat)){won=true;ME.prize=EVENT.hat;saveMe();NG.sfx&&NG.sfx(880,.3,'triangle');}
+  const gems=nuts>=EVENT.goal&&NG.payEvent&&NG.payEvent(e.week);
   const acts=el('div','onActs');
   acts.append(btn('Race again',()=>eventRace(),'onBtn'),btn('Leaderboard',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');eventView();},'onSoft'),
     btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
   ov.classList.remove('hidden');
   view([el('h1','',won?'🏆 You won the Champion laurel!':better?'New best!':'Run complete'),
     el('p','sub','You collected '+nuts+' acorns on the '+e.name+' Cup. They are in your shop.'),
-    el('p','onHint',won?'It’s on your head now. Find it in the shop under Hats.':hasPrize()?'Your best this week: 🌰 '+ME.ev.best:'Collect '+EVENT.goal+' acorns in one run to win the Champion laurel. Your best: 🌰 '+ME.ev.best),acts]);
+    el('p','onHint',won?'It’s on your head now. Find it in the shop under Hats.':hasPrize()?'Your best this week: 🌰 '+ME.ev.best:'Collect '+EVENT.goal+' acorns in one run to win the Champion laurel. Your best: 🌰 '+ME.ev.best),
+    ...(gems?[el('p','onHint','You earned '+NG.eventGems+' diamonds 💎')]:gemHint(e.week)),acts]);
 }
 
 // ---------- solo runs feed the "Best run" board ----------

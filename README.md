@@ -26,16 +26,21 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | `ninja_pack` | Non-consumable | Shadow sled (+10%), Ninja headband, Ninja-night scarf, Smoke trail | $2.99 |
 | `holiday_pack` | Non-consumable | Candy-cane sled (+10%), Santa hat, Peppermint scarf, Snowflake trail | $2.99 |
 | `trail_pack` | Non-consumable | Rainbow, Fire and Hearts trails | $1.99 |
-| `acorns_pouch` | Consumable | 5,000 acorns | $0.99 |
-| `acorns_basket` | Consumable | 17,500 acorns | $2.99 |
-| `acorns_chest` | Consumable | 50,000 acorns | $6.99 |
-| `acorns_vault` | Consumable | 150,000 acorns | $14.99 |
+| `diamonds_handful` | Consumable | 80 diamonds | $0.99 |
+| `diamonds_pouch` | Consumable | 500 diamonds | $4.99 |
+| `diamonds_chest` | Consumable | 1,200 diamonds | $9.99 |
 | `powerup_box` | Consumable | 5 of every power-up | $1.99 |
-| `revive_pack` | Consumable | 5 second chances | $0.99 |
+| `revive_pack` | Consumable | 10 second chances | $0.99 |
 | `nutmeg_club` | Auto-renewing subscription (1 month) | 1,500 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
 
 Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs with a ⭐ Premium button that jumps to their pack.
 "Restore purchases" (required by Apple) is at the bottom of the Premium tab. Purchases are saved with the rest of the game in `localStorage` `nutmeg-save`.
+
+**Diamonds** (`GEM`, `gemSync`, `gemSpend` in `www/index.html`)
+- Earned: 5 for the first win against a boss and 1 for the first 3 stars on a level (levels 1 to 50 only, 100 in total), 5 every 7th day of the login streak (a video doesn't double them), 10 a week for the weekly event's goal.
+- Spent on: Crystal sled 800, Crystal crown 400, Crystal sparkle trail 300, planes 200 each, a full energy tank 20, keep sliding after a crash 10. Every diamond purchase takes two taps.
+- Never sell Lucky spins or any other random prize for diamonds, or anything that helps in online races.
+- Diamonds bought with money are spent last and survive "Start from zero", and so do things they helped to buy. First-time rewards aren't paid again after it. Each bought pack is stored by its transaction, so joining two saves never loses or doubles one.
 
 **Subscription note:** create `nutmeg_club` as an auto-renewable subscription (App Store: in a subscription group; Google Play: a base plan of 1 month). The game re-checks it with the store on every launch. Apple only reports an expired subscription reliably with server-side receipt validation, so set `store.validator` (for example iaptic.com) before you launch the Club.
 
