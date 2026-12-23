@@ -70,7 +70,7 @@
       '🛡️ A free shield to help you through!': '🛡️ درع مجاني ليساعدك على العبور!', 'ACORN CEILING ↑': 'سقف البلوط ↑',
       'Best {n} s': 'الأفضل {n} ث', '{n} s': '{n} ث', '{n} m': '{n} م', '{n}h {n2}m': '{n} س {n2} د',
       // ---- end screen ----
-      'Bonk!': 'طاخ!', 'Level {n} complete!': 'أنهيت المستوى {n}!', 'Try again': 'حاول مجددًا', 'Next level': 'المستوى التالي', 'Free retry!': 'محاولة مجانية!',
+      'Bonk!': 'طاخ!', 'Level {n} complete!': 'أنهيت المستوى {n}!', 'Try again': 'حاول مجددًا', 'Next level': 'المستوى التالي', 'Retry level': 'أعد المستوى', 'Free retry!': 'محاولة مجانية!',
       '{n} acorns this run, banked to your shop.': 'جمعت {n:acorn} في هذه الجولة، وأضفناها إلى رصيدك.', 'Top speed {n} km/h.': 'أقصى سرعة {n} كم/س.',
       'Next up: level {n} in {x}.': 'التالي: المستوى {n} في {x}.', 'You have {n} acorns to spend.': 'رصيدك {n:acornP}.', 'Doubled!': 'تضاعفت!',
       'Time {n} s.': 'الزمن {n} ث.', 'Time {n} s (best {n2} s).': 'الزمن {n} ث (الأفضل {n2} ث).', 'New best, {n} s faster!': 'رقم جديد، أسرع بـ {n} ث!',
