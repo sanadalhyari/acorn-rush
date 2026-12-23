@@ -57,7 +57,7 @@
       'Pull back and let go!': 'اسحب للخلف ثم اترك!', 'Pull back further!': 'اسحب أكثر!', 'Max power! Let go!': 'أقصى قوة! اترك!', 'Max power!': 'أقصى قوة!', 'Let go to launch!': 'اترك لتنطلق!',
       'Swipe to steer': 'اسحب إصبعك للتوجيه', 'Lift your finger to hop': 'ارفع إصبعك لتقفز',
       'Rocket': 'صاروخ', 'Shield': 'درع', 'Magnet': 'مغناطيس', 'Double acorns': 'بلوط مضاعف', 'Super jump': 'قفزة خارقة', 'Rocket used up': 'انتهى الصاروخ',
-      'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', '{n} flips!': '{n:flip}!', '{n} spins!': '{n:turn}!', '{n} tricks!': '{n:trick}!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
+      'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', '{n} flips!': '{n:flip}!', '{n} spins!': '{n:turn}!', '{n} tricks!': '{n:trick}!', 'Swipe up to flip!': 'اسحب للأعلى لتتشقلب!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
       'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '⚡ Speed boost!': '⚡ دفعة سرعة!', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
       'Spin!': 'لِفّ!', 'Knocked off! Finish your flip': 'سقطت جوزة! أكمل الشقلبة', 'Sloppy landing!': 'هبوط غير متقن!',
       // ---- flying levels ----
@@ -74,7 +74,7 @@
       '🛡️ A free shield to help you through!': '🛡️ درع مجاني ليساعدك على العبور!', 'ACORN CEILING ↑': 'سقف البلوط ↑',
       'Best {n} s': 'الأفضل {n} ث', '{n} s': '{n} ث', '{n} m': '{n} م', '{n}h {n2}m': '{n} س {n2} د',
       // ---- end screen ----
-      'Bonk!': 'طاخ!', 'Level {n} complete!': 'أنهيت المستوى {n}!', 'Try again': 'حاول مجددًا', 'Next level': 'المستوى التالي', 'Free retry!': 'محاولة مجانية!',
+      'Bonk!': 'طاخ!', 'Level {n} complete!': 'أنهيت المستوى {n}!', 'Try again': 'حاول مجددًا', 'Next level': 'المستوى التالي', 'Retry level': 'أعد المستوى', 'Free retry!': 'محاولة مجانية!',
       '{n} acorns this run, banked to your shop.': 'جمعت {n:acorn} في هذه الجولة، وأضفناها إلى رصيدك.', 'Top speed {n} km/h.': 'أقصى سرعة {n} كم/س.',
       'Next up: level {n} in {x}.': 'التالي: المستوى {n} في {x}.', 'You have {n} acorns to spend.': 'رصيدك {n:acornP}.', 'Doubled!': 'تضاعفت!',
       'Time {n} s.': 'الزمن {n} ث.', 'Time {n} s (best {n2} s).': 'الزمن {n} ث (الأفضل {n2} ث).', 'New best, {n} s faster!': 'رقم جديد، أسرع بـ {n} ث!',
@@ -164,7 +164,8 @@
       'Crystal collection': 'مجموعة الكريستال', 'Only for diamonds': 'بالألماس فقط', 'Get diamonds': 'احصل على الألماس', 'Earn them for free': 'اكسبه مجانًا', 'Planes': 'الطائرات', 'Flying': 'تطير بها', 'Diamond': 'ألماسية',
       'Crystal sled': 'زلاجة الكريستال', 'Grown from sparkling crystals.': 'نمت من بلورات متلألئة.', 'Crystal crown': 'تاج الكريستال', 'Ten crystals on a silver band.': 'عشر بلورات على طوق فضي.', 'Crystal sparkle': 'بريق الكريستال', 'Pink, violet and icy glitter floats up behind you.': 'بريق وردي وبنفسجي وجليدي يتصاعد خلفك.', 'Pulls in nearby acorns and earns +20% acorns.': 'تجذب البلوط القريب وتكسب +20% بلوط.',
       'Acorn plane': 'طائرة البلوط', 'Oak-leaf wings, in the colour of your sled.': 'أجنحة من ورق البلوط، بلون زلاجتك.', 'Honeybee': 'نحلة العسل', 'Stripes, feelers and very busy wings.': 'خطوط وقرون استشعار وأجنحة لا تهدأ.', 'Paper dart': 'طائرة ورقية', 'Folded from an airmail letter.': 'مطوية من رسالة بريد جوي.', 'Dragonfly': 'اليعسوب', 'Four long wings and big coral eyes.': 'أربعة أجنحة طويلة وعينان مرجانيتان كبيرتان.',
-      'Nutmeg flies a plane on level 8 and every 5th level after it.': 'تطير جوزة بالطائرة في المستوى 8 ثم كل خمسة مستويات بعده.', 'All planes fly the same.': 'كل الطائرات تطير بالطريقة نفسها.',
+      'Nutmeg flies a plane on level 8 and every 5th level after it.': 'تطير جوزة بالطائرة في المستوى 8 ثم كل خمسة مستويات بعده.', 'Red biplane': 'الطائرة الحمراء', 'Two wings and a shiny old engine.': 'جناحان ومحرك قديم لامع.', 'Ladybug': 'الدعسوقة', 'Seven spots, more or less.': 'سبع نقاط، تقريبًا.', 'Toucan': 'الطوقان', 'A big beak and slow, wide wings.': 'منقار كبير وجناحان عريضان هادئان.', 'Star rocket': 'صاروخ النجوم', 'Gold stars and a real flame.': 'نجوم ذهبية ولهب حقيقي.',
+      'All planes fly the same.': 'كل الطائرات تطير بالطريقة نفسها.',
       'First win against a boss: {n} diamonds': 'أول فوز على كل زعيم: {n:diamond}', 'First 3 stars on a level, up to level {n}: 1 diamond': 'أول 3 نجوم في كل مستوى، حتى المستوى {n}: ألماسة واحدة', 'Every 7th day of your login streak: {n} diamonds': 'كل يوم سابع من أيام الدخول المتتالية: {n:diamond}', 'The goal of the weekly event: {n} diamonds': 'هدف الحدث الأسبوعي: {n:diamond}',
       'First win against this boss: +{n} 💎': 'أول فوز على هذا الزعيم: +{n} 💎', 'First 3 stars on this level: +{n} 💎': 'أول 3 نجوم في هذا المستوى: +{n} 💎', '+{n} 💎 for the stars and bosses you already won!': '+{n} 💎 مقابل النجوم والزعماء الذين فزت بهم من قبل!',
       'You need {n} more diamonds 💎': 'ينقصك {n:diamond} 💎', 'You have {n} diamonds': 'رصيدك {n:diamond}', 'Fill the tank for 💎 {n}': 'املأ الطاقة مقابل 💎 {n}', 'Energy full ⚡': 'امتلأت الطاقة ⚡', 'Keep sliding for 💎 {n}': 'واصل التزلج مقابل 💎 {n}',
