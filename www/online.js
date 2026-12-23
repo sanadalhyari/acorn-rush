@@ -117,7 +117,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onl{z-index:30}
 #onl .card{max-width:420px;text-align:left}
 #onl h1{font-size:34px;text-align:center}
-#onl .onActs button{flex:1 1 140px;border-radius:18px;white-space:nowrap}
+#onl .onActs button{flex:1 1 140px;min-width:0;border-radius:18px;padding:12px 10px;white-space:normal;text-wrap:balance;text-align:center;line-height:1.15;font-size:clamp(16px,4.6vw,19px)} /* centred, and long labels (Arabic, large text, small phones) wrap instead of running off the button */
 #onl .sub{text-align:center;font-size:15px;opacity:.8;margin:2px 0 10px}
 .onSeg{display:flex;gap:6px;justify-content:center;margin:8px 0}
 .onList{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -162,7 +162,8 @@ const count=el('div','hidden');count.id='onCount';document.body.appendChild(coun
 const micBtn=el('button','hidden','🎤');micBtn.id='onMic';micBtn.setAttribute('aria-pressed','false');micBtn.setAttribute('aria-label','Microphone');document.body.appendChild(micBtn);
 const deafBtn=el('button','hidden','🔈');deafBtn.id='onDeaf';deafBtn.setAttribute('aria-pressed','false');deafBtn.setAttribute('aria-label','Mute everyone');document.body.appendChild(deafBtn);
 let backTo=null; // which game screen to show again when the panel closes
-function openPanel(render){const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');
+function openPanel(render){if(window.FX)FX.clear(); // a win celebration ends when the screen changes
+  const s=$('start'),o=$('over');backTo=!s.classList.contains('hidden')?s:!o.classList.contains('hidden')?o:backTo;if(backTo)backTo.classList.add('hidden');
  if(!NO.inRace){for(const id of['hud','speed','kmh','prog','combo','ghostTag','aim'])if($(id))$(id).classList.add('hidden');if($('pows'))$('pows').innerHTML='';} // the last solo run's numbers shouldn't show behind the race panel
  ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
