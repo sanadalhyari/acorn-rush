@@ -38,7 +38,7 @@ Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs w
 
 **Diamonds** (`GEM`, `gemSync`, `gemSpend` in `www/index.html`)
 - Earned: 5 for the first win against a boss and 1 for the first 3 stars on a level (levels 1 to 50 only, 100 in total), 5 every 7th day of the login streak (a video doesn't double them), 10 a week for the weekly event's goal.
-- Spent on: Crystal sled 800, Crystal crown 400, Crystal sparkle trail 300, planes 200 each, a full energy tank 20, keep sliding after a crash 10. Every diamond purchase takes two taps.
+- Spent on: Crystal sled 800, Crystal crown 400, Crystal sparkle trail 300, planes 200 each (Star rocket 300), a full energy tank 20, keep sliding after a crash 10. Every diamond purchase takes two taps.
 - Never sell Lucky spins or any other random prize for diamonds, or anything that helps in online races.
 - Diamonds bought with money are spent last and survive "Start from zero", and so do things they helped to buy. First-time rewards aren't paid again after it. Each bought pack is stored by its transaction, so joining two saves never loses or doubles one.
 
