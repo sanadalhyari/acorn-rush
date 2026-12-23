@@ -17,6 +17,7 @@
   const K = { save: 'nutmeg-save', me: 'nutmeg-online', meta: 'acorn-cloud', good: 'acorn-save-good', prev: 'acorn-save-prev' };
   const KEEP_OLD = 4; // slots that newer ones already contain, kept as a safety net
   const PUSH_DELAY = 4000;
+  const OFF = 'save.off'; // in iCloud when the player deleted the backup, so their other devices stop too
 
   const parse = s => { try { const j = JSON.parse(s); return j && typeof j === 'object' && !Array.isArray(j) ? j : null; } catch (e) { return null; } };
   const read = k => { try { return parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -69,7 +70,7 @@
 
   // ---------- this phone ----------
   const native = window.__acornCloud || null; // {ok, dev, slots}: put there by CloudSave.swift before the page loads
-  let ok = !!(native && native.ok), slots = [], H = null, timer = 0, ticking = 0, busy = 0, asking = false, stopped = false;
+  let ok = !!(native && native.ok), slots = [], H = null, timer = 0, ticking = 0, busy = 0, asking = false, stopped = false, off = false;
   let meta = read(K.meta);
   if (!meta || !meta.id) meta = { id: newId(), rev: 1, seen: {}, level: 0, runs: 0 };
   meta.seen = meta.seen || {};
@@ -82,7 +83,8 @@
   const local = () => read(K.save);
 
   function load(obj) {
-    const raw = obj || {}; slots = [];
+    const raw = obj || {}; slots = []; off = OFF in raw;
+    if (off) return;
     for (const k in raw) {
       const s = k.startsWith('save.') ? parse(raw[k]) : null;
       if (s && s.id && 'save.' + s.id === k && num(s.v) <= VER && num(s.rev) && usable(s.d)) slots.push(s);
@@ -106,7 +108,7 @@
   function push() {
     clearTimeout(timer); timer = 0;
     const d = read(K.good);
-    if (!P || !ok || stopped || meta.pushed === meta.rev || fresh(d)) return;
+    if (!P || !ok || off || stopped || meta.pushed === meta.rev || fresh(d)) return;
     const rev = meta.rev;
     P.set({ key: 'save.' + meta.id, value: JSON.stringify({ v: VER, id: meta.id, rev, seen: meta.seen, t: Date.now(), d, me: read(K.me) || undefined }) })
       .then(() => { meta.pushed = rev; saveMeta(); }).catch(() => {});
@@ -156,9 +158,12 @@
     if (busy || !H.safe()) { ticking = setInterval(check, 1000); return; } // wait for the menu or the end screen
     if (r.act === 'adopt') take(r.slot); else ask(r.slot);
   }
+  const wipe = keys => Promise.all(keys.filter(k => k !== OFF).map(k => P.remove({ key: k })));
   function arrived(e) {
     if (!e || !e.slots) return;
     ok = !!e.ok; load(e.slots);
+    if (H.changed) H.changed();
+    if (off) { wipe(Object.keys(e.slots)); return; } // a device that was offline may have sent one more
     const own = slots.find(s => s.id === meta.id);
     if (!e.full && (!own || own.rev < meta.rev)) meta.pushed = 0; // iCloud dropped our write: send it again
     check(); push();
@@ -168,6 +173,22 @@
     decide, merge, fresh, sig,
     /** Backup to iCloud is really available in this copy of the game. */
     on: () => ok,
+    /** The player deleted the backup and hasn't turned it on again. */
+    off: () => off,
+    /** Deletes every save in the player's iCloud and stops backing up on all their devices. The phone's own save stays. */
+    async erase() {
+      if (!P || !ok) throw new Error('iCloud is not available');
+      clearTimeout(timer); timer = 0;
+      await P.set({ key: OFF, value: '{}' }); // first, so nothing is sent again halfway
+      off = true; slots = [];
+      await wipe(Object.keys((await P.getAll()).slots));
+      meta.pushed = 0; saveMeta();
+    },
+    async resume() {
+      if (!P) return;
+      await P.remove({ key: OFF });
+      off = false; meta.pushed = 0; saveMeta(); push();
+    },
     /** True once a different save has been put in place and the page is about to reload. */
     locked: () => stopped,
     /** Call after every save of D. */
@@ -182,7 +203,7 @@
     flush: push,
     /** Wraps something that must not be interrupted by a reload, such as a video ad. */
     guard: f => function () { busy++; const r = f.apply(this, arguments); Promise.resolve(r).catch(() => {}).then(() => { busy--; }); return r; },
-    /** h: {safe(): a good moment to interrupt, keep(prem): add bought packs, reload(), toast(text)} */
+    /** h: {safe(): a good moment to interrupt, keep(prem): add bought packs, reload(), toast(text), changed(): refresh Settings} */
     init(h) {
       H = h;
       let note = null; try { note = sessionStorage.getItem('acorn-cloud-note'); sessionStorage.removeItem('acorn-cloud-note'); } catch (e) {}
