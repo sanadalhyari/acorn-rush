@@ -1,5 +1,6 @@
 // Lists English text in the game that a language file does not cover yet.
-//   node scripts/check-lang.mjs        checks every file in www/lang
+//   node scripts/check-lang.mjs            checks every file in www/lang
+//   node scripts/check-lang.mjs --loose    also lists texts found only inside a longer one; most are fine, a few need their own line
 // It works from the source code, so it can't be exact: it looks at each quoted text that reads like words for the player.
 // Text it reports by mistake goes in IGNORE below.
 import { readFileSync, readdirSync } from 'node:fs';
@@ -13,6 +14,7 @@ const IGNORE = [
   /^\d [a-z]+( [a-z]+)?\|/, // the level layout table
   /^\[/, /Simulated|OK = watched|TestFlight only|Something went wrong while starting/, /attribute vec|uniform |gl_Position|gl_Frag|varying /, /sans-serif|Emoji/, /^(Buy|Capacitor|CdvPurchase|SUBSCRIBED|CHANNEL_ERROR|TIMED_OUT|TIMEOUT|GMT)\b/,
   /^(SplashScreen|StatusBar|App|LocalNotifications|MeshBasicMaterial|CANVAS|HEAVY|MEDIUM|LIGHT|REAL|READY|REQUIRED|General|use strict|ABCDEFGHJKLMNPQRSTUVWXYZ)$/, /^(ov|pill) hidden$/, /not ready|timed out|cannot request ads|loading anyway|load failed|products found/, /اللغة/,
+  /^(AcornCloud|AcornAge|InAppReview|POST|ov ov2|age check|ad screen hook|ad intro|invite links|iCloud is not available|iCloud)$/, /^(I want to report a player|Racing name:|Player id:|My player id:|What happened:|Report a player:)/, // the report email is for our team, so it stays in English
 ];
 
 const files = readdirSync(www).filter(f => f.endsWith('.js') && f !== 'i18n.js');
@@ -46,6 +48,7 @@ for (const f of readdirSync(www + 'lang')) {
   const covered = s => has(s) || (pack.extra && pack.extra(s)) || keys.some(k => k.includes('{') && k.replace(/\{n\w*\}/g, '0') === s.replace(/\d+/g, '0')) || s.split(/[.!?…]+\s+| · | \+ /).every(p => has(p) || keys.some(k => k.includes('{') && new RegExp('^' + strip(k).replace(/[.*+?^$()|[\]\\\/]/g, '\\$&').replace(/\{n\w*\}/g, '[\\d.,]+').replace(/\{\w+\}/g, '.+') + '$').test(strip(p))));
   const miss = [...found].filter(([s]) => !covered(s) && !IGNORE.some(r => r.test(s)));
   console.log(`${pack.name} (${f}): ${keys.length} texts, ${miss.length} to look at`);
+  if (process.argv.includes('--loose')) for (const [s] of found) if (covered(s) && !keys.some(k => strip(k) === strip(s)) && !IGNORE.some(r => r.test(s))) console.log('  part of a longer text: ' + s);
   for (const [s, where] of miss) console.log(`  ${where}: ${s}`);
   for (const k of keys) { // a translation must use the same {parts} as the English
     const names = t => [...t.matchAll(/\{(\w+)/g)].map(m => m[1]).sort().join(), forms = [...pack.text[k].matchAll(/\{\w+:(\w+)\}/g)].map(m => m[1]);

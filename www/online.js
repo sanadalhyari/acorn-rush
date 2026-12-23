@@ -426,7 +426,7 @@ function lobbyView(){
     li.append(dot,el('span','nm',m.name+(m.id===r.host?' · host':'')+(m.id===ME.id?' (you)':'')+(m.busy?' · racing':'')));
     const p=r.peers.get(m.id);
     if(p&&voiceWith(r,m.id)){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
-    if(m.id!==ME.id){if(isBlocked(m.id))li.querySelector('.nm').textContent+=' · blocked';li.append(moreBtn(m.id,m.name,lobbyView));}
+    if(m.id!==ME.id){if(isBlocked(m.id))li.querySelector('.nm').append(' · blocked');li.append(moreBtn(m.id,m.name,lobbyView));}
     ul.append(li);
   }
   const acts=el('div','onActs');
@@ -698,7 +698,7 @@ NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!ro
 // Its button opens acornrush://race/CODE, which lands the friend straight in this room.
 function inviteUrl(code){return CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/r/'+code;}
 function inviteView(r){
-  const url=inviteUrl(r.code),text='Race me in Acorn Rush! 🐿️ Tap to join my sled race: '+url;
+  const url=inviteUrl(r.code),T=window.TR||(s=>s),text=T('Race me in Acorn Rush! 🐿️ Tap to join my sled race:')+' '+url;
   const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
   const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
   const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast('Invite link copied');};
