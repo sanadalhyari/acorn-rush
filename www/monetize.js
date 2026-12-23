@@ -60,7 +60,7 @@
 
   // TestFlight copies (flag set by the iOS app, see CapacitorView.swift) always use Google's test ads,
   // so testers never see or tap real ads. The App Store version gets false and shows real ads.
-  if (window.__acornTestFlight === true) CONFIG.testAds = true;
+  if (window.__acornTestFlight === true || window.__acornSim === true) CONFIG.testAds = true;
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const platform = native ? Cap.getPlatform() : 'web';

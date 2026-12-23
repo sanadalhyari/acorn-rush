@@ -19,8 +19,10 @@ final class AcornBridgeViewController: CAPBridgeViewController {
         Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
     }
 
-    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
-        let config = super.webViewConfiguration(for: instanceConfiguration)
+    // Capacitor replaces the configuration's userContentController after webViewConfiguration(for:)
+    // returns, which silently dropped this script in builds 6 to 9. Add it here instead, once the
+    // final controller is in place and just before the web view is made.
+    override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         let flag = AcornBridgeViewController.isTestFlight ? "true" : "false"
         #if targetEnvironment(simulator)
         let sim = "true"
@@ -29,7 +31,7 @@ final class AcornBridgeViewController: CAPBridgeViewController {
         #endif
         let script = WKUserScript(source: "window.__acornTestFlight = \(flag); window.__acornSim = \(sim);",
                                   injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        config.userContentController.addUserScript(script)
-        return config
+        configuration.userContentController.addUserScript(script)
+        return super.webView(with: frame, configuration: configuration)
     }
 }
