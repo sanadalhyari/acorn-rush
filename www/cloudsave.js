@@ -118,7 +118,7 @@
   }
 
   // ---------- while playing ----------
-  const when = t => { try { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  const when = t => { try { return new Date(t).toLocaleDateString(window.I18N ? I18N.lang + '-u-nu-latn' : undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   function choice(title, d, t) {
     const b = document.createElement('button'), s = document.createElement('small');
     s.style.display = 'block';

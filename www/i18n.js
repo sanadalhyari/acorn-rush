@@ -86,7 +86,7 @@
     if (!LATIN.test(s)) return /[+\-−×#]\d/.test(s) ? signs(s) : s;
     let r = P.cache.get(s); if (r !== undefined) return r;
     const [, a, core, b] = /^(\s*)([^]*?)(\s*)$/.exec(s), t = find(core.replace(/\s+/g, ' '));
-    if (/[A-Za-z]{2}/.test((t === null ? core : t).replace(/Acorn Rush|English|TestFlight|iOS|Android/g, ''))) { if (missing.size < 500) missing.add(core); }
+    if (/[A-Za-z]{2}/.test((t === null ? core : t).replace(/Acorn Rush|English|TestFlight|iOS|Android|iCloud|App Store|Google Play|WhatsApp|iPhone/g, ''))) { if (missing.size < 500) missing.add(core); }
     r = t === null ? s : a + signs(t) + b;
     if (P.cache.size > 3000) P.cache.clear();
     P.cache.set(s, r); return r;
