@@ -2,9 +2,10 @@
 
   pip install pillow && python3 art/icon/make.py
 
-Masters come from scene.py (Blender as a Python module: pip install bpy):
-  python3 art/icon/scene.py full 1024 40 art/icon/icon.png        # finished square icon
-  python3 art/icon/scene.py fg 1024 24 art/icon/character.png     # Nutmeg alone, framed for Android's 108dp canvas
+Masters come from Blender as a Python module (pip install bpy):
+  python3 art/icon/backgrounds.py
+  python3 art/icon/designs.py 2 1024 32 art/icon/icon.png          # finished square icon
+  python3 art/icon/designs.py 2fg 1024 24 art/icon/character.png   # Nutmeg on the sled alone, for Android and the loading screen
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -18,7 +19,7 @@ L = Image.LANCZOS
 
 icon = Image.open(HERE / 'icon.png').convert('RGB')  # Apple rejects icons with transparency
 char = Image.open(HERE / 'character.png').convert('RGBA')
-rays = Image.open(HERE / 'background.png').convert('RGB')
+rays = Image.open(HERE / 'b2wide.png').convert('RGB')
 
 icon.save(IOS / 'AppIcon.appiconset/AppIcon-512@2x.png')
 icon.save(ROOT / 'assets/icon-only.png')
@@ -47,11 +48,11 @@ for name, k in dict(ldpi=.75, mdpi=1, hdpi=1.5, xhdpi=2, xxhdpi=3, xxxhdpi=4).it
 S = 2732
 splash = Image.new('RGB', (S, S), BLUE)
 body = char.crop(char.getbbox())
-h = 800
+h = 900
 body = body.resize((round(body.width * h / body.height), h), L)
-splash.paste(body, ((S - body.width) // 2, 800), body)
+splash.paste(body, ((S - body.width) // 2, 740), body)
 font = ImageFont.truetype(str(ROOT / 'www/fonts/fredoka-latin-700-normal.woff2'), 190)
-ImageDraw.Draw(splash).text((S // 2, 1770), 'Acorn Rush', font=font, fill='white', anchor='mm')
+ImageDraw.Draw(splash).text((S // 2, 1800), 'Acorn Rush', font=font, fill='white', anchor='mm')
 for f in ('splash.png', 'splash-dark.png'):
     splash.save(ROOT / 'assets' / f)
 for f in (IOS / 'Splash.imageset').glob('*.png'):
