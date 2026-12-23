@@ -964,8 +964,12 @@ const SHOP={
   {id:'lucky',name:'Lucky acorns',desc:'More acorns count triple.',costs:[90,180,320,520,850]},
   {id:'grip',name:'Grippy paws',desc:'Sharper, quicker steering.',costs:[60,130,250,400,650]},
   {id:'jump',name:'Bouncy sled',desc:'Launch higher off ramps and bumps to reach sky acorns.',costs:[90,190,340,540,880]}]};
-// ---- economy (2026-12-23 rebalance): prices scale up so the shop stays worth playing for; owned items are kept ----
-const PRICE_X={sleds:4,hats:3,scarves:3,trails:3,power:2},UPG_X=2.5;
+// ---- economy: every acorn price is set from what one round pays (measured 2026-12-23 with test players, flip rewards included) ----
+// BEST_RUN: a near-perfect level 15, before the "watch a video" double. A typical round pays about a fifth of it (400).
+// Rules: one best round (level 15) never buys a sled; all upgrades together stay under 30,000 (the Acorn vault says so); energy costs more than its two typical rounds bring in.
+// Price new things with bestRuns(how many best rounds it should take). The multipliers below turn the old list prices into that scale. Owned items are kept.
+const BEST_RUN=2000,bestRuns=n=>Math.round(n*BEST_RUN/10)*10;
+const PRICE_X={sleds:16,hats:10,scarves:8,trails:12,power:5},UPG_X=3.3;
 for(const c in PRICE_X)for(const it of SHOP[c])if(it.price)it.price=Math.round(it.price*PRICE_X[c]/10)*10;
 for(const u of SHOP.upg)u.costs=u.costs.map(c=>Math.round(c*UPG_X/10)*10);
 // acorns banked per run shrink a little on later levels (level 13 pays about 60%), so late levels don't flood the shop
@@ -1214,7 +1218,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=(e.clientX-sx)*(document.documentElement.dir==='rtl'?-1:1);sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:600,buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:bestRuns(.5),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
@@ -1309,7 +1313,7 @@ function icon(cat,it){if(cat==='sleds')return SVG(`<path d="M14 46 h82 q12 0 12-
  if(cat==='trails'){const cs=it.c===null?['#3a2410']:it.c==='rainbow'?['#e8251a','#ff8a1f','#ffd34a','#2fa37f','#3a7bd5','#8a5ad6']:it.c.map(hx);const op=it.c===null?.35:1;
   return SVG(cs.map((c,i)=>`<path d="M8 ${54-i*(it.c==='rainbow'?3:6)} q32-34 62-14 t46-22" stroke="${c}" stroke-width="${it.c==='rainbow'?3.4:6}" fill="none" stroke-linecap="round" opacity="${op}"/>`).join(''));}
  return SVG(PSVG[it.id]);}
-const price=n=>`<span class="price">${n}</span>`;
+const price=n=>`<span class="price">${n.toLocaleString()}</span>`;
 const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dstr(new Date()),yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d);};
 const freeLeft=()=>NM.CONFIG.freeAcornAdsPerDay-(D.adDay===today()?D.adN:0);
