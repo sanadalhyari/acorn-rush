@@ -7,7 +7,7 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 
 **Ads (AdMob)**: player-friendly, family-safe (content rating "General").
 - Rewarded videos, always optional: *double your acorns* after a run, *keep sliding* after a bonk (when you have no Second chance), and *Free acorns* in the shop (60 acorns, 5 per day).
-- Interstitials between runs: at most one every 3 runs and 2 minutes, never in a player's first 4 runs, and never for players who bought Remove ads or the Starter pack.
+- Interstitials between runs: at most one every 3 runs and 2 minutes, never in a player's first 4 runs, and never for players who bought Remove ads or the Starter pack. A 2-second break screen with Nutmeg says "A short ad, then back to the slope." first, only when an ad is loaded (`snackBreak` in `index.html`). Keep its words neutral: Google does not allow text that asks players to tap or watch an ad.
 - No banners: they would cover the 3D slope.
 - Consent: Google's consent form (GDPR and US states) and, on iOS, Apple's tracking prompt. A "Privacy settings" button appears in the shop where the law requires it.
 
