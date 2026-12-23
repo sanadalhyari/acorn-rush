@@ -133,6 +133,7 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 #cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;pointer-events:none;font:800 140px Fredoka,sans-serif;color:#fff;-webkit-text-stroke:6px #3a2410;paint-order:stroke;text-shadow:0 8px 0 rgba(58,36,16,.35)}
 #cd.hidden{display:none}#cd.pop{animation:cdPop .7s ease-out both}
 @keyframes cdPop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.85);opacity:0}}
+#goal[data-tab]{cursor:pointer}
 .item.flash{border-color:#ff8a1f;box-shadow:0 0 0 4px #ffd34a}
 .rar{font-size:11px;font-weight:700;letter-spacing:.02em;border-radius:999px;padding:1px 8px;align-self:flex-start;color:#fff}
 .r1{background:#8a9aa8}.r2{background:#3a7bd5}.r3{background:#8a5ad6}.r4{background:linear-gradient(90deg,#f4a020,#e8251a)}
@@ -1373,7 +1374,7 @@ function ghostTick(dt,now){runT+=dt;recT+=dt;if(recT>=GDT){recT-=GDT;if(rec.leng
  if((ghostTagT-=dt)<=0){ghostTagT=.25;const s=ghost.s;let j=2;while(j<s.length&&s[j]>pz)j+=4;const tg=Math.min(ghost.t,((j-2)/4)*GDT),d=runT-tg,e=$('ghostTag');
   e.textContent='👻 '+(d<=0?'−':'+')+Math.abs(d).toFixed(1)+' s';e.className=d<=0?'ahead':'behind';}}
 function ghostResult(){if(RACE)return'';const best=loadGhost(level),t=runT;let msg='Time '+t.toFixed(1)+' s';
- if(!best||t<best.t){saveGhost(level,t,rec);msg+=best?'. New best, '+(best.t-t).toFixed(1)+' s faster! 👻 Your ghost is updated.':'. Your ghost will race you next time 👻';}else msg+=' (best '+best.t.toFixed(1)+' s)';return msg+'. ';}
+ if(!best||t<best.t){saveGhost(level,t,rec);msg+=best?'. New best, '+(best.t-t).toFixed(1)+' s faster! 👻 Your ghost is updated':'. Your ghost will race you next time 👻';}else msg+=' (best '+best.t.toFixed(1)+' s)';return msg+'. ';}
 // ---- tricks and combos: flick up in the air for a flip, flick sideways for a spin; land it to cash in ----
 let trick=null,airTricks=[],combo=1,comboT=0,flick=null;const COMBO_T=4,TRICK={flip:{name:'Flip',pts:4,dur:.6},spin:{name:'Spin',pts:3,dur:.5}};
 // what a landing pays: each trick's points, plus a bonus for two or three in one jump, times the combo. The same in races for everyone.
@@ -1686,9 +1687,9 @@ const BN={shield:'Shield',head:'Head start',mega:'Mega magnet'};
 function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join('');
  document.querySelectorAll('.boosts').forEach(b=>b.innerHTML=h);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-boost]');if(b){const k=b.dataset.boost;D.use[k]=!D.use[k];saveD();renderBoosts();}
- if(e.target.closest('[data-shop]'))openShop();});
+ if(e.target.closest('[data-shop]'))openShop();const gl=e.target.closest('#goal[data-tab]');if(gl)openShop(gl.dataset.tab);});
 // ---- shop ----
-let tab='sleds',pv={},shopFrom=null;
+let tab='premium',pv={},shopFrom=null,sumNow=()=>''; // sumNow rebuilds the end screen's summary, e.g. after a video doubles the acorns
 const SVG=(b)=>`<svg viewBox="0 0 120 64" aria-hidden="true">${b}</svg>`,hx=n=>'#'+n.toString(16).padStart(6,'0');
 const headSVG=`<ellipse cx="60" cy="44" rx="22" ry="19" fill="#e07a2e"/><path d="M41 32 l-4-14 12 8z M79 32 l4-14-12 8z" fill="#e07a2e"/><ellipse cx="60" cy="50" rx="12" ry="8" fill="#fff0d8"/><circle cx="52" cy="42" r="3.4" fill="#2a1a12"/><circle cx="68" cy="42" r="3.4" fill="#2a1a12"/><circle cx="60" cy="47" r="2" fill="#ff7b8f"/>`;
 const HATSVG={none:'',laurel:[0,1,2,3,4].map(i=>[-1,1].map(d=>`<ellipse cx="${60+d*(7+i*5)}" cy="${13+i*i*1.1}" rx="6.5" ry="3.2" fill="${i%2?'#f4c430':'#ffdf6b'}" stroke="#c98a12" transform="rotate(${d*(20+i*12)} ${60+d*(7+i*5)} ${13+i*i*1.1})"/>`).join('')).join('')+'<circle cx="60" cy="14" r="3.5" fill="#ff5a3a"/>',beanie:'<path d="M38 34 a22 22 0 0 1 44 0z" fill="#d23a3a"/><rect x="36" y="30" width="48" height="7" rx="3.5" fill="#fff"/><circle cx="60" cy="10" r="5" fill="#fff"/>',
@@ -1800,7 +1801,7 @@ const SHOP_HUD=['hud','prog','kmh','speed','combo','pows','ghostTag','pauseBtn',
 function clearShopView(){P.position.x=Math.max(-2.5,Math.min(2.5,P.position.x));const x=P.position.x,z=P.position.z;shopHid=[];for(const ob of objs){if(!ob.o||!ob.o.visible)continue;if(ob.z>z-7&&ob.z<z+9&&Math.abs(ob.x-x)<4.5){ob.o.visible=false;shopHid.push(ob);}}
  shopHud=SHOP_HUD.filter(id=>$(id)&&!$(id).classList.contains('hidden'));shopHud.forEach(id=>$(id).classList.add('hidden'));if(ghostR)ghostR.g.visible=false;}
 function restoreShopView(){for(const ob of shopHid)if(ob.kind!=='gone'&&!ob.got&&!ob.used)ob.o.visible=true;shopHid=[];shopHud.forEach(id=>$(id).classList.remove('hidden'));shopHud=[];}
-function openShop(){FX.clear();shopFrom=$('start').classList.contains('hidden')?'over':'start';$(shopFrom).classList.add('hidden');$('shop').classList.remove('hidden');pv={};shopPrev=st;st='shop';setPlane(false);clearShopView();renderShop();}
+function openShop(t){tab=t||'premium';FX.clear();shopFrom=$('start').classList.contains('hidden')?'over':'start';$(shopFrom).classList.add('hidden');$('shop').classList.remove('hidden');pv={};shopPrev=st;st='shop';setPlane(false);clearShopView();renderShop();}
 let shopPrev='menu';
 function closeShop(){$('shop').classList.add('hidden');restoreShopView();pv={};previewTrail=null;applyLook();setPlane(FLY);P.rotation.set(0,0,0);st=shopPrev==='over'?'idle':shopPrev;hog.rotation.set(0,0,0);renderBoosts();updRevive();$(shopFrom).classList.remove('hidden');if(shopFrom==='start')$('bestStart').textContent=startLine();}
 $('shopClose').onclick=closeShop;
@@ -1876,7 +1877,7 @@ function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loa
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
  $('adRevive').classList.toggle('hidden',!(ready&&shown&&st==='over'&&!revivedOnce&&!adRevived&&D.inv.revive<1));}
 $('adDouble').onclick=async()=>{const b=$('adDouble');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
- if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');runGain*=2;overBal(false);sfx('coin');$('sum').append(' Doubled!');}updAds();};
+ if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');runGain*=2;overBal(false);sfx('coin');$('sum').textContent=sumNow();$('sum').append(' Doubled!');}updAds();};
 $('adRevive').onclick=async()=>{const b=$('adRevive');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;if(ok){adRevived=true;doRevive();}else updAds();};
 function updRevive(){const r=$('revive');const show=st!=='win'&&/^(Bonk|Caught)!/.test(window.I18N?I18N.src($('ovTitle')):$('ovTitle').textContent)&&D.inv.revive>0&&!revivedOnce;r.classList.toggle('hidden',!show);r.textContent='Revive ('+D.inv.revive+' left)';updAds();}
 function doRevive(){revivedOnce=true;if(BS)BS.gap=Math.max(BS.gap,40);trick=null;airTricks=[];flick=null;wipeEnd();$('over').classList.add('hidden');hog.rotation.set(0,0,0);P.rotation.set(0,0,0);
@@ -2001,11 +2002,11 @@ function overBal(open){const e=$('ovAcN'),to=D.acorns,from=open?to-runGain:(ovSh
 function updRes(){document.querySelectorAll('.acN').forEach(e=>e.textContent=D.acorns.toLocaleString());enUI();}
 let quickRetry=false,freeRetry=false;
 function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){ST.crash(level,-pz/LEN,ob&&ob.mv&&ob.mv.type);countRun();quickRetry=true;freeRetry=-pz/LEN<.2;$('again').dataset.cost=freeRetry?'free':EN.cost;D.fails[level]=(D.fails[level]||0)+1;}$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');$('ghostTag').classList.add('hidden');combo=1;comboT=0;trick=null;airTricks=[];wipeEnd();showCombo();if(RACE)return raceBonk();NO.soloEnded(nuts);st='over';bonked=true;bank();sfx('bonk');$('ovTitle').textContent=why||'Bonk!';$('final').textContent=Math.round(Math.min(1,-pz/LEN)*100)+'%';
- $('sum').textContent='Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';goalLine(true);$('again').textContent='Try again';renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();overBal(true);}},300);}
+ sumNow=()=>'Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';$('sum').textContent=sumNow();goalLine(true);$('again').textContent='Try again';renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();overBal(true);}},300);}
 let winT=0; // seconds since the finish line, for Nutmeg's victory jump
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;if(trick&&trick.t/trick.dur>.72)airTricks.push(trick.type);trick=null;if(airTricks.length){const p=payTricks();toast(p.name+' +'+p.gain+' 🌰');}/* crossed the line mid-trick: it still pays */hideTrick();if(RACE){$('combo').classList.add('hidden');st='win';winT=0;bank();sfx('win');FX.cross({race:true});NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';winT=0;buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
  const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
- $('sum').textContent=(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('again').textContent='Next level';
+ sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();$('again').textContent='Next level';
  updAds();FX.cross({word:bw?'Boss beaten!':stN===3?'Perfect!':'Level complete!',secs:1.5});
  setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();overBal(true);FX.card({card:$('over').firstElementChild,stars:$('stars'),n:stN,final:$('final'),again:$('again'),title:$('ovTitle'),boss:!!bw});}},1500);askRating(!bonked&&!(BS&&!BS.won));}
 // ---- Apple's own rating box: only just after a win (never a crash), after a few good runs, at most every 40 days from our side.
@@ -2038,14 +2039,15 @@ function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop]').for
 const UNLOCKS={1:'🛒 The acorn shop is open!',2:'🎯 Daily missions and the lucky spin are unlocked!'};
 function countRun(){if(runCounted)return;runCounted=true;const before=D.runs||0;D.runs=before+1;if(UNLOCKS[D.runs])setTimeout(()=>toast(UNLOCKS[D.runs]),1100);gateUI();setTimeout(askReminders,3000);}
 // ---- always show the next goal on the end screen ----
-function nextBuy(){let best=null;for(const tab of['sleds','hats','scarves','trails'])for(const it of SHOP[tab]){if(it.premium||!it.price||D.own[tab].includes(it.id))continue;if(!best||it.price<best.price)best=it;}return best;}
+function nextBuy(){let best=null,bt=null;for(const tab of['sleds','hats','scarves','trails'])for(const it of SHOP[tab]){if(it.premium||it.event||!it.price||D.own[tab].includes(it.id))continue;if(!best||it.price<best.price){best=it;bt=tab;}}nextBuyTab=bt;return best;}
+let nextBuyTab=null;
 function nearMiss(){const left=Math.round(Math.max(0,LEN+pz)*.5);if(-pz/LEN>=.7)return 'So close! Only '+left+' m from the finish!';
  const b=loadGhost(level);if(b){const s=b.s;for(let i=2;i<s.length;i+=4)if(s[i]<=pz){const d=runT-((i-2)/4+1)*GDT;if(Math.abs(d)<2)return d<=0?'You were '+(-d).toFixed(1)+' s ahead of your best!':'Only '+d.toFixed(1)+' s off your best!';break;}}
  return left<150?'Only '+left+' m from the finish!':'';}
 function goalLine(crashed){const g=[],L=level;if(crashed){const nm=nearMiss();if(nm)g.push(nm);}
  if(crashed){const pct=Math.round(Math.min(1,-pz/LEN)*100),b=D.bestPct[L]||0;if(pct>b){D.bestPct[L]=pct;if(b)g.push('New furthest on this level: '+pct+'%!');}else if(b-pct>0)g.push((b-pct)+'% short of your best ('+b+'%).');}
  const it=nextBuy();if(it&&(D.runs||0)>=1)g.push(D.acorns>=it.price?'You can buy the '+it.name+' now! 🛒':(it.price-D.acorns)+' acorns until the '+it.name+'.');
- const e=$('goal');e.textContent=g.join(' ');e.classList.toggle('hidden',!g.length);}
+ const e=$('goal');e.textContent=g.join(' ');e.classList.toggle('hidden',!g.length);if(it&&D.acorns>=it.price&&(D.runs||0)>=1)e.dataset.tab=nextBuyTab;else delete e.dataset.tab;}
 let zoneTm=0;function showZone(){if(!RACE)$('dist').textContent='Level '+level;const z=$('zone'),q=STYLES[LV.style],a=document.createElement('div');a.textContent=RACE?ZONES[curZone].name:'Level '+level+' · '+(BS?bossLine(level):ZONES[curZone].name);z.replaceChildren(a);
  if(!BS&&q.n&&!LV.old)for(const[c,t]of[['zn',q.i+' '+q.n],['zt',q.t]]){const e=document.createElement('div');e.className=c;e.textContent=t;z.append(e);}
  z.style.opacity=1;clearTimeout(zoneTm);zoneTm=setTimeout(()=>z.style.opacity=0,BS||LV.old?1800:3600);}
@@ -2115,7 +2117,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
    if(sp>14)sledSpray(px,gy,pz,sp,vx,dt,trailColor(ti+3));}
   if(sp>14)trailSparks(px,Y,pz,-sp*.55,dt);
   if(st==='play'&&pz<-LEN){win();}
-  $('dist').textContent='Level '+level;$('prog').firstChild.style.width=Math.min(100,-pz/LEN*100)+'%';$('pct').textContent=Math.round(Math.max(0,Math.min(100,-pz/LEN*100)))+'%';$('nuts').textContent='🌰 +'+nuts;$('speed').firstChild.style.width=Math.min(100,sp/64*100)+'%';{const k=Math.round(sp*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.className=k>=95?'blaze':k>=70?'fast':'';e.querySelector('em').textContent=boost>3?'BOOST':air?'AIR':'';}if(k>topKmh)topKmh=k;}
+  if(st!=='win')$('dist').textContent='Level '+level;$('prog').firstChild.style.width=Math.min(100,-pz/LEN*100)+'%';$('pct').textContent=Math.round(Math.max(0,Math.min(100,-pz/LEN*100)))+'%';$('nuts').textContent='🌰 +'+nuts;$('speed').firstChild.style.width=Math.min(100,sp/64*100)+'%';{const k=Math.round(sp*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.className=k>=95?'blaze':k>=70?'fast':'';e.querySelector('em').textContent=boost>3?'BOOST':air?'AIR':'';}if(k>topKmh)topKmh=k;}
   // animate Nutmeg: follow the slope, lean into turns, squash on landing, stretch in the air
   const tp=air?Math.atan2(vy,sp)*.8:Math.atan(sl);pitch+=(tp-pitch)*Math.min(1,dt*10);
   squash=Math.max(0,squash-dt*3.5);const sq=Math.sin(squash*Math.PI)*.22*(squash>0?1:0);
