@@ -2,7 +2,7 @@
 
 Last updated: 24 December 2026
 
-Acorn Rush ("the game") is made by Abdali Technologies ("we"). Questions or requests: info@alabdalitech.com.
+Acorn Rush ("the game") is made by Abdali Media ("we"). Questions or requests: info@alabdalitech.com.
 
 **In short:** there is no account, and we never ask for your name, email or contacts. The game shows ads, has optional online races, and keeps your progress on your device.
 
