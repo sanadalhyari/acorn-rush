@@ -93,8 +93,15 @@ button:focus-visible{outline:3px solid #3a2410;outline-offset:3px}
 .chip{margin:0;padding:6px 12px;font-size:14px;min-height:38px;background:#f1e2c8;color:#3a2410;box-shadow:none}.chip.on{background:#2fa37f;color:#fff}
 button.ghost{background:transparent;color:#d2481c;box-shadow:none;border:2px solid #ff8a1f;margin-left:8px;padding:12px 22px}
 #revive{background:#2fa37f;box-shadow:0 5px 0 #1d7a5c;margin-right:8px}
-.adbtn{display:block;width:100%;margin:10px 0 0;background:#3a7bd5;box-shadow:0 5px 0 #24559c;font-size:17px;padding:12px 18px}
-.adbtn::before{content:"▶";display:inline-block;margin-right:8px;font-size:.8em;vertical-align:1px}
+/* a reward for watching a video: what you get, that it costs a video, and how much (filled by adHTML) */
+.adbtn{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:9px 12px;min-height:60px;text-align:start;background:linear-gradient(180deg,#23a277,#157f5b);border-radius:20px;box-shadow:0 5px 0 #0d5c41}
+.adbtn:active{box-shadow:0 2px 0 #0d5c41}.adbtn:disabled{opacity:.6}
+.adbtn .adIc{flex:none;width:46px;height:38px}
+.adbtn .adTx{flex:1;min-width:0;display:flex;flex-direction:column;font-size:19px;line-height:1.15}.adbtn .adTx small{font-size:13px;font-weight:600;line-height:1.3;margin-top:2px}
+.adbtn .adGain{flex:none;display:flex;align-items:center;gap:5px;background:#ffe07a;color:#4a2608;border-radius:999px;padding:5px 12px;font-size:18px;line-height:1.3;text-shadow:none;white-space:nowrap}
+.adbtn .adAc{width:.85em;height:1em;border-radius:50% 50% 45% 45%/40% 40% 60% 60%;background:linear-gradient(#6b4220 38%,#c47a34 38%)}
+.adbtn.wait .adIc,.adbtn.wait .adGain{opacity:.6}
+.adbtn{container-type:inline-size}@container (max-width:255px){.adbtn .adIc{width:34px;height:28px;margin-inline-end:-4px}.adbtn .adTx{font-size:17px}.adbtn .adTx small{font-size:12px}.adbtn .adGain{font-size:15px;padding:4px 9px;margin-inline-start:-4px}}
 body.big .card,body.big #hud,body.big #kmh,body.big #combo,body.big #trick,body.big #flipHint,body.big #pows,body.big #ghostTag,body.big #toast,body.big #tut,body.big #flyTut,body.big #seaTut,body.big #aim,body.big #prog{zoom:1.18}
 body.lefty #hud{flex-direction:row-reverse}body.lefty #pows{left:auto;right:12px;align-items:flex-end}body.lefty #ghostTag{right:auto;left:12px}
 body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}body.cb #kmh.blaze{color:#ffb000}body.cb .goal{border-color:#7cc4ff;background:#e9f4ff;color:#123a5a}
@@ -209,7 +216,6 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .card .onRow button{font-size:16px;padding:12px 4px}
 #over .big{font-size:40px}
 #sum{font-size:14px;color:#7a5530;margin:8px 0 0}
-.adbtn{background:linear-gradient(180deg,#4a8de6,#2f6fcc);border-radius:18px}
 #revive{background:linear-gradient(180deg,#3cbf95,#2a9a76)}
 /* pause */
 #pauseBtn{top:calc(10px + var(--st));left:12px;transform:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(0,0,0,.3);z-index:12;display:flex;align-items:center;justify-content:center;gap:5px;padding:0;font-size:0}
@@ -277,8 +283,8 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <p class="goal hidden" id="goal"></p>
 <button id="again" class="bigAgain play" data-cost="4">Try again</button>
 <button id="retryLv" class="hidden" data-cost="4">Retry level</button>
-<button id="adDouble" class="adbtn hidden">Watch a video: double your acorns</button>
-<button id="adRevive" class="adbtn hidden">Watch a video: keep sliding</button>
+<button id="adDouble" class="adbtn hidden"></button>
+<button id="adRevive" class="adbtn hidden"></button>
 <button id="gemRevive" class="gemb hidden"></button>
 <div class="boosts"></div>
 <button id="revive" class="hidden">Revive</button>
@@ -382,7 +388,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="enMeter"><i id="enBar"></i></div>
 <p class="enNum"><b class="enN">120</b> / <span id="enMax">120</span></p>
 <p id="enMsg"></p>
-<button class="adbtn" id="enAd">Watch a video: +8 energy</button>
+<button class="adbtn" id="enAd"></button>
 <button id="enBuy" class="enBuy">Buy energy</button>
 <button id="enGem" class="enBuy gemb"></button>
 <button id="enTest" class="enBuy hidden" style="background:linear-gradient(180deg,#3cbf95,#2a9a76)">Refill energy (test only)<small>Shown only in TestFlight copies</small></button>
@@ -2034,8 +2040,15 @@ function enUI(){const n=enNow(),w=enWait();document.querySelectorAll('.enN').for
  document.querySelectorAll('.enT').forEach(e=>e.textContent=w?mmss(w):'');document.querySelectorAll('.res.en').forEach(e=>e.classList.toggle('low',n<EN.cost));
  if(!$('energy').classList.contains('hidden')){$('enBar').style.width=Math.min(100,n/EN.max*100)+'%';
   $('enMsg').textContent=(n<EN.cost?'You need '+EN.cost+' energy to play. ':'')+(w?'Next energy in '+mmss(w)+'.':'Your energy is full.')+(n<EN.max?' Full in '+mmss(w+(EN.max-n-1)*EN.every)+'.':'');}}
+// The inside of a "watch a video" button: title = what the player gets, gain = the yellow label (HTML), more = extra small text.
+// label is the whole offer in one sentence, for VoiceOver.
+const AD_ACORN='<i class="adAc"></i>';
+function adHTML(title,gain,more){return `<svg class="adIc" viewBox="0 0 46 38" aria-hidden="true"><rect width="46" height="38" rx="9" fill="#fff"/><g fill="#157f5b"><path d="M17.5 11.6v14.8a1.6 1.6 0 0 0 2.4 1.4l12.4-7.4a1.6 1.6 0 0 0 0-2.8L19.9 10.2a1.6 1.6 0 0 0-2.4 1.4z"/>${[5,14,23,32].map(y=>`<rect x="4.5" y="${y-1.5}" width="5" height="5" rx="1.5"/><rect x="36.5" y="${y-1.5}" width="5" height="5" rx="1.5"/>`).join('')}</g></svg><span class="adTx"><span>${title}</span><small>${NM.rewardReady()?'Watch a short video':'Video loading…'}${more?' · '+more:''}</small></span><span class="adGain">${gain}</span>`;}
+function adFill(b,label,title,gain){b.innerHTML=adHTML(title,gain);b.setAttribute('aria-label',label);b.classList.toggle('wait',!NM.rewardReady());}
+const adWait=()=>NM.rewardReady()?'':' wait';
+const enAdUI=()=>{if(NM.enabled)adFill($('enAd'),'Watch a video: +'+EN.ad+' energy','Get energy','+'+EN.ad+' ⚡');};
 let enPending=null;
-function openEnergy(then){gemSure='';enPending=then||null;$('enTest').classList.toggle('hidden',!enTestOK());$('enMax').textContent=EN.max;$('enAd').textContent='Watch a video: +'+EN.ad+' energy'+(NM.enabled&&!NM.rewardReady()?' (loading…)':'');$('enAd').classList.toggle('hidden',!NM.enabled);
+function openEnergy(then){gemSure='';enPending=then||null;$('enTest').classList.toggle('hidden',!enTestOK());$('enMax').textContent=EN.max;enAdUI();$('enAd').classList.toggle('hidden',!NM.enabled);
  $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();remUI();}
 const enBuysLeft=()=>{if(D.en.bd!==today()){D.en.bd=today();D.en.bn=0;}return Math.max(0,EN.buysPerDay-(D.en.bn||0));};
 let gemSure='';
@@ -2288,7 +2301,7 @@ function grant(p,txId){
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
-function refreshUI(){updDots();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
+function refreshUI(){updDots();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */enAdUI();if(document.querySelector('#daily .adbtn.wait'))renderDaily();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- progress backup (cloudsave.js): the player's own iCloud ----
 function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
@@ -2324,8 +2337,8 @@ $('rstGo').onclick=async()=>{if($('rst2').classList.contains('hidden')){rstStep(
  try{if(CS)await CS.reset(d);else{localStorage.setItem('nutmeg-save',JSON.stringify(d));for(const k of Object.keys(localStorage))if(k.startsWith('acorn-ghost-'))localStorage.removeItem(k);}location.reload();}
  catch(e){$('rstKeep').disabled=false;rstClose();toast("That didn't work. Please try again.");}};
 // ---- end-of-run video ads (always optional) ----
-function updAds(){const ready=NM.enabled,ld=NM.enabled&&!NM.rewardReady()?' (loading…)':'',shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
- $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));$('adDouble').textContent='Watch a video: +'+runGain+' more acorns'+ld;$('adRevive').textContent='Watch a video: keep sliding'+ld;
+function updAds(){const ready=NM.enabled,shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
+ $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));if(ready){adFill($('adDouble'),'Watch a video: +'+runGain+' more acorns','Double it!','+'+runGain.toLocaleString()+AD_ACORN);adFill($('adRevive'),'Watch a video: keep sliding','Keep sliding','💖');}
  $('adRevive').classList.toggle('hidden',!(ready&&shown&&st==='over'&&!revivedOnce&&!adRevived&&D.inv.revive<1));
  gemSure='';$('gemRevive').textContent='Keep sliding for 💎 '+GEM.revive;$('gemRevive').classList.toggle('hidden',!(shown&&st==='over'&&!RACE&&!revivedOnce&&D.inv.revive<1&&D.gem.n>=GEM.revive));}
 $('gemRevive').onclick=()=>{if(st!=='over'||revivedOnce||D.gem.n<GEM.revive)return;if(gemSure!=='revive'){gemSure='revive';$('gemRevive').textContent='Tap again to buy';return;}
@@ -2361,7 +2374,7 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  for(let i=0;i<7;i++){const dn=start+i,done=dn<n||(dn===n&&!canStreak()),now=dn===n&&canStreak();h+=`<div class="day${done?' done':''}${now?' now':''}">Day ${dn}<b>${SREW[i].a}</b>${SREW[i].p?'+ '+({shield:'shield',head:'boost',mega:'magnet',revive:'revive'}[SREW[i].p]||'gift'):'acorns'}${SREW[i].g?' 💎 '+SREW[i].g:''}</div>`;}
  $('streak').innerHTML=h;
  let a='';if(canStreak()){const r=SREW[cur];a+=`<div class="mis"><div class="t">Day ${n} reward<small>${rewText(r)}${n>1?' · '+(n-1)+'-day streak':''}</small></div><button data-claimstreak>Claim</button></div>`;
-  if(NM.enabled)a+=`<button class="adbtn" data-adstreak>Watch a video: ${r.g?'double the acorns and gift':'claim it twice'}${NM.rewardReady()?'':' (loading…)'}</button>`;}
+  if(NM.enabled)a+=`<button class="adbtn${adWait()}" data-adstreak aria-label="Watch a video: ${r.g?'double the acorns and gift':'claim it twice'}">${adHTML(r.g?'Double the acorns and gift':'Claim it twice','×2')}</button>`;}
  else a+=`<p class="keys">Today's reward claimed. Come back tomorrow for day ${n+1}: ${rewText(SREW[n%7])}.</p>`;
  if(club())a+=canClub()?`<div class="mis"><div class="t">Nutmeg Club bonus<small>1,500 acorns, every day</small></div><button data-claimclub>Claim</button></div>`:'';
  $('streakAct').innerHTML=a;
@@ -2385,7 +2398,7 @@ function renderSpin(){if(!spinning){$('spinMsg').classList.remove('win');$('whee
  $('spinMsg').textContent=f?`${f} free spin${f>1?'s':''} today${mult>1?' · prizes doubled':''}`:!NM.enabled?'Free spin used. Come back tomorrow!':adSpinLeft()?'Free spin used. Watch videos to keep spinning!':'';
  spinBtns();}
 function spinBtns(){const f=freeSpinLeft(),a=adSpinLeft();let h='';if(f)h+=`<button data-dospin="free" ${spinning?'disabled':''}>Spin!</button>`;
- else if(NM.enabled&&a)h+=`<button class="adbtn" data-dospin="ad" ${spinning?'disabled':''}>Watch a video: spin again (${a} left)${NM.rewardReady()?'':' (loading…)'}</button>`;
+ else if(NM.enabled&&a)h+=`<button class="adbtn${adWait()}" data-dospin="ad" aria-label="Watch a video: spin again (${a} left)" ${spinning?'disabled':''}>${adHTML('Spin again','+1 🎡',a+' left')}</button>`;
  else if(NM.enabled&&!spinning)h+=`<p>You used all ${AD_SPINS} video spins today. Come back tomorrow!</p>`; // stays under the last win
  if(!f&&!spinning&&RM.enabled&&!RM.on())h+='<button class="enBuy" data-remind>🔔 Remind me tomorrow</button>';
  $('spinAct').innerHTML=h;}

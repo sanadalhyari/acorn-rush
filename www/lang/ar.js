@@ -84,6 +84,8 @@
       'You were {n} s ahead of your best!': 'كنت متقدمًا على أفضل زمن لك بـ {n} ث!', 'Only {n} s off your best!': 'ينقصك {n} ث فقط عن أفضل زمن لك!',
       'New furthest on this level: {n}%!': 'أبعد مسافة لك في هذا المستوى: {n}%!', '{n}% short of your best ({n2}%).': 'ينقصك {n}% عن أفضل نتيجة لك ({n2}%).',
       'You can buy the {x} now!': 'يمكنك شراء «{x}» الآن!', '{n} acorns until the {x}.': 'بقي {n:acornP} للحصول على «{x}».',
+      'Double it!': 'ضاعفها!', 'Keep sliding': 'واصل التزلج', 'Get energy': 'احصل على طاقة', 'Double the acorns and gift': 'ضاعف البلوط والهدية', 'Claim it twice': 'استلمها مرتين', 'Spin again': 'لِفّ مجددًا',
+      'Watch a short video': 'شاهد فيديو قصيرًا', 'Video loading…': 'الفيديو قيد التحميل…', '{n} left': 'بقي {n}',
       'Watch a video: double your acorns': 'شاهد فيديو: ضاعف بلوطاتك', 'Watch a video: +{n} more acorns': 'شاهد فيديو: +{n:acornP}', 'Watch a video: keep sliding': 'شاهد فيديو: واصل التزلج',
       '{x} (loading…)': '{x} (جارٍ التحميل…)', '+{n} bonus acorns!': '+{n:acornP} مكافأة!', 'Revive': 'عودة', 'Revive ({n} left)': 'عُد للجولة (بقي {n})',
       '🛒 The acorn shop is open!': '🛒 افتُتح متجر البلوط!', '🎯 Daily missions and the lucky spin are unlocked!': '🎯 المهام اليومية وعجلة الحظ متاحة الآن!',

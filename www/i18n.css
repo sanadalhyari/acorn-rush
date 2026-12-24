@@ -26,7 +26,7 @@ html[dir=rtl] .balDelta{right:auto;left:100px}
 html[dir=rtl] .res{padding:6px 8px 6px 12px}
 html[dir=rtl] .res small{margin-left:0;margin-right:2px}
 html[dir=rtl] :is(.res.acorn,.bal,.price)::before{margin-right:0;margin-left:5px}
-html[dir=rtl] .adbtn::before{margin-right:0;margin-left:8px}
+html[lang=ar] .adbtn .adTx{line-height:1.35}
 html[dir=rtl] [data-cost]::after{margin-left:0;margin-right:10px}
 html[dir=rtl] button.play[data-cost]::after{margin-right:0}
 html[dir=rtl] button.ghost,html[dir=rtl] .mapbtn{margin-left:0;margin-right:8px}
