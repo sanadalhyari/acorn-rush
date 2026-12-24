@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Libraries that are started by name need their no-argument constructor, which the shrinker otherwise
+# removes: without these rules the release build closes as soon as it opens.
+# WorkManager's database (comes with Google's ads library):
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+# Cordova plugins (the in-app purchase plugin):
+-keep class * extends org.apache.cordova.CordovaPlugin { <init>(); *; }
