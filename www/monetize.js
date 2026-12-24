@@ -69,6 +69,7 @@
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const platform = native ? Cap.getPlatform() : 'web';
+  if (platform === 'android') CONFIG.links.terms = ''; // that licence is Apple's own; an empty link hides the button
   const sim = !native && /[?&]sim\b/.test(location.search);
   const plugin = name => (Cap && (Cap.registerPlugin ? Cap.registerPlugin(name) : Cap.Plugins && Cap.Plugins[name])) || null;
   const log = (...a) => { try { console.log('[NM]', ...a); } catch (e) {} };
