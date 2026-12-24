@@ -92,7 +92,7 @@
       // ---- levels map ----
       '{n} of {n2} stars. Tap a level to play it.': '{n} من {n2} نجمة. اضغط على مستوى لتلعبه.', 'Chapter {n}': 'الفصل {n}', 'Level {n}, {n2} stars': 'المستوى {n}، {n2:star}', 'Level {n}, locked': 'المستوى {n}، مقفل',
       // ---- pause ----
-      'Paused': 'توقف مؤقت', 'Nutmeg is waiting on the slope.': 'جوزة تنتظرك على المنحدر.', 'Keep sliding': 'واصل التزلج', 'Leave race': 'مغادرة السباق', 'Race menu': 'قائمة السباق',
+      'Paused': 'توقف مؤقت', 'Nutmeg is waiting on the slope.': 'جوزة تنتظرك على المنحدر.', 'Keep sliding': 'واصل التزلج', 'Leave race': 'مغادرة السباق', 'Quit': 'خروج', 'Quitting ends this run. You keep the acorns you collected.': 'الخروج ينهي هذه الجولة، وتحتفظ بالبلوط الذي جمعته.', 'Race menu': 'قائمة السباق',
       'The race keeps going for everyone else while this is open.': 'السباق مستمر للآخرين ما دامت هذه القائمة مفتوحة.', 'Keep racing': 'واصل السباق',
       // ---- how to play ----
       'Skip': 'تخطَّ', 'Back': 'رجوع', 'Next': 'التالي', "Let's slide!": 'هيا ننطلق!', 'Got it': 'فهمت',

@@ -109,6 +109,8 @@
     start(l) { if (!active()) return; add('start:' + lv(l)); S.run = { l: lv(l), p: 0, d: today() }; save(); },
     /** p: how far down the track (0..1). what: 'still', or the kind of moving obstacle */
     crash(l, p, what) { if (!active()) return; add('crash:' + lv(l) + ':' + part(p)); add('hit:' + (/^[a-z]{2,12}$/.test(what || '') ? what : 'still')); S.run = null; save(); send(); },
+    /** Quit from the pause menu. Counted like closing the app in the middle of a run. */
+    quit(p) { if (!active() || !S.run) return; add('quit:' + S.run.l + ':' + part(p)); S.run = null; save(); send(); },
     /** best: the highest level this player has unlocked now */
     win(l, best) {
       if (!active()) return;
