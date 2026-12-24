@@ -982,21 +982,21 @@ function finish(){const g=G();for(const s of[-1,1]){const p=mk(new T.CylinderGeo
 let nextRow,nextSide,lanes=[];
 // ---- levels: every level has a world, a kind of track and a time of day. The first 50 are laid out by hand; after that they are mixed by rule ----
 // STYLES: i icon, n name, t tip, sh track shape (SHAPE), len length, sp speed, bend how much the track winds, o/a share of rows with an obstacle / acorns between the set pieces
-const STYLES={classic:{i:'🛷',n:'Open slope',t:'Dodge, jump and grab acorns.',g:190,sh:'classic',bend:.2},
- rivers:{i:'🌊',n:'River run',t:'Ride the ramps or hop across.',g:230,sh:'calm',tr:.6,bend:.5,o:.38,a:.3},
- bumps:{i:'🐪',n:'Big bumps',t:'Fly off the bumps to reach the sky acorns.',sh:'bumps',tr:.3,bend:.2,o:.4,a:.15},
- ramps:{i:'🤸',n:'Ramp park',t:'Big jumps! Do your tricks in the air.',sh:'ramps',tr:.6,bend:.3,o:.4,a:.25},
- gates:{i:'🚩',n:'Flag gates',t:'Steer between the flags.',sh:'calm',bend:.6,o:0,a:.12,sp:.92},
- winding:{i:'🐍',n:'Winding trail',t:'Follow the acorns round the bends.',g:160,sh:'calm',bend:1,sp:.95},
- harvest:{i:'🌰',n:'Acorn harvest',t:'Acorns everywhere! Grab all you can.',g:220,sh:'calm',bend:.4,o:.22,a:0,len:.8},
- sprint:{i:'⚡',n:'Steep sprint',t:'Short, steep and very fast.',g:110,sh:'sprint',bend:.35,o:.42,a:.2,len:.85,sp:1.12},
- critters:{i:'🦆',n:'Busy crossing',t:'Watch out, everything is moving!',g:110,sh:'calm',bend:.4,o:.12,a:.4,sp:.95},
- pipe:{i:'🛹',n:'Half-pipe',t:'Swing up the walls for acorns.',g:180,sh:'pipe',bend:.7,o:0,a:0},
- maze:{i:'🧱',n:'Gap dash',t:'Find the gap in every wall.',g:90,sh:'calm',bend:.2,o:0,a:.12,sp:.88},
- ice:{i:'🧊',n:'Slippery ice',t:'The sled slides, so steer early!',g:120,sh:'calm',bend:.6,o:.4,a:.3,sp:.92},
- sea:{i:'🚢',n:'Ship and dive',t:'Dive under the logs, then leap back out!',g:150,sh:'sea',bend:.3},
- boss:{i:'👑',n:'',t:'',g:200,sh:'classic',bend:0},
- fly:{i:'✈️',n:'Plane flight',t:'Fly through the rings!',sh:'classic',bend:0}};
+const STYLES={classic:{hd:1.2,i:'🛷',n:'Open slope',t:'Dodge, jump and grab acorns.',g:190,sh:'classic',bend:.2},
+ rivers:{hd:.85,i:'🌊',n:'River run',t:'Ride the ramps or hop across.',g:230,sh:'calm',tr:.6,bend:.5,o:.38,a:.3},
+ bumps:{hd:.8,i:'🐪',n:'Big bumps',t:'Fly off the bumps to reach the sky acorns.',sh:'bumps',tr:.3,bend:.2,o:.4,a:.15},
+ ramps:{hd:.8,i:'🤸',n:'Ramp park',t:'Big jumps! Do your tricks in the air.',sh:'ramps',tr:.6,bend:.3,o:.4,a:.25},
+ gates:{hd:.37,i:'🚩',n:'Flag gates',t:'Steer between the flags.',sh:'calm',bend:.6,o:0,a:.12,sp:.92},
+ winding:{hd:2.1,i:'🐍',n:'Winding trail',t:'Follow the acorns round the bends.',g:160,sh:'calm',bend:1,sp:.95},
+ harvest:{hd:.87,i:'🌰',n:'Acorn harvest',t:'Acorns everywhere! Grab all you can.',g:220,sh:'calm',bend:.4,o:.22,a:0,len:.8},
+ sprint:{hd:.82,i:'⚡',n:'Steep sprint',t:'Short, steep and very fast.',g:110,sh:'sprint',bend:.35,o:.42,a:.2,len:.85,sp:1.12},
+ critters:{hd:2.9,i:'🦆',n:'Busy crossing',t:'Watch out, everything is moving!',g:110,sh:'calm',bend:.4,o:.12,a:.4,sp:.95},
+ pipe:{hd:.5,i:'🛹',n:'Half-pipe',t:'Swing up the walls for acorns.',g:180,sh:'pipe',bend:.7,o:0,a:0},
+ maze:{hd:.5,i:'🧱',n:'Gap dash',t:'Find the gap in every wall.',g:90,sh:'calm',bend:.2,o:0,a:.12,sp:.88},
+ ice:{hd:1.5,i:'🧊',n:'Slippery ice',t:'The sled slides, so steer early!',g:120,sh:'calm',bend:.6,o:.4,a:.3,sp:.92},
+ sea:{hd:.5,i:'🚢',n:'Ship and dive',t:'Dive under the logs, then leap back out!',g:150,sh:'sea',bend:.3},
+ boss:{hd:1.55,i:'👑',n:'',t:'',g:200,sh:'classic',bend:0},
+ fly:{hd:.35,i:'✈️',n:'Plane flight',t:'Fly through the rings!',sh:'classic',bend:0}};
 const LEVELS=('0 classic|1 rivers|2 bumps|3 ramps|4 boss|5 sea|6 gates|7 harvest|8 sprint|9 boss|'+
  '0 critters dusk|2 pipe|1 maze night|5 sea dusk|0 boss night|7 gates|8 rivers|9 ice|3 winding dusk|4 boss dusk|'+
  '6 sea|1 ice night|5 harvest dusk|2 sprint night|8 boss|7 bumps dusk|0 sea mist|9 gates|6 critters|3 boss dusk|'+
@@ -1014,7 +1014,18 @@ function levelInfo(l){let r=LEVELS[l-1];
 const oldLevel=l=>({zone:(l-1)%5,style:'classic',mood:'day',len:500+l*120,old:1}); // races with players on a build from before the new worlds
 let LV=oldLevel(1),SR={};
 let level=1,curZone=0,LEN=600;const LEN0=()=>LV.len;const zoneAt=()=>curZone;
-const baseSpeed=d=>Math.min(15+level*1.5+d/50,42)*(STYLES[LV.style].sp||1);
+// ---- difficulty: level 1 is easy and every level after it is a little harder, whatever its kind of track ----
+// hardAt(l) is the target: how often one fixed test player bumps into something in a run. It never goes down, bosses included.
+// STYLES[..].hd is how hard a kind of track is by itself (bumps per 1000 units), so a busy kind gets fewer obstacles and an empty kind gets more.
+// Races and the weekly event keep the old numbers: every racer must get the same course, on every version of the app.
+const hardAt=l=>l<=50?.2+2.5*Math.pow((l-1)/49,.8):Math.min(3.6,2.7+(l-50)*.015); // after 50 it climbs slowly, up to level 110
+let HD=1;
+const hardOf=l=>{const q=levelInfo(l);return Math.max(.15,Math.min(3,hardAt(l)*1000/(q.len*(STYLES[q.style].hd||1))));};
+const topSpeed=l=>28.5+15.5*(1-Math.exp(-(l-1)/18)); // cruising speed at full tilt: 28.5 on level 1, 34.6 on 10, 41 on 30, 43 on 50
+const cruise=d=>{const m=topSpeed(level);return Math.min(m-12+d/50,m);};
+const thin=()=>HD<1&&rnd()>HD; // true: leave this obstacle out
+const more=()=>Math.max(0,HD-1); // what a harder level adds on top
+const baseSpeed=d=>(RACE?Math.min(15+level*1.5+d/50,42):cruise(d))*(STYLES[LV.style].sp||1);
 const bendAmt=z=>{const d=-z;return LV.old?0:.0042*STYLES[LV.style].bend*Math.min(1,Math.max(0,d-30)/90)*(Math.sin(d*.0125+lvSeed)+.35*Math.sin(d*.031+1))*(D.set.shk===0?.5:1);};
 const inLane=(x,z)=>lanes.some(l=>z<l.z0&&z>l.z1&&Math.abs(x-l.x)<4);
 const laneAt=z=>lanes.some(l=>z<l.z0+4&&z>l.z1-4);
@@ -1034,6 +1045,7 @@ function movingAt(x,z){const t=rnd();let o,mv;
  if(t<.4){o=rollLog();mv={type:'log',a:W-2.2,w:.9+rnd()*.5,ph:rnd()*6.3};x=0;}
  else if(t<.75){o=swingCone();mv={type:'swing',a:.75,w:1.4+rnd()*.5,ph:rnd()*6.3,len:6.2};x=0;}
  else{o=duck();const s=rnd()<.5?-1:1;mv={type:'duck',dir:-s,x0:s*(W+2),sp:5+rnd()*2,go:false};x=mv.x0;}
+ if(!RACE){const k=Math.max(.55,Math.min(1.15,.45+.5*HD));if(mv.w)mv.w*=k;else mv.sp*=k;} // slower on easy levels
  add(o,'hit',x,z,o.userData.r,{mv});if(mv.type==='swing')objs[objs.length-1].hy=1;}
 function moveObs(ob,t,dt){const m=ob.mv,o=ob.o;
  if(m.type==='drop'||m.type==='toss'){if(m.h>0||m.vy>0){m.vy-=26*dt;m.h+=m.vy*dt;if(m.h<=0){m.h=0;m.vy=0;puff(ob.x,H(ob.x,ob.z),ob.z,4,3,SPRAY[curZone]);}} // thrown by a boss
@@ -1094,26 +1106,26 @@ const obst=(x,z)=>{const o=ZX[curZone].obs();add(o,'hit',x,z,o.userData.r||1);};
 const inTrack=x=>Math.max(-W+1.6,Math.min(W-1.6,x));
 const gateM=[0xe8344a,0x2f7fe0].map(c=>model(0,()=>{const a=[pt(new T.PlaneGeometry(5,.5),0xffffff,0,.05,0,1,1,1,-Math.PI/2)];for(const x of[-2.7,2.7])a.push(cyl(.09,.09,3,6,0xffffff,x,1.5,0),pt(new T.BoxGeometry(1.1,.75,.06),c,x+(x>0?.6:-.6),2.55,0),ball(0xffd23f,x,3.05,0,.16,.16,.16,1));return a;}));
 let gateN=0;
-function styleRow(z){const d=-z,k=LV.style,Q=STYLES[k];
+function styleRow(z){const d=-z,k=LV.style,Q=STYLES[k],hit=(x,z)=>{if(!thin())obst(x,z);}; // easy levels leave some out
  if(d<55)return;
  if(k==='bumps'){const L=TS.L,t=(((d+lvSeed)%L)+L)%L/L,dl=Math.round(d+((.75-t+1)%1)*L); // sky acorns where each bump throws you
   if(dl-d<13&&dl!==SR.lip){SR.lip=dl;if((SR.i=(SR.i||0)+1)%2)skyField(inTrack((rnd()*2-1)*5),-dl,0);return;}if(t>.45)return;}
  if(laneAt(z))return; // a boost lane or a landing: keep it clear
  if(k==='winding'){const tx=q=>5.2*Math.sin(q*.034+lvSeed);if(d>SR.pad){SR.pad=d+190;boostLane(tx(d),z);return;}
   if(Math.sin(d*.03+lvSeed)>-.25)for(let j=0;j<3;j++)nutAt(tx(d+j*3.4),z-j*3.4);
-  const side=rnd()<.5?-1:1,ox=tx(d)+side*(3.7+rnd()*2.6);if(rnd()<.68&&Math.abs(ox)<W-1)obst(ox,z);else if(rnd()<.6&&Math.abs(tx(d)-side*4.5)<W-1)obst(tx(d)-side*4.5,z);return;}
+  const side=rnd()<.5?-1:1,ox=tx(d)+side*(3.7+rnd()*2.6);if(rnd()<.68&&Math.abs(ox)<W-1)hit(ox,z);else if(rnd()<.6&&Math.abs(tx(d)-side*4.5)<W-1)hit(tx(d)-side*4.5,z);return;}
  if(z>SR.next){const x=(rnd()*2-1)*(W-2.4),r=rnd();
-  if(r<Q.o)obst(x,z);else if(r<Q.o+Q.a)for(let j=0;j<4;j++)nutAt(x,z-j*2.6);else if(r>.94){powAt(x,z);lanes.push({x,z0:z+3,z1:z-3});}return;}
+  const oo=Math.min(.7,Q.o+(Q.o||.12)*more());if(r<oo)hit(x,z);else if(r<oo+Q.a)for(let j=0;j<4;j++)nutAt(x,z-j*2.6);else if(r>.94){powAt(x,z);lanes.push({x,z0:z+3,z1:z-3});}return;}
  const i=SR.i=(SR.i||0)+1,s=SR.side=-(SR.side||1);let gap=60;
  switch(k){
  case'rivers':if(i%2){riverRow(z-12);gap=122;}else{add(river(z-14,curZone),'river',0,z-14,0,{depth:3.5});const x=(rnd()*2-1)*4;for(let j=0;j<5;j++)nutAt(x,z-8-j*3,.5+Math.sin((j+.5)/5*Math.PI)*1.5);lanes.push({x,z0:z,z1:z-24});gap=52;}break;
  case'ramps':{const x=s*(1.5+rnd()*3);add(ramp(),'ramp',x,z,2);skyArc(x,z-3,.8,34,8,0,14.5,28);lanes.push({x,z0:z+4,z1:z-36});if(i%3===0){add(ramp(),'ramp',inTrack(x-s*7),z,2);}gap=i%3?100:116;break;}
- case'gates':if(i%7===0){boostLane(s*2,z);gap=84;break;}{const x=s*(1.4+rnd()*3.2);add(gateM[i%2](),'gate',x,z,0);for(let j=0;j<2;j++)nutAt(x*(1-j*.3),z-4-j*3.5);if(i>2)obst(-s*(4.6+rnd()*1.6),z-2);gap=46;}break;
+ case'gates':if(i%7===0){boostLane(s*2,z);gap=84;break;}{const x=s*(1.4+rnd()*3.2);add(gateM[i%2](),'gate',x,z,0);for(let j=0;j<2;j++)nutAt(x*(1-j*.3),z-4-j*3.5);if(i>2)hit(-s*(4.6+rnd()*1.6),z-2);gap=46;}break;
  case'harvest':{const m=i%4,x=(rnd()*2-1)*3;if(m===0)for(let a=-1;a<2;a++)for(let j=0;j<6;j++)nutAt(x+a*2.2,z-j*3);else if(m===1)for(let j=0;j<14;j++)nutAt(5.4*Math.sin(j*.42)*s,z-j*3);else if(m===2){boostLane(x,z);gap=76;break;}else for(let a=0;a<5;a++)for(let j=0;j<=2-Math.abs(a-2);j++){nutAt(x+j*1.7,z-a*3);if(j)nutAt(x-j*1.7,z-a*3);}gap=m===1?46:30;break;}
  case'sprint':boostLane((rnd()*2-1)*4.5,z);gap=100;break;
- case'critters':movingAt((rnd()*2-1)*(W-4),z);gap=38;break;
- case'pipe':if(i%5===0){boostLane(0,z);gap=80;break;}for(let j=0;j<9;j++)nutAt(s*6.5*Math.sin((j+.5)/9*Math.PI),z-j*4);obst((rnd()*2-1)*1.6,z-18);if(i%2)obst(-s*(4.4+rnd()),z-20);gap=44;break;
- case'maze':{let g=SR.g===undefined?1:SR.g;if(i%6===0){boostLane((g-1.5)*3,z);gap=86;break;}g=SR.g=Math.max(0,Math.min(3,g+(rnd()<.5?-1:1)*(level>20&&rnd()<.4?2:1)));for(let q=0;q<5;q++)if(q!==g&&q!==g+1)obst((q-2)*3,z);for(let j=0;j<3;j++)nutAt((g-1.5)*3,z+3-j*3);gap=46;break;}
+ case'critters':movingAt((rnd()*2-1)*(W-4),z);gap=RACE?38:Math.round(Math.max(32,Math.min(95,38/Math.pow(HD,.7))));break;
+ case'pipe':if(i%5===0){boostLane(0,z);gap=80;break;}for(let j=0;j<9;j++)nutAt(s*6.5*Math.sin((j+.5)/9*Math.PI),z-j*4);hit((rnd()*2-1)*1.6,z-18);if(i%2)hit(-s*(4.4+rnd()),z-20);gap=44;break;
+ case'maze':{let g=SR.g===undefined?1:SR.g;if(i%6===0){boostLane((g-1.5)*3,z);gap=86;break;}g=SR.g=Math.max(0,Math.min(3,g+(rnd()<.5?-1:1)*(level>20&&rnd()<.4?2:1)));for(let q=0;q<5;q++)if(q!==g&&q!==g+1)hit((q-2)*3,z);for(let j=0;j<3;j++)nutAt((g-1.5)*3,z+3-j*3);gap=46-Math.round(Math.min(12,more()*8));break;}
  case'ice':boostLane((rnd()*2-1)*4,z);gap=130;break;}
  SR.next=z-gap;}
 function spawnRowR(z){if(FLY){flyRow(z);return;}if(SEA){seaRow(z);return;}
@@ -1127,7 +1139,7 @@ function spawnRowR(z){if(FLY){flyRow(z);return;}if(SEA){seaRow(z);return;}
  if(d>200&&r<.08){riverRow(z);return;}
  const n=1+((rnd()*(.6+dens*1.4))|0); // narrow track: at most two things per row, always a gap
  for(let i=0;i<n;i++){const x=(rnd()*2-1)*(W-4);
-  const k=rnd();
+  const k=rnd();if(k>=.36&&thin())continue;
   if(k<.14&&!inLane(x,z))boostLane(x,z);
   else if(k<.19&&d>60&&!inLane(x,z)){powAt(x,z);lanes.push({x,z0:z+3,z1:z-3});}
   else if(k<.22&&d>100&&!inLane(x,z)){add(ramp(),'ramp',x,z,2);skyArc(x,z-3,.8,34,9,0,14.5,28);lanes.push({x,z0:z+3,z1:z-36});}
@@ -1174,13 +1186,14 @@ function avalanche(){if(avM)return avM;avM=new T.InstancedMesh(new T.Icosahedron
  for(let i=0;i<AVN;i++){const side=i<30?0:(i%2?1:-1),s=1.2+Math.random()*1.5;avLumps.push({side,s,x:side?side*(W+.7+s+Math.pow(Math.random(),1.4)*6):(i/29*2-1)*(W+1),t:Math.random(),p:Math.random()*6.3,w:5+Math.random()*4});avM.setColorAt(i,c.setHex([0xffffff,0xffe3ec,0xffc4d8,0xffb0cb][i%4]));}
  S.add(avM);return avM;}
 function placeAvalanche(front,now){const t=now/1000;for(let i=0;i<AVN;i++){const l=avLumps[i],z=front+(l.side?-62+l.t*46:l.t*7)+Math.sin(t*3+l.p)*.8,b=Math.abs(Math.sin(t*l.w*.5+l.p));_avO.position.set(l.x+Math.sin(t*2+l.p)*.4,H(l.x,z)+l.s*.45+b*1.5+(l.side?0:l.t*2.2),z);_avO.rotation.set(-t*l.w,l.p,0);_avO.scale.set(l.s*1.1,l.s*(.85+b*.2),l.s);_avO.updateMatrix();avM.setMatrixAt(i,_avO.matrix);}avM.instanceMatrix.needsUpdate=true;}
-function bossReset(){if(BS){if(BS.m)drop(BS.m.g);for(const f of BS.fly)drop(f.o);if(BS.mat)BS.mat.dispose();}BS=null;if(avM)avM.visible=false;$('boss').classList.add('hidden');$('bossEdge').style.opacity=0;document.body.classList.remove('bossOn');
+function bossReset(){HD=RACE?1:hardOf(level); // first, before anything is put on the track
+ if(BS){if(BS.m)drop(BS.m.g);for(const f of BS.fly)drop(f.o);if(BS.mat)BS.mat.dispose();}BS=null;if(avM)avM.visible=false;$('boss').classList.add('hidden');$('bossEdge').style.opacity=0;document.body.classList.remove('bossOn');
  const b=RACE?null:bossOf(level);if(!b)return;const L=LEN0();BZ0=L*.12;BZ1=BZ0+Math.min(L*.56,1400);CEILZ=-(BZ1+L*.04);
  const tier=bossTier(level),hp=Math.min(9,(b.id==='cone'?6:7)+tier);BS={b,tier,on:false,done:false,won:false,t:0,fly:[],hp,max:hp,gap:48,ev:0,next:-BZ0-(b.id==='chase'?30:70),hit:0,atk:0,x:0,z:0,out:0,rum:0,warn:0};}
 // what the track holds while the boss is there
 function bossRow(z){if(z<=BS.next&&z>-BZ1+15){const x=(rnd()*2-1)*(W-3);if(BS.b.id==='chase')boostLane(x,z);else add(ammoGlow(),'ammo',x,z,1.5);BS.next=z-(BS.b.id==='chase'?88:78)-rnd()*22;return;}
  const x=(rnd()*2-1)*(W-2.5),r=rnd();
- if(BS.b.id==='chase'){if(r<.5&&!inLane(x,z)&&z>-BZ1+15){const o=ZX[curZone].obs();add(o,'hit',x,z,o.userData.r||1);}else if(r>.86&&!laneAt(z))for(let j=0;j<4;j++)nutAt(x,z-j*2.5);}
+ if(BS.b.id==='chase'){if(r<.5&&!inLane(x,z)&&z>-BZ1+15&&!thin()){const o=ZX[curZone].obs();add(o,'hit',x,z,o.userData.r||1);}else if(r>.86&&!laneAt(z))for(let j=0;j<4;j++)nutAt(x,z-j*2.5);}
  else if(r<.3)for(let j=0;j<4;j++)nutAt(x+Math.sin(j)*.8,z-j*2.5);}
 function bossBar(){const c=BS.b.id==='chase',k=c?Math.min(1,BS.gap/60):BS.hp/BS.max;$('boss').querySelector('b').textContent=BS.b.i+' '+BS.b.n+(c?' · '+Math.max(0,Math.round(BS.gap*.5))+' m behind':'');$('boss').querySelector('i i').style.transform='scaleX('+k+')';$('boss').classList.toggle('low',c&&BS.gap<20);}
 function bossStart(){BS.on=true;BS.ev=v;document.body.classList.add('bossOn');$('boss').classList.remove('hidden');toast(BS.b.i+' '+BS.b.n+'! '+BS.b.tip);sfx('bossIn');buzz(50);shake=Math.max(shake,.7);
@@ -1219,7 +1232,7 @@ function bossTick(dt,now,sp){if(!BS)return;const c=BS.b.id==='chase';if(!BS.on){
  const sc=m.sc*(m.roll?.78+.22*BS.hp/BS.max:1);g.scale.set(sc*(1+BS.sq*.12),sc*(1-BS.sq*.14),sc*(1+BS.sq*.12));
  if(m.roll){m.roll.rotation.x-=sp*dt/m.r*.6;g.rotation.z=Math.sin(BS.t*w)*.08+Math.sin(BS.hit*20)*.15*BS.hit;}else{g.rotation.x=Math.atan(slopeAt(BS.x,BS.z));m.body.rotation.y=Math.sin(BS.t*2)*.18+BS.hit*Math.PI*2;m.body.rotation.z=Math.sin(BS.t*w)*.1;}
  if(Math.random()<.5)puff(BS.x+(Math.random()-.5)*3,H(BS.x,BS.z),BS.z+1.5,1,5,SPRAY[curZone]);
- if(BS.t>2.6&&BS.z>-BZ1+10&&BS.t>(BS.nx||0)){bossAttack();BS.nx=BS.t+Math.max(.55,(rage?.85:1.15)-BS.tier*.08);}
+ if(BS.t>2.6&&BS.z>-BZ1+10&&BS.t>(BS.nx||0)){bossAttack();BS.nx=BS.t+Math.max(.55,((rage?.85:1.15)-BS.tier*.08)*Math.max(1,Math.min(2.1,1/Math.pow(HD,.7))));}
  if(pz<=-BZ1){BS.done=true;BS.out=.001;toast(BS.b.n+' got away! Try again for the crown 👑');bossHide();}}
 // caught: the avalanche rolls over the top
 function bossOver(dt,now){if(BS&&BS.b.id==='chase'&&BS.on&&!BS.done&&BS.gap<=1.5&&BS.gap>-16){BS.gap-=dt*26;placeAvalanche(pz+BS.gap,now);}}
@@ -1354,22 +1367,22 @@ function flyBlock(z,x,y){const t=rnd(),far=W-1;let o,e;
  objs[objs.length-1].ph=rnd()*6;}
 function flyRow(z){const d=-z;if(d>LEN-35||d<45)return;const p=fpath(d);
  if(rnd()<.5){const s=rnd()<.5?-1:1;const o=flyAdd(fluff(),'deco2',s*(W+5+rnd()*10),z,rnd()*15-1,0);o.scale.setScalar(.8+rnd()*.9);o.traverse(m=>{m.castShadow=false;});} // white clouds off to the side, for a sense of speed
- let S0=flySeg;if(!S0||S0.n<=0){const r=rnd(),was=S0&&S0.k;let k=r<.36?'ring':r<.62?'nuts':r<.8||level<13?'block':'geese';if(k===was&&k!=='nuts')k='nuts';if(!S0)k='ring';S0=flySeg={k,n:k==='ring'?13:k==='nuts'?4:k==='geese'?4:6,i:0};}
+ let S0=flySeg;if(!S0||S0.n<=0){const r=rnd(),was=S0&&S0.k;let k=r<.36-.1*Math.min(2,more())?'ring':r<.62-.17*Math.min(2,more())?'nuts':r<.8||level<13?'block':'geese';if(k===was&&k!=='nuts')k='nuts';if(!S0)k='ring';S0=flySeg={k,n:k==='ring'?13:k==='nuts'?4:k==='geese'?4:6,i:0};}
  const i=S0.i++;S0.n--;
  if(!firstPow&&d>150||d>250&&rnd()<.055){firstPow=true;const ks=['rocket','shield','magnet','dbl'];const k=ks[(rnd()*4)|0],o=powerUp(k);flyAdd(o,'fpow',p.x,z,p.y+.6,0,{pk:k});o.position.y-=1.5;o.traverse(m=>{m.castShadow=false;});return;}
  if(S0.k==='ring'){if(i%3===0)flyAdd(hoop(),'ring',p.x,z,p.y+.6,RING);else flyNut(d);}
  else if(S0.k==='nuts'){const side=Math.floor(d/40)%3;for(const q of i%2?[0]:[-2.4,2.4])flyNut(d+q,side===1?Math.sin(d+q)*.9:0,side===2?Math.cos((d+q)*.8)*.8:0);}
- else if(S0.k==='block'){if(i===2||i===5&&level>=13)flyBlock(z,p.x+(rnd()*2-1)*1.2,p.y+(rnd()*2-1)*1.2);return;} // right in the way: fly round it
+ else if(S0.k==='block'){if(i===2||i===5&&HD>1)flyBlock(z,p.x+(rnd()*2-1)*1.2,p.y+(rnd()*2-1)*1.2);return;} // right in the way: fly round it
  else{if(i===2)for(let j=0;j<3;j++){const o=goose(),a=j?(j===1?-1:1):0;o.scale.setScalar(1.25);flyAdd(o,'air',a*1.9,z-Math.abs(a)*2.4,p.y+.6,.75,{sx:1.3,sy:1,mvx:3.6,w:Math.min(1.4,.8+level*.02),x0:a*1.9,ph:d,bob:.3,fl:1});}return;}
  // off the line: more to dodge, thicker on higher levels, never closer than a plane's width to the safe path
- if(d>110&&rnd()<Math.min(.62,.2+level*.022))for(let t=0;t<8;t++){const x=(rnd()*2-1)*(W-.5),y=rnd()*FTOP;if(Math.hypot((x-p.x)/1.25,y-p.y)<4.6)continue;if(y>p.y&&Math.abs(x-p.x)<3.2&&y-p.y<7)continue;flyBlock(z,x,y);break;}}
+ if(d>110&&rnd()<Math.min(.8,.35*HD))for(let t=0;t<8;t++){const x=(rnd()*2-1)*(W-.5),y=rnd()*FTOP;if(Math.hypot((x-p.x)/1.25,y-p.y)<4.6)continue;if(y>p.y&&Math.abs(x-p.x)<3.2&&y-p.y<7)continue;flyBlock(z,x,y);break;}}
 function flyReset(){hideFlyTut();ty=fy=4;fvy=rollT=ringN=flyEnd=flyFall=0;flySeg=null;flyP=[rnd()*6.28,rnd()*6.28,rnd()*6.28];}
 function flyTap(){if(!drag||rollT>0||performance.now()-drag.t>260||drag.m>14)return;rollT=.62;rollD=vx<0?-1:1;buzz(12);sfx('trick');} // rolling through a ring pays double
 // one step of flying: returns the speed
 function flyMove(dt){const ky=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);if(ky)ty+=ky*17*dt;ty=Math.max(0,Math.min(FTOP,ty));if(keys[' ']&&rollT<=0){drag={t:performance.now(),m:0,x:0,y:0,key:1};flyTap();drag=null;}
  vx+=((tx-px)*(5+D.up.grip*1.1)*(1+SLP('grip'))-vx)*Math.min(1,dt*8);px=Math.max(-W+1,Math.min(W-1,px+vx*dt));
  fvy+=((ty-fy)*(4.6+D.up.grip)-fvy)*Math.min(1,dt*8);fy=Math.max(0,Math.min(FTOP,fy+fvy*dt));
- const base=Math.min(17+level*1.1+(-pz)/70,40)*(1+SLP('speed'));v+=(base-v)*dt*.5;boost=Math.max(0,boost-dt*9/(1+D.up.pads*.12));const sp=v+boost;pz-=sp*dt;track('meters',sp*dt*.5);dist+=sp*dt*.5;
+ const base=(cruise(-pz)-2)*(1+SLP('speed'));v+=(base-v)*dt*.5;boost=Math.max(0,boost-dt*9/(1+D.up.pads*.12));const sp=v+boost;pz-=sp*dt;track('meters',sp*dt*.5);dist+=sp*dt*.5;
  const g=H(px,pz),k=Math.min(1,-pz/70),e=k*k*(3-2*k);const y0=Y;Y=Math.max(g+.05,g+(FB(pz)+fy-g)*e);vy=(Y-y0)/Math.max(dt,.001);air=e>.05;if(!air){trailStep(px,pz+1.1,null);} // the first 70 units are the take-off
  rollT=Math.max(0,rollT-dt);return sp;}
 function flyHits(dt,now,oz,sp){const cy=Y+.6;for(const ob of objs){const dz=ob.z-pz;if(dz<-150||dz>8||ob.ay===undefined)continue;
@@ -1589,14 +1602,14 @@ function seaRow(z){const d=-z;for(const w of seaWalls)if(!w.up&&d>=w.d-14){w.up=
  if(s.whale&&d>s.a+seaTR()){s.whale=false;const q=p.x>0?-1:1;seaAdd(whale(),'school',q*15.5,z-30,-4.4,0,{x0:q*15.5,ph:rnd()*6,sp:5,big:1},true).rotation.y=q*.12;}
  if(s.chest&&d>=s.chest){s.chest=0;const x=Math.max(-W+2,Math.min(W-2,p.x+(p.x>0?-1:1)*(3+rnd()*2)));const o=add(chest(),'chest',x,z,1.6,{});o.rotation.y=rnd()*.8-.4;for(let j=1;j<4;j++)nutAbs(x,z+j*4.5,WL+seaLow(x,z+j*4.5)+j*.9-.5);return;}
  if(seaWalls.some(w=>d>w.d-20&&d<w.d+11)){if(rnd()<.75)seaNut(d);return;} // keep the way to a wall clear
- let S0=seaSeg;if(!S0||S0.n<=0||S0.deep!==deep){const r=rnd(),was=S0&&S0.k;let k=r<.36?'ring':r<.6?'nuts':r<.82||level<12?'block':'move';if(k===was&&k!=='nuts')k='nuts';if(!S0)k='nuts';S0=seaSeg={k,deep,n:k==='ring'?7:k==='nuts'?4:k==='move'?4:6,i:0};}
+ let S0=seaSeg;if(!S0||S0.n<=0||S0.deep!==deep){const r=rnd(),was=S0&&S0.k;let k=r<.36-.1*Math.min(2,more())?'ring':r<.6-.17*Math.min(2,more())?'nuts':r<.82||level<12?'block':'move';if(k===was&&k!=='nuts')k='nuts';if(!S0)k='nuts';S0=seaSeg={k,deep,n:k==='ring'?7:k==='nuts'?4:k==='move'?4:6,i:0};}
  const i=S0.i++;S0.n--;
  if(!firstPow&&d>150||d>250&&rnd()<.055){firstPow=true;const k=['rocket','shield','magnet','dbl'][(rnd()*4)|0],o=powerUp(k);seaAdd(o,'fpow',p.x,z,p.y+.3,0,{pk:k},true);o.position.y-=1.5;return;}
  if(S0.k==='ring'){if(i%3===0)seaAdd(lifeRing(),'ring',p.x,z,p.y+(lvl?.3:.75),RING,{},true);else seaNut(d);}
  else if(S0.k==='nuts'){const side=Math.floor(d/40)%3;for(const q of i%2?[0]:[-2.4,2.4])seaNut(d+q,side===1?Math.sin(d+q)*.9:0,side===2&&lvl?Math.cos((d+q)*.8)*.8:0);}
- else if(S0.k==='block'){if(i===2||i===5&&level>=12)seaBlock(z,p.x+(rnd()*2-1)*1.2,p);return;}
+ else if(S0.k==='block'){if(i===2||i===5&&HD>1)seaBlock(z,p.x+(rnd()*2-1)*1.2,p);return;}
  else{if(i===2){if(lvl)for(let j=0;j<2;j++){const a=j*2-1;seaAdd(puffer(),'air',a*3,z-j*5,p.y+.3,1.15,{sx:1,sy:1,mvx:4.2,w:Math.min(1.35,.75+level*.018),x0:0,ph:d+j*2.6,bob:.35},true);}else if(p.y>-.6)seaAdd(seaDuck(),'air',0,z,0,1.2,{bx:1.15,by0:WL-1.6,by1:WL+2.2,bz:1.2,mvx:5,w:.9,x0:0,ph:d,bob:.15,turn:1},true);}return;}
- if(d>110&&rnd()<Math.min(.6,.2+level*.02))for(let t=0;t<8;t++){const x=(rnd()*2-1)*(W-1);if(Math.abs(x-p.x)<4.1)continue;seaBlock(z,x,p);break;}}
+ if(d>110&&rnd()<Math.min(.8,.35*HD))for(let t=0;t<8;t++){const x=(rnd()*2-1)*(W-1);if(Math.abs(x-p.x)<4.1)continue;seaBlock(z,x,p);break;}}
 function seaFinish(){const g=G(),f=finish();f.children.slice(0,2).forEach(m=>f.remove(m));f.children[1].visible=false;g.add(f);f.position.y=-2.7;for(const s of[-1,1]){g.add(cyl(.32,.38,8.2,10,0xffffff,s*(W-.6),2.2,0),pt(new T.TorusGeometry(1.1,.36,8,20),0xff5a3c,s*(W-.6),.1,0,1,1,1,Math.PI/2),ball(0xffd23f,s*(W-.6),7.5,0,.5,.5,.5,2));}seaAdd(g,'fin',0,-LEN,0,0,{},true);}
 
 // ---- driving it ----
@@ -1605,7 +1618,7 @@ function seaTap(){if(!drag||performance.now()-drag.t>260||drag.m>14)return;if(ai
 // one step: returns the speed
 function seaMove(dt){const ky=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);if(ky)ty+=ky*16*dt;if(keys[' ']){if(!seaMove.sp){seaMove.sp=1;drag={t:performance.now(),m:0,x:0,y:0,key:1};seaTap();drag=null;}}else seaMove.sp=0;
  vx+=((tx-px)*(5+D.up.grip*1.1)*(1+SLP('grip'))-vx)*Math.min(1,dt*8);px=Math.max(-W+1,Math.min(W-1,px+vx*dt));
- const base=Math.min(16+level*1.05+(-pz)/70,37)*(1+SLP('speed'));v+=(base-v)*dt*.5;boost=Math.max(0,boost-dt*9/(1+D.up.pads*.12));const sp=v+boost;pz-=sp*dt;track('meters',sp*dt*.5);dist+=sp*dt*.5;
+ const base=(cruise(-pz)-5)*(1+SLP('speed'));v+=(base-v)*dt*.5;boost=Math.max(0,boost-dt*9/(1+D.up.pads*.12));const sp=v+boost;pz-=sp*dt;track('meters',sp*dt*.5);dist+=sp*dt*.5;
  const g=H(px,pz),y0=Y;rollT=Math.max(0,rollT-dt);
  if(!seaIn){Y=g+.4;ty=0;fy=Y+.3-WL;fvy=0;if(g<WL-.75){seaIn=true;fy=0;fvy=-5;seaSplash(34,8);sfx('splash',1);shake=.35;buzz(30);}} // down the beach and into the water
  else{const lo=seaLow(px,pz);
@@ -1788,7 +1801,7 @@ let lean=0,lookBack=0,topKmh=0,kmhShown=-1,firstPow=false,runCounted=false;
 // ---- ghost races: your best time on each level is saved as a replay and raced as a see-through Nutmeg ----
 let runT=0,recT=0,rec=[],ghost=null,ghostR=null,ghostTagT=0;const GK=l=>'acorn-ghost-'+l,GDT=.1;
 // a ghost only fits the track it was driven on: k names that track, and ghosts from before the new levels have none
-const trackKey=l=>{const a=levelInfo(l),o=oldLevel(l),h=x=>STYLES[x.style].sh+x.len;return h(a)===h(o)&&(a.style==='classic'||a.style==='boss')?undefined:a.style+a.len;};
+const trackKey=l=>{const a=levelInfo(l),o=oldLevel(l),h=x=>STYLES[x.style].sh+x.len;return h(a)===h(o)&&(a.style==='classic'||a.style==='boss')?(l>1?'v2':undefined):a.style+a.len+'v2';}; // v2: the speeds changed with the difficulty curve, so older ghosts are dropped
 function loadGhost(l){try{const g=JSON.parse(localStorage.getItem(GK(l))||'null');return g&&g.s&&g.s.length>=8&&g.k===trackKey(l)?g:null;}catch(e){return null;}}
 function saveGhost(l,t,s){try{localStorage.setItem(GK(l),JSON.stringify({t:Math.round(t*100)/100,s,k:trackKey(l)}));}catch(e){}}
 function dropGhost(){if(ghostR){ghostR.remove();ghostR=null;}$('ghostTag').classList.add('hidden');}

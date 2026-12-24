@@ -158,3 +158,10 @@ Optional: purchases are trusted on the device. If you want server-side receipt c
 - Slide sideways to steer, down to dive, up to come back and leap out. A quick tap dives, comes up, or flips in the air.
 - The code is the block "ship levels". `spath(d)` is the safe line that acorns and rings sit on; `seaWalls` are the log booms (dive) and reefs (come up).
 - Ship designs: make a group with `shipG(id)`, put moving parts in `SHIPFX`, show it with `showShip(id)`. Nose towards -z, about 4 long and 2 wide, seat ring at (0, 1.1, .16), waterline at y = .3. All designs collide the same. The shop sells four more (Rubber duck, Pirate ship, Narwhal, Sea turtle).
+
+## Difficulty
+- Level 1 is easy and every level after it is a little harder. It is all in `www/index.html`, in the block "difficulty".
+- `hardAt(l)` is the target for a level and never goes down. To make the whole game easier or harder, change the 2.5 in it.
+- `STYLES[..].hd` says how hard a kind of track is by itself, so a busy kind gets fewer obstacles and an empty kind gets more. A new kind of track needs its own `hd`.
+- `topSpeed(l)` is the cruising speed: it rises from 28.5 on level 1 to 43 on level 50.
+- Online races and the weekly event don't use any of this. They keep the old numbers, because players on different versions must get the same course.
