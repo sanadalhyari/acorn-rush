@@ -15,10 +15,9 @@ shot() {
 # Android's own tool for finding buttons (uiautomator) gives up on it.
 tap() { echo "tap $1"; adb shell input tap "$2" "$3"; }
 sleep 30; shot start
-tap 'Choose a year' 540 1177; sleep 4
-for _ in 1 2 3 4; do adb shell input swipe 540 1700 540 700 200; sleep 1; done
-sleep 1; shot years
-tap 'a year' 540 1200; sleep 3
+# One tap opens the list and one tap picks a year and closes it. (A swipe would pick a year too.)
+tap 'Choose a year' 540 1177; sleep 6
+tap 'a year' 540 1512; sleep 5; shot years
 tap Continue 540 1512; sleep 15; shot menu
 tap Play 540 1354; sleep 10; shot level
 adb shell input swipe 540 1500 540 2100 900; sleep 4; shot sliding
