@@ -2,7 +2,7 @@
 
 Last updated: [DATE]
 
-Acorn Rush ("the game") is made by [DEVELOPER NAME] ("we"). Questions or requests: [SUPPORT EMAIL].
+Acorn Rush ("the game") is made by [DEVELOPER NAME] ("we"). Questions or requests: info@alabdalitech.com.
 
 **In short:** there is no account, and we never ask for your name, email or contacts. The game shows ads, has optional online races, and keeps your progress on your device.
 

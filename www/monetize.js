@@ -31,9 +31,9 @@
     interstitialFirstAfterRuns: 4, // let new players settle in first
     // Shown in Settings and under the Club offer (Apple requires both links inside the app).
     links: {
-      privacy: '', // public privacy policy page; its button stays hidden while this is empty
+      privacy: 'https://alabdalitech.com/acorn-rush/privacy', // public privacy policy page; its button is hidden if this is empty
       terms: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/', // Apple's standard licence
-      support: '', // public support email; Contact us stays hidden while this is empty
+      support: 'info@alabdalitech.com', // public support email; Contact us and Report are hidden if this is empty
     },
     freeAcornsPerAd: 60,
     freeAcornAdsPerDay: 5,
