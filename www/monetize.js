@@ -70,6 +70,10 @@
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const platform = native ? Cap.getPlatform() : 'web';
   if (platform === 'android') CONFIG.links.terms = ''; // that licence is Apple's own; an empty link hides the button
+  // Google's testers can't buy anything, so on Android a private code opens every paid item for them (Play Console >
+  // Sign-in details). Only its SHA-256 is here, because this repository is public. That phone then gets Google's test ads.
+  const REVIEW_HASH = '333a9a41c9b4e01fa93949024e395f32db784cace135b2b0eb5b85c9f98003b9', REVIEW = 'acorn-review';
+  if (platform === 'android') try { if (localStorage.getItem(REVIEW) === '1') CONFIG.testAds = true; } catch (e) {}
   const sim = !native && /[?&]sim\b/.test(location.search);
   const plugin = name => (Cap && (Cap.registerPlugin ? Cap.registerPlugin(name) : Cap.Plugins && Cap.Plugins[name])) || null;
   const log = (...a) => { try { console.log('[NM]', ...a); } catch (e) {} };
@@ -322,6 +326,19 @@
     withTimeout(store.initialize([plat]), 20000, 'store start').then(done, e => { NM.storeError = (e && e.message) || 'store start failed'; step(NM.storeError); done(); });
     return true;
   }
+
+  NM.canReview = platform === 'android';
+  /** Opens every paid item if the code is right (Android only). Resolves to true or false. */
+  NM.review = async function (code) {
+    if (!NM.canReview) return false;
+    const bytes = new TextEncoder().encode(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hash !== REVIEW_HASH) return false;
+    try { localStorage.setItem(REVIEW, '1'); } catch (e) {}
+    for (const p of catalog) hooks.grant(p, 'review-' + p.id); // the game pays each id out once
+    hooks.onChange();
+    return true;
+  };
 
   /** True while a subscription is active (the store re-checks it on every launch). */
   NM.subActive = id => !!(store && store.owned(id));

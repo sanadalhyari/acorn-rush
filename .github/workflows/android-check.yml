@@ -45,6 +45,12 @@ jobs:
           ./gradlew --no-daemon bundleRelease assembleRelease
           ls -l app/build/outputs/bundle/release app/build/outputs/apk/release
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep verified
+      - name: Keep the store bundle for a few days (throwaway signature; re-signed before any upload)
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 5
       - name: Permissions and versions in the test copy
         run: |
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2

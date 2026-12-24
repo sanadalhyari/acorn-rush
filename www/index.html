@@ -2567,7 +2567,8 @@ NM.ageReady.then(()=>{if(!NM.askAge())return;const y=new Date().getFullYear();$(
 function renderSettings(){$('setLinks').innerHTML=linkBtns(true);document.querySelectorAll('#settings [data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(k==='rem'?+remShown():D.set[k])===b.dataset.v));});
  $('tiltNote').textContent=D.set.mode==='tilt'?'Hold your phone the way you like at the start of a run: that becomes straight ahead.':'';}
 document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))NM.showPrivacyOptions();});
-let tapN=0,tapT=0;$('setTitle').onclick=()=>{const t=Date.now();tapN=t-tapT<900?tapN+1:1;tapT=t;if(tapN>=7&&NM.testCopy){tapN=0;const on=!NM.tester();NM.setTester(on);toast('Test tools '+(on?'on':'off'));}};
+let tapN=0,tapT=0;$('setTitle').onclick=()=>{const t=Date.now();tapN=t-tapT<900?tapN+1:1;tapT=t;if(tapN>=7&&NM.canReview){tapN=0;const c=prompt('Code');if(c)NM.review(c).then(ok=>toast(ok?'Everything is open. Restart the game for test ads.':'That code is not right'));return;}
+ if(tapN>=7&&NM.testCopy){tapN=0;const on=!NM.tester();NM.setTester(on);toast('Test tools '+(on?'on':'off'));}};
 document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]')){renderSettings();$('settings').classList.remove('hidden');return;}
  const b=e.target.closest('#settings [data-set] button');if(!b)return;const k=b.closest('[data-set]').dataset.set;let v=b.dataset.v;
  if(k==='mode'){if(v==='tilt'&&!(await askTilt())){toast('Tilt needs motion access. Using swipe.');v='swipe';}D.set.mode=v;}else if(k==='rem'){await setReminders(+v);return;}else D.set[k]=+v;
