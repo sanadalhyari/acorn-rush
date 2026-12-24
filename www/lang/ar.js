@@ -58,7 +58,7 @@
       'Swipe to steer': 'اسحب إصبعك للتوجيه', 'Lift your finger to hop': 'ارفع إصبعك لتقفز',
       'Rocket': 'صاروخ', 'Shield': 'درع', 'Magnet': 'مغناطيس', 'Double acorns': 'بلوط مضاعف', 'Super jump': 'قفزة خارقة', 'Rocket used up': 'انتهى الصاروخ',
       'Flip!': 'شقلبة!', 'Double flip!': 'شقلبة مزدوجة!', 'Triple flip!': 'شقلبة ثلاثية!', 'Full spin!': 'دورة كاملة!', 'Double spin!': 'دورة مزدوجة!', 'Triple spin!': 'دورة ثلاثية!', '{n} flips!': '{n:flip}!', '{n} spins!': '{n:turn}!', '{n} tricks!': '{n:trick}!', 'Swipe up to flip!': 'اسحب للأعلى لتتشقلب!', 'Mixed double!': 'حركتان معًا!', 'Mixed triple!': 'ثلاث حركات معًا!',
-      'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '⚡ Speed boost!': '⚡ دفعة سرعة!', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
+      'Land it: +{n} 🌰': 'اهبط بسلام: +{n} 🌰', 'Combo x{n}': 'كومبو x{n}', '1 trick this run': 'حركة واحدة في هذه الجولة', '{n} tricks this run': '{n:trick} في هذه الجولة', '{x}! +{n} 🌰': '{x}! +{n} 🌰',
       'Spin!': 'لِفّ!', 'Knocked off! Finish your flip': 'سقطت جوزة! أكمل الشقلبة', 'Sloppy landing!': 'هبوط غير متقن!',
       // ---- flying levels ----
       'Fly through the rings!': 'طِر عبر الحلقات!', 'Slide your finger to fly up, down and sideways': 'حرّك إصبعك لتطير لأعلى ولأسفل وعلى الجانبين', 'Tilt to steer, slide up or down to climb or dive': 'أمِل الهاتف للتوجيه، وحرّك إصبعك لأعلى أو لأسفل للصعود والنزول',
