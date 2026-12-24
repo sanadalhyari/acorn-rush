@@ -95,7 +95,7 @@ button.ghost{background:transparent;color:#d2481c;box-shadow:none;border:2px sol
 #revive{background:#2fa37f;box-shadow:0 5px 0 #1d7a5c;margin-right:8px}
 .adbtn{display:block;width:100%;margin:10px 0 0;background:#3a7bd5;box-shadow:0 5px 0 #24559c;font-size:17px;padding:12px 18px}
 .adbtn::before{content:"▶";display:inline-block;margin-right:8px;font-size:.8em;vertical-align:1px}
-body.big .card,body.big #hud,body.big #kmh,body.big #combo,body.big #trick,body.big #flipHint,body.big #pows,body.big #ghostTag,body.big #toast,body.big #tut,body.big #flyTut,body.big #seaTut,body.big #aim,body.big #prog{zoom:1.18}
+body.big .card,body.big #hud,body.big #kmh,body.big #combo,body.big #trick,body.big #flipHint,body.big #pows,body.big #ghostTag,body.big #toast,body.big #tut,body.big #coach .say,body.big #flyTut,body.big #seaTut,body.big #aim,body.big #prog{zoom:1.18}
 body.lefty #hud{flex-direction:row-reverse}body.lefty #pows{left:auto;right:12px;align-items:flex-end}body.lefty #ghostTag{right:auto;left:12px}
 body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}body.cb #kmh.blaze{color:#ffb000}body.cb .goal{border-color:#7cc4ff;background:#e9f4ff;color:#123a5a}
 .fxWord{position:fixed;left:0;right:0;z-index:39;text-align:center;font:700 clamp(38px,12vw,64px)/1.05 Fredoka,system-ui,sans-serif;color:#ffd34a;-webkit-text-stroke:4px #5a2408;text-shadow:0 4px 0 #5a2408,0 8px 24px rgba(0,0,0,.45);paint-order:stroke fill;pointer-events:none;padding:0 12px}
@@ -108,6 +108,12 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 #tut .hand{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 10px rgba(255,255,255,.25);animation:sw 1.3s ease-in-out infinite}
 @keyframes sw{0%,100%{transform:translateX(-70px)}50%{transform:translateX(70px)}}
 @media (prefers-reduced-motion:reduce){#tut .hand{animation:none}}
+#coach{position:fixed;inset:0;pointer-events:none;z-index:7}body:has(#coach:not(.hidden)) #toast{visibility:hidden}#coach .dim{position:absolute;inset:0;background:radial-gradient(ellipse 85% 48% at 50% 62%,transparent 45%,rgba(30,16,4,.5) 100%)}
+#coach .say{position:absolute;top:calc(128px + var(--st));left:20px;right:20px;max-width:360px;margin:0 auto;padding:12px 18px 14px;border-radius:22px;background:#fff8ea;color:#3a2410;text-align:center;box-shadow:0 6px 0 rgba(90,50,16,.35),0 12px 30px rgba(0,0,0,.25)}
+#coach b{display:block;font-size:25px;line-height:1.15;color:#d2481c}#coach p{margin:5px 0 0;font-size:17px;line-height:1.3;font-weight:500}
+#coach .cdots{display:flex;gap:6px;justify-content:center;margin-bottom:8px}#coach .cdots i{width:9px;height:9px;border-radius:50%;background:#ecdcbf}#coach .cdots i.done{background:#2fa37f}#coach .cdots i.on{background:#ff8a1f}
+#coach .cskip{position:absolute;bottom:calc(16px + var(--sb,0px));right:16px;margin:0;padding:8px 16px;min-height:44px;font-size:16px;background:rgba(58,36,16,.72);color:#fff;box-shadow:none;pointer-events:auto}
+#coach .hand{position:absolute;left:50%;bottom:calc(17% + var(--sb,0px));width:84px;height:84px;margin-left:-42px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}#coach .hand svg{width:100%;height:100%;display:block;overflow:visible}
 #howto .card{text-align:center;max-width:400px}#howto svg{width:100%;max-width:300px;height:auto;display:block;margin:4px auto 6px;border-radius:18px;background:#cfe8f7}
 #howto h1{margin:6px 0 4px;font-size:26px}#howto p{margin:6px 0 4px;font-size:17px;line-height:1.4;min-height:4.2em}
 .hdots{display:flex;justify-content:center;gap:8px;margin:10px 0 2px}.hdots i{width:9px;height:9px;border-radius:50%;background:#e3cfae}.hdots i.on{background:#ff8a1f;width:22px;border-radius:9px}
@@ -162,7 +168,7 @@ body.cb #ghostTag.ahead{color:#7cc4ff}body.cb #ghostTag.behind{color:#ffb000}bod
 @media (prefers-reduced-motion:reduce){.ov:not(.hidden)>.card{animation:none}}
 .card h1{color:#e0541c;letter-spacing:.01em}
 button{background:linear-gradient(180deg,#ffa63c,#ff7d14)}
-button.ghost,.tabs button,.seg button,.chip,.x,.gear,.hnav .back,.hskip,.links button,.mis button:disabled,.act:disabled{text-shadow:none}
+button.ghost,.tabs button,.seg button,.chip,.x,.gear,.hnav .back,.hskip,.cskip,.links button,.mis button:disabled,.act:disabled{text-shadow:none}
 .x,.gear{background:#f3e4c9;box-shadow:0 3px 0 #e0caa4}
 .sgrp{background:#fff;border:2px solid #f1e2c8;border-radius:18px;padding:2px 12px 4px;margin:10px 0}.sgrp h2{font-size:17px;margin:10px 0 0;color:#3a2410}.sgrp .keys{margin:-4px 0 8px}
 #remGrp:has(#remRow.hidden){display:none}
@@ -393,8 +399,12 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="hskip" data-hskip>Skip</button>
 <div id="hpic"></div><h1 id="htitle"></h1><p id="htext"></p><div class="hdots" id="hdots"></div>
 <div class="hnav"><button class="back" data-hback>Back</button><button id="hnext" data-hnext>Next</button></div>
+<button class="ghost" id="hTry">Practise it in level 1</button>
 </div></div>
 <div id="tut" class="hidden"><div class="hand"></div>Swipe to steer<br><small>Lift your finger to hop</small></div>
+<div id="coach" class="hidden" role="status"><div class="dim"></div><div class="say"><div class="cdots"></div><b></b><p></p></div>
+<div class="hand" aria-hidden="true"><svg viewBox="0 0 84 84"><circle cx="34" cy="16" r="15" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 18 a6.5 6.5 0 0 1 13 0 V40 l19 4 q9 2 8 11 l-3 17 q-1 7-8 7 H39 q-5 0-8-4 L15 55 q-3-5 1-8 q4-2 8 1 l4 4z" fill="#fff" stroke="#5a3a22" stroke-width="3.5" stroke-linejoin="round"/></svg></div>
+<button class="cskip" id="coachSkip">Skip tutorial</button></div>
 <div id="flyTut" class="hidden"><span>Slide your finger to fly up, down and sideways</span><span class="tl">Tilt to steer, slide up or down to climb or dive</span><small>Tap to do a barrel roll</small></div>
 <div id="seaTut" class="hidden"><span>Slide your finger to steer, down to dive and up to leap</span><span class="tl">Tilt to steer, slide down to dive and up to leap</span><small>A quick tap dives and comes back up</small></div>
 <div id="snack" class="hidden" role="status"><div class="leaves" aria-hidden="true"></div><h1></h1>
@@ -1066,6 +1076,14 @@ function riverRow(z){const rx=(rnd()*2-1)*(W-8);add(river(z-16,curZone),'river',
  add(ramp(),'ramp',rx,z,2,{});add(pad(),'pad',rx,z+12,0,{});lanes.push({x:rx,z0:z+16,z1:z-40});
  for(let j=0;j<7;j++){const t=(j+1)/8;nutAt(rx,z-3-t*26,1.2+Math.sin(t*Math.PI)*3.2);}}
 // ---- what the special tracks are made of: a set piece, then a stretch with a few loose things until SR.next ----
+// level 1 while the lessons run: a fixed track with one new thing at a time and nothing else until the last lesson (see LESSONS)
+function lessonRow(z){const d=-z;if(d<62)return;
+ const n=LS.row++;
+ if(n===0)for(const s of[-1,1])for(let j=0;j<6;j++)nutAt(s*4.5,-62-j*4);
+ else if(n===1){add(river(-LS.at.hop,curZone),'river',0,-LS.at.hop,0,{depth:3.5});for(const x of[-4,0,4])for(let j=0;j<4;j++)nutAt(x,-LS.at.hop+5-j*3.4,.5+Math.sin((j+.5)/4*Math.PI)*1.5);}
+ else if(n===2){const g=LS.gap;for(const x of[-6.2,-3.4,3.4,6.2])obst(g+x,-LS.at.dodge);/* the way through is in the middle: after the acorns most players are at a side */for(let j=0;j<6;j++)nutAt(g,-LS.at.dodge+8-j*3.4);}
+ else if(n===3){const x=LS.pad,a=LS.at.pad;add(pad(),'pad',x,-a,0);add(ramp(),'ramp',x,-a-12,2);for(let j=0;j<7;j++){const t=(j+1)/8;nutAt(x,-a-15-t*30,1.2+Math.sin(t*Math.PI)*3.2);}}
+ else if(n===4)powAt(LS.ring,-LS.at.pow,'rocket');}
 const obst=(x,z)=>{const o=ZX[curZone].obs();add(o,'hit',x,z,o.userData.r||1);};
 const inTrack=x=>Math.max(-W+1.6,Math.min(W-1.6,x));
 const gateM=[0xe8344a,0x2f7fe0].map(c=>model(0,()=>{const a=[pt(new T.PlaneGeometry(5,.5),0xffffff,0,.05,0,1,1,1,-Math.PI/2)];for(const x of[-2.7,2.7])a.push(cyl(.09,.09,3,6,0xffffff,x,1.5,0),pt(new T.BoxGeometry(1.1,.75,.06),c,x+(x>0?.6:-.6),2.55,0),ball(0xffd23f,x,3.05,0,.16,.16,.16,1));return a;}));
@@ -1094,6 +1112,7 @@ function styleRow(z){const d=-z,k=LV.style,Q=STYLES[k];
  SR.next=z-gap;}
 function spawnRowR(z){if(FLY){flyRow(z);return;}if(SEA){seaRow(z);return;}
  lanes=lanes.filter(l=>l.z1<z+10);if(z<-LEN+25)return;
+ if(LS.lay&&-z<LS.free){lessonRow(z);return;}
  if(!ceilDone&&z<=CEILZ){ceilDone=true;acornCeiling(z);return;}
  if(BS&&z<=-BZ0&&z>=-BZ1){bossRow(z);return;}
  if(!firstPow&&-z>=110){firstPow=true;powAt(0,z,level===1?'rocket':null);return;}
@@ -1744,6 +1763,7 @@ function gemSync(){const w={n:0,s:0,b:0},pay=(k,l,n)=>{if(l<=GEM.last&&!D.gem.go
 /** Takes n diamonds. item: 'sleds:crystal' for something that is kept. */
 function gemSpend(n,item){if(!(D.gem.n>=n))return false;const earned=D.gem.n-(D.paid.g||0);D.gem.n-=n;if(item&&n>earned)D.paid.items.push(item);paidCap();return true;}
 function saveD(){if(CS&&CS.locked())return;paidCap();try{localStorage.setItem('nutmeg-save',JSON.stringify(D))}catch(e){}if(CS)CS.saved(D);}
+if(!D.howto&&D.level>1)D.howto=true; // the lessons are for new players only
 if(!D.rst&&(D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.runs=3; // players from before the calmer start keep everything
 level=D.level;
 const find=(cat,id)=>cat==='premium'?(NM.catalog||[]).find(i=>i.id===id):SHOP[cat].find(i=>i.id===id);let previewTrail=null;
@@ -1811,12 +1831,12 @@ function addCombo(n,msg){combo=Math.min(5,combo+n);if(combo>1)setTimeout(()=>sfx
 // Reminder to flip: only on a jump with time left for a full trick, and only while the player isn't doing one. Players who flip right away never see it.
 let hintIdle=0,hintT=0;
 function hintTick(dt){if(st==='paused'||st==='resume')return;const e=$('flipHint');let on=false;
- if(st==='play'&&!FLY&&!SEA&&air&&!trick&&!isDown()&&$('tut').classList.contains('hidden')){hintIdle+=dt;const left=(vy+Math.sqrt(Math.max(0,vy*vy+36*Math.max(0,Y-H(px,pz)))))/18,more=airTricks.length>0;
+ if(st==='play'&&!FLY&&!SEA&&air&&!trick&&!isDown()&&!LS.on&&$('tut').classList.contains('hidden')){hintIdle+=dt;const left=(vy+Math.sqrt(Math.max(0,vy*vy+36*Math.max(0,Y-H(px,pz)))))/18,more=airTricks.length>0;
   on=hintT?left>(more?.8:.35):hintIdle>(more?.45:.25)&&left>(more?1.1:.75);/* the first trick always has time to finish, so its hint may stay longer */}
  else hintIdle=0;
  if(!on){if(hintT){hintT=0;hintIdle=0;e.classList.add('hidden');}return;}
  hintT+=dt;e.classList.remove('hidden');e.style.opacity=Math.min(1,hintT/.12);const k=hintT%.7/.7,a=e.firstChild;a.style.transform='translateY('+(16-34*Math.min(1,k*1.5))+'px)';a.style.opacity=k<.75?1:4*(1-k);}
-function startTrick(type,dir){if(FLY||SEA||trick||st!=='play'||!air)return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
+function startTrick(type,dir){if(FLY||SEA||trick||st!=='play'||!air||lsHeld()&&LS.cur.id!=='flip')return;trick={type,dir:dir||1,t:0,dur:TRICK[type].dur};lessonDone('flip');if(!airTricks.length){const h=Math.max(0,Y-H(px,pz)),tt=TRICK[type].dur+.08;vy=Math.max(vy,9*tt-h/tt);}/* a little lift so a trick started in time can always finish */buzz(15);sfx('trick');}
 addEventListener('pointerdown',e=>{if(st==='play')flick={x:e.clientX,y:e.clientY,t:performance.now()};});
 addEventListener('pointermove',e=>{if(!flick||st!=='play')return;const n=performance.now(),dt=n-flick.t,dy=flick.y-e.clientY,dx=e.clientX-flick.x;
  if(air&&!trick){if(dt<380&&dy>55&&dy>Math.abs(dx)*1.2){startTrick('flip',1);flick={x:e.clientX,y:e.clientY,t:n};return;}
@@ -1844,7 +1864,7 @@ function landTricks(){ // called on touchdown; returns true for a clean landing
  if(airTricks.length){const p=payTricks();trickLanded(p);boost=Math.max(boost,Math.min(34,Math.max(boost+6,TRICK_BOOST(p.n))));/* always a push, even right after a boost pad */
   puff(px,Y+.8,pz,Math.min(62,14+p.n*12),7,0xffd34a);sfx('landTrick',p.n);buzz(Math.min(65,25+p.n*10));}
  return true;}
-function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();FLY=!RACE&&!!LV.fly;LEN=LV.len;flyReset();seaReset();setPlane(ride());curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
+function reset(){FX.clear();runCounted=false;if($('stars')){$('stars').classList.add('hidden');$('starNeed').classList.add('hidden');}runT=0;recT=0;rec=[];dropGhost();topKmh=0;kmhShown=-1;firstPow=false;if($('kmh')){$('kmh').querySelector('b').textContent='0';$('kmh').querySelector('em').textContent='';$('kmh').className=$('kmh').classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width='0%';}powT={};if($('pows'))$('pows').innerHTML='';trick=null;airTricks=[];trickRun=0;hideTrick();wipeEnd();combo=1;comboT=0;flick=null;showCombo();airHop=false;hopCd=0;ceilDone=false;LV=RACE?(RACE.map?{zone:RACE.map.z,style:RACE.map.s,mood:RACE.map.m,len:Math.round(lenFor(level)*(STYLES[RACE.map.s].len||1))}:oldLevel(level)):levelInfo(level);MOOD=LV.mood;TS=SHAPE[STYLES[LV.style].sh];SR={next:-60,pad:170};gateN=bendNow=0;CEILZ=-(LEN0()*(.4+seeded(.5,()=>rnd())*.2));lessonReset();if(LS.on){firstPow=true;CEILZ=-LS.free-10;}bossReset();lastTrail=0;bonked=false;airT=0;lvSeed=level*173;Y=0;air=false;squash=shake=0;camY=5;lookY=1;pitch=0;camX=0;for(const p of parts)p.l=0;hog.rotation.set(0,0,0);P.rotation.set(0,0,0);inv=0;shieldOn=megaOn=false;bubble.visible=false;banked=0;runGain=0;nutsF=0;doubled=false;adRevived=false;applyLook();FLY=!RACE&&!!LV.fly;LEN=LV.len;flyReset();seaReset();setPlane(ride());curZone=LV.zone;LEN=LV.len;for(const o of objs)drop(o.o);objs=[];lanes=[];px=py=pz=vy=vx=boost=dist=nuts=splash=0;v=16;tx=0;nextRow=-30;nextSide=10;zoneShown=-1;dressReset();ground.material.map=groundOf(curZone);ground.material.needsUpdate=true;S.background.setHex(topOf(curZone));fog.color.setHex(fogOf(curZone));{const m=MOODS[MOOD];fog.near=m&&m.near||75;fog.far=m&&m.far||(gfxQ===0?150:190);}zoneShown=curZone;
  for(let z=10;z>-200;z-=8)spawnSide(z);nextSide=-200;for(nextFence=10;nextFence>-200;nextFence-=FL)fenceAt(nextFence);setSky(curZone);placeSling();while(nextRow>-160){spawnRow(nextRow);nextRow-=14;}if(FLY)flyFinish();else if(SEA)seaFinish();else add(finish(),'finish',0,-LEN,0);}
 // input
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '&&st==='aim'){pull=pullT=.8;launch();return;}if(e.key===' '&&(st==='menu'||st==='idle'||st==='win'||st==='over')&&$('shop').classList.contains('hidden'))nextRun();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
@@ -1858,9 +1878,52 @@ async function askTilt(){try{if(window.DeviceOrientationEvent&&typeof DeviceOrie
 function buzz(ms){if(!D.set.vib)return;try{const Hp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(Hp){const r=Hp.impact({style:ms>=40?'HEAVY':ms>=20?'MEDIUM':'LIGHT'});r&&r.catch&&r.catch(()=>{});}else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function hideFlyTut(){$('flyTut').classList.add('hidden');$('seaTut').classList.add('hidden');}
 function hideTut(){if(!$('tut').classList.contains('hidden')){$('tut').classList.add('hidden');D.tut=true;saveD();}}
+// ---- lessons: the first run on level 1 teaches one thing at a time. The game slows to a stop, shows one step, and goes on when the player has done it (Sanad, 2026-12-24) ----
+// at: how far down the track each thing sits. go: true once the lesson's moment has come. aim: where to steer, for the lessons that wait until Nutmeg is lined up.
+// end: past this point the lesson is skipped, because what it is about is already behind.
+// Done lessons are not repeated on a retry. D.howto is set once all are done, skipped, or level 1 is finished.
+const LS={on:false,lay:false,all:false,done:{},cur:null,k:1,t:0,x0:0,row:0,free:470,gap:0,pad:-3,ring:3,at:{steer:34,hop:128,dodge:196,pad:262,pow:432}};
+const LESSONS=[
+ {id:'launch',b:'Pull down and let go',p:'The further you pull the rope, the faster you launch.',hand:'pull'},
+ {id:'steer',b:'Swipe to steer',tilt:'Tilt your phone to steer',p:'Slide left or right to pick up acorns.',hand:'swipe',go:d=>d>LS.at.steer},
+ {id:'hop',b:'Lift your finger to hop',p:'Tap the screen and let go to jump over the river.',hand:'tap',go:d=>d>LS.at.hop-13,end:()=>LS.at.hop-4},
+ {id:'dodge',b:"Don't bonk!",p:'Steer to the gap and follow the acorns.',hand:'swipe',go:d=>d>LS.at.dodge-30,aim:()=>LS.gap,tol:.8,end:()=>LS.at.dodge-14},
+ {id:'pad',b:'Ride the yellow pads',p:'They give you a burst of speed. Line up with this one!',hand:'swipe',go:d=>d>LS.at.pad-27,aim:()=>LS.pad,tol:.9,end:()=>LS.at.pad-8},
+ {id:'flip',b:'Swipe up to flip!',p:'Do it while you are in the air, and land it for bonus acorns.',hand:'flick',go:d=>d>LS.at.pad+8&&air&&!trick&&airT>.22,end:()=>LS.at.pow-34},
+ {id:'pow',b:'Drive through the rings',p:'They hold power-ups. This one is a rocket!',hand:'swipe',go:d=>d>LS.at.pow-32,aim:()=>LS.ring,tol:.9,end:()=>LS.at.pow-10}];
+const lsHeld=()=>LS.on&&st==='play'&&!!LS.cur,lsNext=()=>LESSONS.find(l=>!LS.done[l.id]);
+function lessonReset(){LS.on=!RACE&&level===1&&(LS.all||!D.howto);LS.lay=LS.on;/* the track stays the same when the lessons are skipped half-way */LS.cur=null;LS.k=1;LS.row=0;$('coach').classList.add('hidden');}
+function lessonShow(l){LS.cur=l;LS.t=0;LS.x0=tx;LS.near=!!l.aim&&Math.abs(l.aim()-tx)<l.tol+.6;const e=$('coach'),i=LESSONS.indexOf(l);e.querySelector('b').textContent=l.tilt&&D.set.mode==='tilt'?l.tilt:l.b;e.querySelector('p').textContent=l.p;
+ e.querySelector('.cdots').innerHTML=LESSONS.map((q,j)=>'<i class="'+(LS.done[q.id]?'done':j===i?'on':'')+'"></i>').join('');$('zone').style.opacity=0;$('toast').style.opacity=0;if(l.id!=='launch')sfx('ui');}
+function lessonDone(id){const l=LS.cur;if(!LS.on||!l||l.id!==id)return;LS.done[id]=1;LS.cur=null;$('coach').classList.add('hidden');
+ if(id!=='launch'){sfx('mission');buzz(15);}
+ if(lsNext()){if(id!=='launch'&&id!=='flip')toast('Nice!');}else lessonsOver("You're ready! Slide to the finish 🏁");}
+function lessonsOver(msg){LS.on=LS.all=false;LS.done={};LS.cur=null;$('coach').classList.add('hidden');D.howto=D.tut=true;saveD();if(msg)toast(msg);}
+$('coachSkip').onclick=()=>lessonsOver('');
+// runs every frame with real time. Returns how fast the game runs: 1 is normal, 0 is stopped.
+function lessonTick(dt){if(!LS.on){LS.k=Math.min(1,LS.k+dt*4);return LS.k;}
+ if(st==='aim'&&!LS.cur&&!LS.done.launch)lessonShow(LESSONS[0]);
+ if(st==='play'&&!LS.cur&&!isDown()){const l=lsNext();if(l&&l.end&&-pz>l.end()){LS.done[l.id]=1;if(!lsNext())lessonsOver('');}/* its moment has passed */else if(l&&l.go&&l.go(-pz))lessonShow(l);}
+ const l=LS.cur,e=$('coach');if(!l||st!=='play'&&st!=='aim'){e.classList.add('hidden');if(st==='play')LS.k=Math.min(1,LS.k+dt*4);return LS.k;}
+ LS.t+=dt;const own=st==='aim'&&aimDrag;e.classList.toggle('hidden',!!own);
+ let dir=0;
+ if(st==='play'){LS.k=Math.max(0,LS.k-dt*4.5);
+  if(l.hand==='swipe'){ // the world stands still, but Nutmeg follows the finger, so the player sees what steering does
+   steerTilt();const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);if(kx)tx=Math.max(-W+1,Math.min(W-1,tx+kx*30*dt));
+   if(LS.k===0){const y0=H(px,pz);px+=(tx-px)*Math.min(1,dt*9);Y+=H(px,pz)-y0;vx=0;P.position.x=px;P.position.y=Y;P.rotation.z=(px-tx)*.03;}
+   if(l.aim){const q=l.aim()-px;dir=Math.abs(q)>l.tol?Math.sign(q):0;if(LS.t>(LS.near?2.6:1)/* already lined up: leave time to read */&&LS.k===0&&Math.abs(q)<l.tol&&Math.abs(l.aim()-tx)<l.tol+.6){lessonDone(l.id);return LS.k;}}
+   else if(LS.t>.8&&Math.abs(tx-LS.x0)>2.5){lessonDone(l.id);return LS.k;}}}
+ // the hand moves here and not in CSS, because CSS animations don't play with Reduce Motion on
+ const h=e.querySelector('.hand'),q=(LS.t%1.5)/1.5,go=Math.min(1,Math.max(0,(q-.12)/.6)),es=go*go*(3-2*go),fade=q<.12?q/.12:q>.82?(1-q)/.18:1;let x=0,y=0,sc=1,op=fade;
+ if(l.hand==='pull')y=-40+es*110;else if(l.hand==='flick')y=50-Math.min(1,go*1.7)*130;
+ else if(l.hand==='swipe'){if(dir||l.aim)x=dir*(-60+es*130);else{x=Math.sin(LS.t*2.6)*75;op=1;}}
+ else{const p=(LS.t%1.1)/1.1;y=p<.3?-p*40+12:p<.55?0:-Math.min(1,(p-.55)*5)*30;sc=p>=.3&&p<.55?.86:1;op=1;}
+ h.style.opacity=op;h.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+sc+')';
+ return LS.k;}
 // lifting your finger makes Nutmeg hop: a small jump on the ground, or one extra lift in the air to reach higher acorns
 let airHop=false,hopCd=0;
-function hop(){if(st!=='play'||hopCd>0||isDown())return;const sj=powT.jump>0;if(!air){air=true;vy=sj?13:7.5;Y+=.05;airT=0;hopCd=.35;buzz(12);sfx('hop');}else if(!airHop){airHop=true;vy=Math.max(vy,0)+(sj?9:5.5);hopCd=.35;buzz(12);sfx('airhop');puff(px,Y,pz+.5,5,3,0xffffff);}}
+function hop(){if(st!=='play'||hopCd>0||isDown())return;if(lsHeld()){if(LS.cur.id!=='hop'||LS.t<.45)return;lessonDone('hop');}
+ const sj=powT.jump>0;if(!air){air=true;vy=sj?13:7.5;Y+=.05;airT=0;hopCd=.35;buzz(12);sfx('hop');}else if(!airHop){airHop=true;vy=Math.max(vy,0)+(sj?9:5.5);hopCd=.35;buzz(12);sfx('airhop');puff(px,Y,pz+.5,5,3,0xffffff);}}
 addEventListener('pointerup',()=>{if(drag){if(FLY)flyTap();else if(SEA)seaTap();else hop();}drag=null;});addEventListener('pointercancel',()=>drag=null);
 // ---- slingshot start: a rope tied between two posts; pull back and let go to launch ----
 const SLZ=-2.2,SLX=2.9,ROPE=0xd9b072;
@@ -1878,10 +1941,10 @@ function ropeTick(){if(!ropes[0].visible)return;const top=i=>{const g=slPost[i];
  seg(ropes[0],L,_a.clone());seg(ropes[1],Rr,_b.clone());seg(ropes[2],_a.clone(),_b.clone());}
 function launch(){const pw=pull;$('aim').classList.add('hidden');aimDrag=null;
  if(pw<.15){pullT=0;toast('Pull back further!');$('aim').classList.remove('hidden');return;}
- st='play';ST.start(level);last=performance.now();snapT=.22;spawnGhost();$('kmh').classList.remove('hidden');boost=Math.max(boost,8+pw*30);v=(16+pw*6)*(1+SLP('launch'));vx=-aimX*9;tx=Math.max(-W+1,Math.min(W-1,px-aimX*10));
+ lessonDone('launch');st='play';ST.start(level);last=performance.now();snapT=.22;spawnGhost();$('kmh').classList.remove('hidden');boost=Math.max(boost,8+pw*30);v=(16+pw*6)*(1+SLP('launch'));if(LS.on)boost=Math.min(boost,14);/* a calmer start, so there is time to read */vx=-aimX*9;tx=Math.max(-W+1,Math.min(W-1,px-aimX*10));
  shake=.25+pw*.3;buzz(pw>.9?40:25);sfx('twang',pw);puff(px,Y,pz+1,10,6,SPRAY[curZone]);
- if(FLY||SEA){const e=$(SEA?'seaTut':'flyTut');e.classList.toggle('tiltOn',D.set.mode==='tilt');e.classList.remove('hidden');clearTimeout(hideFlyTut.t);hideFlyTut.t=setTimeout(hideFlyTut,4500);}else if(pw>.92)toast('Max power!');track('meters',0);
- if(!FLY&&!SEA&&!D.tut&&D.set.mode==='swipe'){$('tut').classList.remove('hidden');setTimeout(hideTut,5000);}}
+ if(FLY||SEA){const e=$(SEA?'seaTut':'flyTut');e.classList.toggle('tiltOn',D.set.mode==='tilt');e.classList.remove('hidden');clearTimeout(hideFlyTut.t);hideFlyTut.t=setTimeout(hideFlyTut,4500);}else if(pw>.92&&!LS.on)toast('Max power!');track('meters',0);
+ if(!FLY&&!SEA&&!LS.on&&!D.tut&&D.set.mode==='swipe'){$('tut').classList.remove('hidden');setTimeout(hideTut,5000);}}
 addEventListener('pointerdown',e=>{if(st==='aim'&&e.target.tagName==='CANVAS'){aimDrag={x:e.clientX,y:e.clientY};}});
 addEventListener('pointermove',e=>{if(!aimDrag||st!=='aim')return;const dy=e.clientY-aimDrag.y,dx=e.clientX-aimDrag.x;
  const np=Math.max(0,Math.min(1,dy/(innerHeight*.28)));if(Math.floor(np*5)>Math.floor(pullT*5)&&np>pullT){buzz(8);sfx('stretch',np);}pullT=np;aimX=Math.max(-1,Math.min(1,dx/(innerWidth*.45)));});
@@ -2008,14 +2071,15 @@ function start(){audioInit();reset();st=RACE?'play':'aim';$('shop').classList.ad
  if(D.use.mega&&D.inv.mega>0){D.inv.mega--;megaOn=true;}}
  saveD();tiltZero=tiltG||0;if(st==='aim'){$('aimTxt').textContent='Pull back and let go!';$('aim').classList.remove('hidden');}else placeSling(),ropes.forEach(r=>r.visible=false);$('start').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.remove('hidden');$('pauseBtn').classList.remove('hidden');$('speed').classList.remove('hidden');$('kmh').classList.toggle('hidden',st==='aim');$('prog').classList.remove('hidden');showZone();}
 // between runs: count the run, maybe show an interstitial (never with Remove ads), then go
-// ---- How to play: shown before the very first run, and any time from the menu or pause screen ----
+// ---- How to play: cards to look things up, from the menu or pause screen. New players learn by playing instead (see LESSONS) ----
 const HOWTO=[{"t": "Launch with the slingshot", "d": "Put your finger on the screen, pull down to stretch the rope, then let go. The further you pull, the faster you launch.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"110\" width=\"300\" height=\"40\" fill=\"#e8f2fa\"/><rect x=\"62\" y=\"38\" width=\"10\" height=\"80\" rx=\"4\" fill=\"#8a5a32\"/><rect x=\"228\" y=\"38\" width=\"10\" height=\"80\" rx=\"4\" fill=\"#8a5a32\"/><path d=\"M67 42 L130 112 M233 42 L170 112 M130 112 L170 112\" stroke=\"#d9b072\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(150 100)\"><ellipse cx=\"0\" cy=\"16\" rx=\"34\" ry=\"9\" fill=\"#b5542a\"/><ellipse cx=\"0\" cy=\"-2\" rx=\"18\" ry=\"17\" fill=\"#e07a2e\"/><path d=\"M14 -6 q30 -28 6 -44 q-12 10 -4 26z\" fill=\"#e07a2e\"/><circle cx=\"-6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><circle cx=\"6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><path d=\"M-14 -16 l-4 -10 10 6z M14 -16 l4 -10 -10 6z\" fill=\"#e07a2e\"/></g><path d=\"M262 60 v50 m-12 -14 l12 14 12 -14\" stroke=\"#ff8a1f\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"}, {"t": "Swipe to steer", "d": "Slide your finger left or right anywhere on the screen. Prefer tilting the phone? Switch it in ⚙ Settings.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"110\" width=\"300\" height=\"40\" fill=\"#e8f2fa\"/><path d=\"M90 150 L120 0 M210 150 L180 0\" stroke=\"#fff\" stroke-width=\"4\" opacity=\".7\"/><g transform=\"translate(150 96)\"><ellipse cx=\"0\" cy=\"16\" rx=\"34\" ry=\"9\" fill=\"#b5542a\"/><ellipse cx=\"0\" cy=\"-2\" rx=\"18\" ry=\"17\" fill=\"#e07a2e\"/><path d=\"M14 -6 q30 -28 6 -44 q-12 10 -4 26z\" fill=\"#e07a2e\"/><circle cx=\"-6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><circle cx=\"6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><path d=\"M-14 -16 l-4 -10 10 6z M14 -16 l4 -10 -10 6z\" fill=\"#e07a2e\"/></g><path d=\"M70 40 h160 M86 28 l-16 12 16 12 M214 28 l16 12 -16 12\" stroke=\"#ff8a1f\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"}, {"t": "Lift your finger to hop", "d": "Let go of the screen and Nutmeg hops. Let go again in the air for one more lift to reach higher acorns.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"120\" width=\"300\" height=\"30\" fill=\"#e8f2fa\"/><path d=\"M30 128 Q150 -10 270 128\" stroke=\"#ff8a1f\" stroke-width=\"4\" stroke-dasharray=\"8 8\" fill=\"none\"/><g transform=\"translate(150 58) scale(.8)\"><ellipse cx=\"0\" cy=\"16\" rx=\"34\" ry=\"9\" fill=\"#b5542a\"/><ellipse cx=\"0\" cy=\"-2\" rx=\"18\" ry=\"17\" fill=\"#e07a2e\"/><path d=\"M14 -6 q30 -28 6 -44 q-12 10 -4 26z\" fill=\"#e07a2e\"/><circle cx=\"-6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><circle cx=\"6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><path d=\"M-14 -16 l-4 -10 10 6z M14 -16 l4 -10 -10 6z\" fill=\"#e07a2e\"/></g><g fill=\"#c8742a\"><ellipse cx=\"96\" cy=\"52\" rx=\"7\" ry=\"9\"/><ellipse cx=\"204\" cy=\"52\" rx=\"7\" ry=\"9\"/></g></svg>"}, {"t": "Tricks and combos", "d": "In the air, flick up to flip or flick sideways to spin, and land it for bonus acorns and a burst of speed. Doubles and triples pay more, but land in the middle of a flip and Nutmeg is knocked off. Tricks, close calls and big air build your combo, which multiplies your bonuses up to x5.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"125\" width=\"300\" height=\"25\" fill=\"#e8f2fa\"/><path d=\"M95 70 A55 55 0 1 1 150 125\" stroke=\"#ff8a1f\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M140 115 l12 10 -14 6\" stroke=\"#ff8a1f\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"translate(150 70) rotate(-35)\"><ellipse cx=\"0\" cy=\"16\" rx=\"34\" ry=\"9\" fill=\"#b5542a\"/><ellipse cx=\"0\" cy=\"-2\" rx=\"18\" ry=\"17\" fill=\"#e07a2e\"/><path d=\"M14 -6 q30 -28 6 -44 q-12 10 -4 26z\" fill=\"#e07a2e\"/><circle cx=\"-6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/><circle cx=\"6\" cy=\"-6\" r=\"3\" fill=\"#2a1a12\"/></g><g font-family=\"Fredoka,sans-serif\" font-weight=\"700\"><text x=\"232\" y=\"44\" font-size=\"30\" fill=\"#ffd34a\" stroke=\"#c25a0a\" stroke-width=\"1.5\">x3</text><text x=\"226\" y=\"62\" font-size=\"13\" fill=\"#3a2410\">COMBO</text></g></svg>"}, {"t": "Grab acorns, ride the pads", "d": "Yellow pads shoot you down a trail of acorns, ramps fly you over rivers, and power-up rings give you a 🚀 rocket, 🛡️ shield, 🧲 magnet, ✖2 acorns or 🦘 super jump. Once a level, a golden ramp reaches the acorn ceiling, where golden acorns count double.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"110\" width=\"300\" height=\"40\" fill=\"#e8f2fa\"/><path d=\"M40 128 l40 -14 h44 l-40 14z\" fill=\"#ffd34a\"/><path d=\"M58 124 l10 -6 M74 124 l10 -6 M90 124 l10 -6\" stroke=\"#e8a010\" stroke-width=\"4\"/><g fill=\"#c8742a\"><ellipse cx=\"150\" cy=\"104\" rx=\"8\" ry=\"10\"/><ellipse cx=\"185\" cy=\"96\" rx=\"8\" ry=\"10\"/><ellipse cx=\"220\" cy=\"88\" rx=\"8\" ry=\"10\"/></g><g fill=\"#f4c430\" stroke=\"#b8860b\" stroke-width=\"2\"><ellipse cx=\"170\" cy=\"30\" rx=\"9\" ry=\"11\"/><ellipse cx=\"205\" cy=\"26\" rx=\"9\" ry=\"11\"/><ellipse cx=\"240\" cy=\"30\" rx=\"9\" ry=\"11\"/></g></svg>"}, {"t": "Don't bonk!", "d": "Dodge pumpkins, crates and other obstacles. Reach the 🏁 finish to unlock the next world, then spend your acorns in the shop.", "p": "<svg viewBox=\"0 0 300 150\" aria-hidden=\"true\"><rect x=\"0\" y=\"110\" width=\"300\" height=\"40\" fill=\"#e8f2fa\"/><ellipse cx=\"90\" cy=\"104\" rx=\"22\" ry=\"17\" fill=\"#f07a12\"/><rect x=\"87\" y=\"82\" width=\"5\" height=\"9\" fill=\"#3d6a1e\"/><rect x=\"140\" y=\"84\" width=\"34\" height=\"32\" fill=\"#9a6b3a\"/><rect x=\"138\" y=\"80\" width=\"38\" height=\"6\" fill=\"#6e4a26\"/><rect x=\"226\" y=\"40\" width=\"6\" height=\"78\" fill=\"#fff\" stroke=\"#ccc\"/><g transform=\"translate(232 40)\"><rect width=\"44\" height=\"28\" fill=\"#fff\"/><rect width=\"11\" height=\"7\"/><rect x=\"22\" width=\"11\" height=\"7\"/><rect x=\"11\" y=\"7\" width=\"11\" height=\"7\"/><rect x=\"33\" y=\"7\" width=\"11\" height=\"7\"/><rect y=\"14\" width=\"11\" height=\"7\"/><rect x=\"22\" y=\"14\" width=\"11\" height=\"7\"/><rect x=\"11\" y=\"21\" width=\"11\" height=\"7\"/><rect x=\"33\" y=\"21\" width=\"11\" height=\"7\"/></g></svg>"}];
-let hStep=0,hDone=null;
-function openHowto(then){hStep=0;hDone=then||null;drawHowto();$('howto').classList.remove('hidden');}
+let hStep=0;
+function openHowto(){hStep=0;$('hTry').classList.toggle('hidden',st!=='menu'||!!RACE);drawHowto();$('howto').classList.remove('hidden');}
 function drawHowto(){const h=HOWTO[hStep];$('hpic').innerHTML=h.p;$('htitle').textContent=h.t;$('htext').textContent=h.d;
  $('hdots').innerHTML=HOWTO.map((_,i)=>'<i class="'+(i===hStep?'on':'')+'"></i>').join('');
- document.querySelector('[data-hback]').style.visibility=hStep?'visible':'hidden';$('hnext').textContent=hStep<HOWTO.length-1?'Next':(hDone?"Let's slide!":'Got it');}
-function closeHowto(){$('howto').classList.add('hidden');if(!D.howto){D.howto=true;saveD();}const f=hDone;hDone=null;if(f)f();}
+ document.querySelector('[data-hback]').style.visibility=hStep?'visible':'hidden';$('hnext').textContent=hStep<HOWTO.length-1?'Next':'Got it';}
+function closeHowto(){$('howto').classList.add('hidden');}
+$('hTry').onclick=()=>{if(busy||st!=='menu')return;closeHowto();withEnergy(()=>{LS.all=true;LS.done={};level=1;revivedOnce=false;start();});};
 document.addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-howto]')){openHowto();return;}
  if(t.closest('[data-hskip]')){closeHowto();return;}
@@ -2061,7 +2125,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#start .onRow .o
  e.stopImmediatePropagation();e.preventDefault();sfx('bonk');openEnergy();},true);
 setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
-function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){if(!D.howto&&!RACE){openHowto(start);return;}start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{snackEnd();busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
+function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{snackEnd();busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
 // after a win, level already points at the next one, so the retry goes back to the level just finished
 let wonLv=0;
@@ -2462,7 +2526,7 @@ function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){gemLine(gemSyn
 let winT=0; // seconds since the finish line, for Nutmeg's victory jump
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;if(trick&&trick.t/trick.dur>.72)airTricks.push(trick.type);trick=null;if(airTricks.length){const p=payTricks();toast(p.name+' +'+p.gain+' 🌰');}/* crossed the line mid-trick: it still pays */hideTrick();if(RACE){$('combo').classList.add('hidden');st='win';winT=0;bank();sfx('win');FX.cross({race:true});NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';winT=0;buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;gemLine(gemSync());gemUI();if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
  const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
- sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();$('again').textContent='Next level';wonLv=stL;$('retryLv').dataset.cost=EN.cost;$('retryLv').classList.remove('hidden');
+ sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();if(stL===1&&LS.on)lessonsOver('');$('again').textContent='Next level';wonLv=stL;$('retryLv').dataset.cost=EN.cost;$('retryLv').classList.remove('hidden');
  updAds();FX.cross({word:bw?'Boss beaten!':stN===3?'Perfect!':'Level complete!',secs:1.5});
  setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();overBal(true);FX.card({card:$('over').firstElementChild,stars:$('stars'),n:stN,final:$('final'),again:$('again'),title:$('ovTitle'),boss:!!bw});}},1500);askRating(!bonked&&!(BS&&!BS.won));}
 // ---- Apple's own rating box: only just after a win (never a crash), after a few good runs, at most every 40 days from our side.
@@ -2496,7 +2560,7 @@ function pickLevel(n){mapLv=n;const lv=levelInfo(n),g=starGoal(n);
  $('mapPlay').textContent='Play level '+n;$('mapPlay').dataset.cost=EN.cost;}
 function updStarTot(){document.querySelectorAll('.starTot').forEach(e=>e.textContent=totalStars()?'⭐ '+totalStars():'');}
 document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap();return;}const b=e.target.closest('[data-lv]');if(b){pickLevel(+b.dataset.lv);return;}
- if(e.target.closest('#mapPlay')&&!busy){const lv=mapLv;withEnergy(()=>{$('map').classList.add('hidden');level=lv;revivedOnce=false;if(!D.howto){openHowto(start);return;}start();});}});
+ if(e.target.closest('#mapPlay')&&!busy){const lv=mapLv;withEnergy(()=>{$('map').classList.add('hidden');level=lv;revivedOnce=false;start();});}});
 // ---- a calmer start: features appear one at a time over the first runs ----
 function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop],[data-gems]').forEach(b=>b.classList.toggle('hidden',r<1));
  document.querySelectorAll('.dailyRow').forEach(b=>b.classList.toggle('hidden',r<2));document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('hidden',D.level<2));}
@@ -2534,10 +2598,11 @@ const skyC=new T.Color(),fogC=new T.Color();
 let last=performance.now();
 let hitStop=0,bendNow=0;
 function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.05);last=now;const rdt=dt;if(hitStop>0){hitStop-=dt;dt*=.08;}
+ const lsk=lessonTick(rdt),held=st==='play'&&lsk<.02;if(st==='play'&&!held)dt*=lsk;
  NO.tick(now,dt); // ONLINE
  trickTick(rdt);hintTick(rdt);flyTrickNuts(rdt);
  let sp=0;
- if(st==='play'){
+ if(st==='play'&&!held){
   hopCd=Math.max(0,hopCd-dt);steerTilt();const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);if(kx){tx=Math.max(-W+1,Math.min(W-1,tx+kx*30*dt));}
   const icy=LV.style==='ice'&&!air,steer=air?2.5:(icy?4.6:7+D.up.grip*1.6)*(1+SLP('grip'))+(icy?D.up.grip*.5:0);inv=Math.max(0,inv-dt);bubble.visible=shieldOn;if(inv>0&&!shieldOn){bubble.visible=Math.floor(now/90)%2===0;}
   const oz0=pz;let sl=0,gy;
@@ -2598,7 +2663,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   hog.scale.set(.68*(1+pull*.14),.68*(1-pull*.16),.68);hog.position.y=HY-pull*.06;hog.rotation.set(pull*.25,0,0);
   tail.rotation.x=Math.sin(now/200)*.12-.3-pull*.3;head.rotation.set(-.1,0,Math.sin(now/400)*.08);
   $('aim').querySelector('i').style.width=Math.round(pull*100)+'%';$('aimTxt').textContent=pull>.9?'Max power! Let go!':pullT>.05?'Let go to launch!':'Pull back and let go!';
- }else if(st==='paused'||st==='count'||st==='resume'){}else if(st==='over'&&FLY)flyOver(dt,now);else if(st==='win'&&FLY)flyWin(dt,now);else if(st==='over'&&SEA)seaOver(dt,now);else if(st==='win'&&SEA)seaWin(dt,now);else if(st==='over'){hog.rotation.z+=dt*6;bossOver(dt,now);}else if(st==='win'){v*=Math.pow(air?.995:.97,dt*60);pz-=v*dt;const gw=H(px,pz); // finish line crossed mid-jump: fly on and land, no snap to the ground
+ }else if(held||st==='paused'||st==='count'||st==='resume'){}else if(st==='over'&&FLY)flyOver(dt,now);else if(st==='win'&&FLY)flyWin(dt,now);else if(st==='over'&&SEA)seaOver(dt,now);else if(st==='win'&&SEA)seaWin(dt,now);else if(st==='over'){hog.rotation.z+=dt*6;bossOver(dt,now);}else if(st==='win'){v*=Math.pow(air?.995:.97,dt*60);pz-=v*dt;const gw=H(px,pz); // finish line crossed mid-jump: fly on and land, no snap to the ground
   if(air){vy-=18*dt;Y+=vy*dt;if(Y<=gw){Y=gw;air=false;squash=.6;puff(px,Y,pz,8,4,SPRAY[curZone]);}}else Y=gw;py=Y-gw;
   P.position.set(px,Y,pz);pitch+=((air?Math.atan2(vy,Math.max(v,1))*.8:Math.atan(slopeAt(px,pz)))-pitch)*Math.min(1,dt*10);P.rotation.set(pitch,0,0);
   squash=Math.max(0,squash-dt*3.5);hog.scale.setScalar(.68);{const k=Math.round(v*1.8);if(k!==kmhShown){kmhShown=k;const e=$('kmh');e.querySelector('b').textContent=k;e.querySelector('em').textContent='';e.className=e.classList.contains('hidden')?'hidden':'';$('speed').firstChild.style.width=Math.min(100,v/64*100)+'%';}}hog.position.y=HY+(air?.08:Math.abs(Math.sin(now/150))*.4);
