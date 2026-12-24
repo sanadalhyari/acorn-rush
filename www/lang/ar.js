@@ -96,6 +96,13 @@
       'The race keeps going for everyone else while this is open.': 'السباق مستمر للآخرين ما دامت هذه القائمة مفتوحة.', 'Keep racing': 'واصل السباق',
       // ---- how to play ----
       'Skip': 'تخطَّ', 'Back': 'رجوع', 'Next': 'التالي', "Let's slide!": 'هيا ننطلق!', 'Got it': 'فهمت',
+      'Skip tutorial': 'تخطَّ الشرح', 'Practise it in level 1': 'تدرّب في المستوى 1', 'Nice!': 'أحسنت!', "You're ready! Slide to the finish 🏁": 'أنت جاهز! انزلق إلى خط النهاية 🏁',
+      'Pull down and let go': 'اسحب للأسفل ثم اترك', 'The further you pull the rope, the faster you launch.': 'كلما شددت الحبل أكثر انطلقت أسرع.',
+      'Tilt your phone to steer': 'أمِل هاتفك للتوجيه', 'Slide left or right to pick up acorns.': 'تحرّك يمينًا أو يسارًا لتجمع البلوط.',
+      'Tap the screen and let go to jump over the river.': 'المس الشاشة ثم ارفع إصبعك لتقفز فوق النهر.', 'Steer to the gap and follow the acorns.': 'توجّه إلى الفتحة واتبع البلوط.',
+      'Ride the yellow pads': 'اركب اللوحات الصفراء', 'They give you a burst of speed. Line up with this one!': 'تمنحك دفعة سرعة. توجّه نحو هذه اللوحة!',
+      'Do it while you are in the air, and land it for bonus acorns.': 'افعلها وأنت في الهواء، واهبط بسلام لتربح بلوطًا إضافيًا.',
+      'Drive through the rings': 'اعبر من خلال الحلقات', 'They hold power-ups. This one is a rocket!': 'فيها قوى خارقة. هذه الحلقة فيها صاروخ!',
       'Launch with the slingshot': 'انطلق بالمقلاع', 'Put your finger on the screen, pull down to stretch the rope, then let go. The further you pull, the faster you launch.': 'ضع إصبعك على الشاشة واسحب للأسفل لتشدّ الحبل ثم اتركه. كلما سحبت أكثر انطلقت أسرع.',
       'Slide your finger left or right anywhere on the screen. Prefer tilting the phone? Switch it in ⚙ Settings.': 'حرّك إصبعك يمينًا أو يسارًا في أي مكان على الشاشة. تفضّل إمالة الهاتف؟ غيّرها من ⚙ الإعدادات.',
       'Let go of the screen and Nutmeg hops. Let go again in the air for one more lift to reach higher acorns.': 'ارفع إصبعك عن الشاشة فتقفز جوزة. ارفعه مرة أخرى في الهواء لتعلو أكثر وتصل إلى البلوط المرتفع.',
