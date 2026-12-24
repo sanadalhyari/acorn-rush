@@ -174,7 +174,7 @@ const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
 // entry buttons on the start and game-over cards
 function addEntry(cardEl){
   if(!cardEl||cardEl.querySelector('.onRow'))return;
-  const row=el('div','onRow');row.append(btn('🏁 Online race',()=>openPanel(menuView),'onBtn'),btn('🏆 Leaderboards',()=>openPanel(()=>boardView('run','week')),'onSoft'));
+  const row=el('div','onRow');row.append(btn('🏁 Online race',()=>openPanel(menuView),'onBtn'),btn('🏆 Leaderboards',()=>openPanel(()=>boardView(NG.endBest&&NG.endBest()?'endless':'run','week')),'onSoft'));
   cardEl.appendChild(row);
 }
 function hookCards(){addEntry($('start')&&$('start').querySelector('.card'));addEntry($('over')&&$('over').querySelector('.card'));}
@@ -210,18 +210,18 @@ function joinView(){
 async function boardView(kind,period){
   const seg1=el('div','onSeg'),seg2=el('div','onSeg');
   const mk=(seg,opts,cur,fn)=>{for(const[k,t]of opts){const b=btn(t,()=>fn(k),'onSoft');b.setAttribute('aria-pressed',String(k===cur));seg.append(b);}};
-  mk(seg1,[['run','Best run'],['wins','Race wins']],kind,k=>boardView(k,period));
+  mk(seg1,[['endless','Endless'],['run','Best run'],['wins','Race wins']],kind,k=>boardView(k,period));
   mk(seg2,[['week','This week'],['all','All time']],period,p=>boardView(kind,p));
   const list=el('ul','onList');list.append(el('li','',online()?'Loading…':'Leaderboards need an internet connection.'));
   const mine=el('p','onNote','');
   const acts=el('div','onActs');acts.append(btn('Back',()=>NO.inRace?resultsView():closePanel(),'onSoft'));
-  view([el('h1','','Leaderboards'),seg1,seg2,list,mine,el('p','onNote',(kind==='run'?'Most acorns in one solo run.':'Online races won against other players.')+(period==='week'?' Resets every Monday.':'')),acts]);
+  view([el('h1','','Leaderboards'),seg1,seg2,list,mine,el('p','onNote',(kind==='endless'?'Highest score in one endless run.':kind==='run'?'Most acorns in one solo run.':'Online races won against other players.')+(period==='week'?' Resets every Monday.':'')),acts]);
   if(!online())return;
-  try{const d=await board(kind,period);
+  try{if(kind==='endless')await sendEndless();const d=await board(kind,period);if(kind==='endless'&&d.kind!=='endless')throw new Error('no endless board');
     list.replaceChildren();
     if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
-    for(const r of d.top){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl',(kind==='run'?'🌰 ':'🏆 ')+r.value));list.append(li);}
-    mine.textContent=d.me?('You ('+d.me.name+') are #'+d.me.rank+' with '+d.me.value+'.'):(kind==='run'?'Finish a run to get on the board.':'Win an online race to get on the board.');
+    for(const r of d.top){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl',kind==='endless'?'🏅 '+r.value.toLocaleString():(kind==='run'?'🌰 ':'🏆 ')+r.value));list.append(li);}
+    mine.textContent=d.me?('You ('+d.me.name+') are #'+d.me.rank+' with '+d.me.value+'.'):(kind==='endless'?'Play an endless run to get on the board.':kind==='run'?'Finish a run to get on the board.':'Win an online race to get on the board.');
   }catch(e){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
 }
 
@@ -697,6 +697,30 @@ NO.soloEnded=function(nuts){
   if(nuts>ME.best.v){ME.best.v=nuts;saveMe();submit('run',nuts);}
 };
 
+// ---------- endless runs: their own board, and a link that dares a friend to beat your score ----------
+// The best score of the week stays on the phone until the server has it: it takes one score every 15 seconds, and the phone may be offline.
+async function sendEndless(){
+  const e=ME.end;if(!e||e.week!==isoWeek()||!(e.v>(e.sent||0))||!online())return;
+  const v=e.v,r=await submit('endless',v);if(r&&r.ok){e.sent=v;saveMe();}
+  else if(r&&r.reason==='too_fast'&&!sendEndless.t)sendEndless.t=setTimeout(()=>{sendEndless.t=0;sendEndless();},16000);
+}
+NO.endlessEnded=function(score){
+  const w=isoWeek();if(!ME.end||ME.end.week!==w)ME.end={week:w,v:0,sent:0};
+  if(score>ME.end.v){ME.end.v=score;saveMe();}
+  sendEndless();
+};
+NO.challenge=function(score){
+  const T=window.TR||(s=>s),url=CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/c/'+score,text=T('I scored '+score.toLocaleString()+' in an endless run in Acorn Rush! 🐿️ Can you beat me?')+' '+url;
+  openPanel(()=>view([el('h1','','Challenge a friend'),el('p','sub','Send this link. When your friend taps it, the game shows your score as the one to beat.'),el('div','onCode',score.toLocaleString()),shareActs(text,url,closePanel,'Link copied')]));
+};
+// opening a challenge link: acornrush://endless/SCORE in the app, or ?endless=SCORE on the web
+function challengeScore(u){const m=String(u||'').match(/endless[\/=](\d{1,6})(?!\d)/);return m?+m[1]:0;}
+async function openChallenge(n){
+  if(!n)return;if(!window.__gameStarted||!window.NG){setTimeout(()=>openChallenge(n),300);return;}
+  if(!room&&NG.busy()){NG.endGoal(n);NG.toast('A friend challenged you: beat '+n.toLocaleString()+' in an endless run!');return;} // in a solo run: it waits on the menu
+  await leaveRoom();ov.classList.add('hidden');NG.raceQuit(true);NG.endGoal(n);NG.toast('A friend challenged you: beat '+n.toLocaleString()+' in an endless run!');
+}
+
 NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!room.race,host:room.isHost,peers:room.peers?[...room.peers.values()].map(p=>({id:p.id,state:p.pc&&p.pc.connectionState,dc:p.dc&&p.dc.readyState,audio:!!(p.audio&&p.audio.srcObject),ice:p.ice,muted:p.muted,talk:talking(p),sending:!!(p.sender&&p.sender.track)})):[]},rivals:[...rivals.values()].map(r=>({name:r.name,spk:!!(r.spk&&r.spk.visible),vis:r.obj.g.visible,x:+r.obj.g.position.x.toFixed(1),z:+r.obj.g.position.z.toFixed(1),done:r.done})),mic:!!mic.track,deaf,mutedIds:ME.muted||[],me:NG.state()});
 // ---------- invite a friend with a link ----------
 // The link is a web page on our game server (WhatsApp and Messages only make https links tappable).
@@ -704,14 +728,18 @@ NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!ro
 function inviteUrl(code){return CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/r/'+code;}
 function inviteView(r){
   const url=inviteUrl(r.code),T=window.TR||(s=>s),text=T('Race me in Acorn Rush! 🐿️ Tap to join my sled race:')+' '+url;
-  const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-  const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
-  const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast('Invite link copied');};
-  const acts=el('div','onActs');
-  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text,url});}catch(e){}},'onBtn'));
-  acts.append(btn('WhatsApp',()=>go('https://wa.me/?text='+encodeURIComponent(text)),navigator.share?'onSoft':'onBtn'),btn('Copy link',copy,'onSoft'),btn('Back',lobbyView,'onSoft'));
+  const acts=shareActs(text,url,lobbyView,'Invite link copied');
   view([el('h1','','Invite a friend'),el('p','sub','Send this link. When your friend taps it, the game opens in your room.'),el('div','onCode',r.code),el('p','onNote',url),acts,
     el('p','onHint','Your friend needs Acorn Rush on their phone. Stay in this room until they arrive.')]);
+}
+function shareActs(text,url,back,copied){
+  const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
+  const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast(copied);};
+  const acts=el('div','onActs');
+  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text,url});}catch(e){}},'onBtn'));
+  acts.append(btn('WhatsApp',()=>go('https://wa.me/?text='+encodeURIComponent(text)),navigator.share?'onSoft':'onBtn'),btn('Copy link',copy,'onSoft'),btn('Back',back,'onSoft'));
+  return acts;
 }
 // opening an invite link: acornrush://race/CODE in the app, or ?race=CODE on the web
 let pendingInvite=null;
@@ -726,9 +754,9 @@ NO.openInvite=openInvite;
 try{
   const C=window.Capacitor;
   if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin){const App=C.registerPlugin('App');
-    App.addListener('appUrlOpen',e=>openInvite(inviteCode(e&&e.url)));
-    App.getLaunchUrl().then(r=>{if(r&&r.url)openInvite(inviteCode(r.url));}).catch(()=>{});}
-  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));}
+    App.addListener('appUrlOpen',e=>{openInvite(inviteCode(e&&e.url));openChallenge(challengeScore(e&&e.url));});
+    App.getLaunchUrl().then(r=>{if(r&&r.url){openInvite(inviteCode(r.url));openChallenge(challengeScore(r.url));}}).catch(()=>{});}
+  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));openChallenge(challengeScore(location.search));}
 }catch(e){console.warn('invite links',e);}
 window.addEventListener('pagehide',()=>{if(room)room.leave();});
 })();

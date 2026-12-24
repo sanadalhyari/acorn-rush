@@ -220,6 +220,14 @@
       'Reminders on 🔔 You can turn them off in Settings.': 'التذكيرات مفعّلة 🔔 يمكنك إيقافها من الإعدادات.', "Allow notifications for Acorn Rush in your phone's settings first.": 'اسمح أولًا بإشعارات Acorn Rush من إعدادات هاتفك.',
       // ---- phone reminders ----
       'Your energy is full!': 'طاقتك امتلأت!', 'Nutmeg is rested and ready to slide.': 'جوزة ارتاحت وجاهزة للتزلج.', 'Your free spin is ready!': 'لفّتك المجانية جاهزة!', 'Give the lucky wheel a whirl.': 'جرّب حظك مع العجلة.', 'Your energy is full too.': 'وطاقتك امتلأت أيضًا.', 'Time to slide!': 'حان وقت التزلج!',
+      // ---- endless run ----
+      'Endless run': 'جولة بلا نهاية', 'Endless': 'بلا نهاية', 'How far can you go?': 'إلى أي مدى تصل؟', 'Your best: {n}': 'أفضل نتيجة لك: {n}', "Beat your friend's {n}!": 'تغلّب على نتيجة صديقك: {n}!',
+      'Faster and harder the further you go': 'أسرع وأصعب كلما تقدّمت', '1 point a metre, 1 point an acorn': 'نقطة لكل متر ونقطة لكل بلوطة',
+      'New best score! 🎉': 'رقم قياسي جديد! 🎉', "You beat your friend's score! 🎉": 'تغلّبت على نتيجة صديقك! 🎉', 'Your first score.': 'أول نتيجة لك.', 'Now beat it!': 'حطّمها الآن!',
+      "{n} more points to beat your friend's {n2}.": 'بقي لك {n} من النقاط لتتغلّب على نتيجة صديقك {n2}.', '{n} more points for a new best ({n2}).': 'بقي لك {n} من النقاط لرقم قياسي جديد ({n2}).', 'You went {n} m.': 'قطعت {n} م.',
+      '🤝 Challenge a friend': '🤝 تحدَّ صديقًا', 'Challenge a friend': 'تحدَّ صديقًا', 'When your friend taps it, the game shows your score as the one to beat.': 'عندما يضغط عليه صديقك، تظهر له نتيجتك في اللعبة ليحاول تحطيمها.', 'Link copied': 'تم نسخ الرابط',
+      'I scored {n} in an endless run in Acorn Rush! 🐿️ Can you beat me?': 'حققت {n} في جولة بلا نهاية في Acorn Rush! 🐿️ هل تستطيع أن تتغلّب عليّ؟', 'A friend challenged you: beat {n} in an endless run!': 'صديقك يتحداك: تغلّب على {n} في جولة بلا نهاية!',
+      'Highest score in one endless run.': 'أعلى نتيجة في جولة واحدة بلا نهاية.', 'Play an endless run to get on the board.': 'العب جولة بلا نهاية لتظهر في القائمة.',
       // ---- online races ----
       'Online race': 'سباق أونلاين', 'Leaderboards': 'المتصدّرون', 'Online play needs an internet connection.': 'اللعب أونلاين يحتاج إلى اتصال بالإنترنت.', 'You can still race 3 CPU squirrels.': 'لا يزال بإمكانك مسابقة 3 سناجب من الكمبيوتر.', 'Race CPU squirrels': 'سابق الكمبيوتر',
       'New name': 'اسم جديد', 'Quick race': 'سباق سريع', 'Create room': 'إنشاء غرفة', 'Join with code': 'انضم برمز', 'Race up to 3 other squirrels down the same slope.': 'سابق حتى 3 سناجب أخرى على المنحدر نفسه.', 'You keep every acorn you collect.': 'كل بلوطة تجمعها هي لك.', 'Your racing name': 'اسمك في السباق',

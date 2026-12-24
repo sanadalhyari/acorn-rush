@@ -29,9 +29,9 @@ create table if not exists scores (
   primary key (device, kind, period)
 );
 create index if not exists scores_board on scores (kind, period, value desc, updated_at);
--- 'event' = the weekly event's board (best acorns on that week's track)
+-- 'event' = the weekly event's board (best acorns on that week's track), 'endless' = best score in an endless run
 alter table scores drop constraint if exists scores_kind_check;
-alter table scores add constraint scores_kind_check check (kind in ('run','wins','event'));
+alter table scores add constraint scores_kind_check check (kind in ('run','wins','event','endless'));
 create table if not exists stats (
   src text not null check (src in ('live','test')),
   day date not null,
@@ -57,8 +57,8 @@ async function submitScore(a: any) {
   const device = String(a.p_device || ""), name = String(a.p_name || ""), kind = String(a.p_kind || "");
   let value = Number(a.p_value) | 0;
   if (!UUID_RE.test(device) || !NAME_RE.test(name)) throw new Error("bad player");
-  if (kind !== "run" && kind !== "wins" && kind !== "event") throw new Error("bad kind");
-  if (kind !== "wins" && (value < 1 || value > 1500)) throw new Error("bad value");
+  if (kind !== "run" && kind !== "wins" && kind !== "event" && kind !== "endless") throw new Error("bad kind");
+  if (kind !== "wins" && (value < 1 || value > (kind === "endless" ? 200000 : 1500))) throw new Error("bad value");
   if (kind === "wins") value = 1;
   const w = isoWeek();
   const [p] = await db!`insert into players (device, name) values (${device}, ${name})
@@ -78,7 +78,7 @@ async function submitScore(a: any) {
 }
 
 async function getBoard(a: any) {
-  const kind = a.p_kind === "wins" ? "wins" : a.p_kind === "event" ? "event" : "run";
+  const kind = a.p_kind === "wins" ? "wins" : a.p_kind === "event" ? "event" : a.p_kind === "endless" ? "endless" : "run";
   const period = a.p_period === "week" || kind === "event" ? isoWeek() : "all";
   const device = UUID_RE.test(String(a.p_device || "")) ? String(a.p_device) : null;
   const top = await db!`select s.device::text as device, pl.name, s.value, rank() over (order by s.value desc, s.updated_at) as rk
@@ -92,7 +92,7 @@ async function getBoard(a: any) {
       where device = ${device}::uuid`;
     if (r.length) me = { rank: Number(r[0].rk), name: r[0].name, value: r[0].value };
   }
-  return { top: top.map((r: any) => ({ rank: Number(r.rk), name: r.name, value: r.value, me: r.device === device })), me, week: isoWeek() };
+  return { kind, top: top.map((r: any) => ({ rank: Number(r.rk), name: r.name, value: r.value, me: r.device === device })), me, week: isoWeek() };
 }
 
 // Voice relay (TURN) for phones that can't link directly: short-lived credentials signed with TURN_SECRET,
@@ -299,6 +299,22 @@ ${tf ? `<a class="b s" href="${tf}">Don't have it? Get the game</a>` : `<p><smal
 </div></body></html>`;
 }
 
+// A challenge link, /c/SCORE: the button opens the app (acornrush://endless/SCORE) with that score as the one to beat.
+function challengePage(score: number) {
+  const n = score.toLocaleString("en-US"), tf = Bun.env.TESTFLIGHT_URL || "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat ${n} in Acorn Rush!</title><meta property="og:title" content="Can you beat ${n}? 🐿️">
+<meta property="og:description" content="Tap to take on my endless run in Acorn Rush."><meta name="theme-color" content="#7fb6e0">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7fb6e0,#f6c27a);font-family:system-ui,-apple-system,sans-serif;color:#3a2410}
+.c{background:#fff8ec;border-radius:24px;padding:28px 24px;max-width:340px;margin:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+h1{margin:0 0 6px;font-size:26px;color:#d2481c}p{margin:8px 0;line-height:1.4}.code{font-size:40px;font-weight:800;background:#f3e3c8;border-radius:14px;padding:8px 0;margin:12px 0}
+a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#5a45b4;color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.s{background:#e9d8bb;color:#3a2410}small{opacity:.75}</style></head>
+<body><div class="c"><h1>🐿️ Can you beat me?</h1><p>Your friend's score in an <b>Acorn Rush</b> endless run:</p><div class="code">${n}</div>
+<a class="b" href="acornrush://endless/${score}">Take the challenge</a>
+${tf ? `<a class="b s" href="${tf}">Don't have it? Get the game</a>` : `<p><small>Don't have the game yet? Get Acorn Rush on your phone, then open this link again.</small></p>`}
+</div></body></html>`;
+}
+
 Bun.serve<WSData, {}>({
   port: PORT,
   fetch(req, server) {
@@ -312,6 +328,8 @@ Bun.serve<WSData, {}>({
     // friend invite links: /r/CODE opens the game straight into that room (or explains how to get it)
     const inv = url.pathname.match(/^\/r\/([A-Za-z]{4})\/?$/);
     if (inv) return new Response(invitePage(inv[1].toUpperCase()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    const dare = url.pathname.match(/^\/c\/([1-9]\d{0,5})\/?$/);
+    if (dare) return new Response(challengePage(Number(dare[1])), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (server.upgrade(req, { data: { chans: new Map(), tokens: RATE, last: Date.now() } })) return;
     return new Response("Nutmeg's Leaf Slide game server", { status: 200 });
   },

@@ -130,13 +130,14 @@ Optional: purchases are trusted on the device. If you want server-side receipt c
 - **Private room:** "Create room" shows a 4-letter code; friends tap "Join with code". The host starts the race. Voice chat works here only: each player's mic is off until they tap 🎤, and each player can mute anyone with 🔊.
 - **In the race** everyone slides the same course at once and sees the other squirrels on their own sleds, with their hats, scarves and a name tag. A bonk costs about a second instead of ending the run, power-ups are off so it's fair, and a "Place 2/4" pill shows the order. Acorns collected are kept as usual.
 - **Leaderboards:** "Best run" (most acorns in one solo run) and "Race wins" (online races won against at least one real player), each for this week (resets Monday) and all time.
+- **Endless run:** a run that never ends and keeps getting faster and harder (purple button on the menu, from level 3). The score is metres + acorns, with its own "Endless" board. "Challenge a friend" shares `https://<server>/c/SCORE`, whose button opens `acornrush://endless/SCORE` with that score as the one to beat. **Deploy `server/index.tsx` before a build with this goes out:** the older server knows neither the board nor the link.
 - **Safe names:** players get a generated racing name like "Brave Otter 42" and can reroll it. There is no free text anywhere, so there's nothing to moderate.
 
 **How it works**
 - `www/online.js`: all online code. The server address is `CONFIG.server` at the top: `wss://game-server-production-41493208.up.railway.app`.
 - The server is our own small program on Railway (project `nutmeg-game-server`: a `game-server` function plus a `Postgres` database). Its code is in `server/index.tsx` (one TypeScript file, runs on Bun). To change it, paste the new code into the function in the Railway dashboard, or ask me.
 - Lobbies, matchmaking and leaderboards go through the server. Positions (15 per second) and voice go **directly between phones** over WebRTC; if two phones can't link directly, positions fall back to the server at 5 per second.
-- Leaderboard names must look like "Adjective Animal 12" and run scores are capped at 1,500 acorns, checked on the server. Each player can post at most once every 15 seconds.
+- Leaderboard names must look like "Adjective Animal 12" and run scores are capped at 1,500 acorns (endless scores at 200,000), checked on the server. Each player can post at most once every 15 seconds.
 - `index.html` has small hooks, all marked `ONLINE`: the race course is seeded so everyone gets the same obstacles, `crash()`/`win()` report to online.js, `loop()` calls `NO.tick`, and `window.NG` lets online.js start races and draw the other squirrels.
 - The Supabase client was removed (online play uses the game server only).
 

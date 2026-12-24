@@ -14,7 +14,7 @@ const IGNORE = [
   /^\d [a-z]+( [a-z]+)?\|/, // the level layout table
   /^YXZ$/, /^\[/, /Simulated|OK = watched|TestFlight only|Something went wrong while starting/, /attribute vec|uniform |gl_Position|gl_Frag|varying /, /sans-serif|Emoji/, /^(Buy|Capacitor|CdvPurchase|SUBSCRIBED|CHANNEL_ERROR|TIMED_OUT|TIMEOUT|GMT)\b/,
   /^(SplashScreen|StatusBar|App|LocalNotifications|MeshBasicMaterial|CANVAS|HEAVY|MEDIUM|LIGHT|REAL|READY|REQUIRED|General|use strict|ABCDEFGHJKLMNPQRSTUVWXYZ)$/, /^(ov|pill) hidden$/, /not ready|timed out|cannot request ads|loading anyway|load failed|products found/, /اللغة/,
-  /^(AcornCloud|AcornAge|InAppReview|POST|ov ov2|age check|ad screen hook|ad intro|invite links|iCloud is not available|iCloud)$/, /^(I want to report a player|Racing name:|Player id:|My player id:|What happened:|Report a player:)/, // the report email is for our team, so it stays in English
+  /^(AcornCloud|AcornAge|InAppReview|POST|ov ov2|age check|no endless board|ad screen hook|ad intro|invite links|iCloud is not available|iCloud)$/, /^(I want to report a player|Racing name:|Player id:|My player id:|What happened:|Report a player:)/, // the report email is for our team, so it stays in English
 ];
 
 const files = readdirSync(www).filter(f => f.endsWith('.js') && f !== 'i18n.js');
