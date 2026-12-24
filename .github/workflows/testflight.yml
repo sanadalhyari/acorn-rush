@@ -69,7 +69,10 @@ jobs:
           for f in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
             [ -e "$f" ] && codesign --force --sign - --timestamp=none "$f"
           done
-          codesign --force --sign - --timestamp=none "$APP"
+          # The app's entitlements (iCloud key-value, Declared Age Range) go into this local
+          # signature; the export keeps them and checks them against the App ID's capabilities.
+          sed "s/TEAM_ID_HERE/$TEAM/" ios/App/App/App.entitlements > "$RUNNER_TEMP/App.entitlements"
+          codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/App.entitlements" "$APP"
           codesign --verify --deep --strict "$APP" && echo "archive sealed"
           # The archive is built unsigned on purpose (Xcode refuses ad-hoc signing for iOS 26 SDKs). Signing it made Apple create a new
           # "Apple Development" certificate on every run (a fresh machine has no key), until the
