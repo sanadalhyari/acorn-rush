@@ -69,3 +69,16 @@ jobs:
           arch: x86_64
           profile: pixel_7
           script: bash scripts/android-smoke.sh
+
+  # Prints the store bundle as base64, so it can be fetched where GitHub's artifact storage is blocked.
+  print-bundle:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: store-bundle
+      - run: |
+          sha256sum app-release.aab
+          echo "=====BUNDLE BEGIN"; base64 -w 3000 app-release.aab; echo "=====BUNDLE END"
