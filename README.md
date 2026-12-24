@@ -6,8 +6,8 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 ## What's in the app
 
 **Ads (AdMob)**: player-friendly, family-safe (content rating "General").
-- Rewarded videos, always optional: *double your acorns* after a run, *keep sliding* after a bonk (when you have no Second chance), and *Free acorns* in the shop (60 acorns, 5 per day).
-- Interstitials between runs: at most one every 3 runs and 2 minutes, never in a player's first 4 runs, and never for players who bought Remove ads or the Starter pack. A 2-second break screen with Nutmeg says "A short ad, then back to the slope." first, only when an ad is loaded (`snackBreak` in `index.html`). Keep its words neutral: Google does not allow text that asks players to tap or watch an ad.
+- Rewarded videos, always optional: *double your acorns* after a run, *keep sliding* after a bonk (when you have no Second chance), and *Free acorns* in the shop (750 acorns, 5 per day).
+- Interstitials between runs: at most one every 3 runs and 2 minutes, never in a player's first 4 runs, and never for players with Remove ads, the Mega bundle or Nutmeg Club. A 2-second break screen with Nutmeg says "A short ad, then back to the slope." first, only when an ad is loaded (`snackBreak` in `index.html`). Keep its words neutral: Google does not allow text that asks players to tap or watch an ad.
 - No banners: they would cover the 3D slope.
 - Consent: Google's consent form (GDPR and US states) and, on iOS, Apple's tracking prompt. A "Privacy settings" button appears in the shop where the law requires it.
 
@@ -15,10 +15,10 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 
 | Product ID | Type | Gives | Suggested price |
 |---|---|---|---|
-| `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $9.99 |
-| `starter_pack` | Non-consumable | Remove ads + 10,000 acorns + 3 of each power-up | $3.99 |
+| `mega_bundle` | Non-consumable | All 4 cosmetic packs + Trail pack + Golden acorn + Remove ads | $14.99 |
+| `starter_pack` | Non-consumable | 10,000 acorns + 100 diamonds + 3 of each power-up. Does not remove ads | $1.99 |
 | `golden_acorn` | Non-consumable | All acorns count double, forever | $4.99 |
-| `remove_ads` | Non-consumable | No interstitials (bonus videos stay optional) | $2.99 |
+| `remove_ads` | Non-consumable | No interstitials + 10 video rewards a day without the video (`INST` in `index.html`; Lucky spins excluded, no paid random prizes) + energy refills twice as fast + Sunrise scarf and trail | $4.99 |
 | `spin_plus` | Non-consumable | 2 free lucky spins a day, all spin prizes doubled | $1.99 |
 | `dragon_pack` | Non-consumable | Frost dragon set: sled, hat, scarf and trail. Its sled must stay exactly as strong as the Phoenix sled sold for acorns | $14.99 |
 | `royal_pack` | Non-consumable | Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail | $4.99 |
@@ -31,7 +31,7 @@ It runs fully offline: Three.js r128 and the Fredoka font are bundled in `www/`.
 | `diamonds_chest` | Consumable | 1,200 diamonds | $9.99 |
 | `powerup_box` | Consumable | 5 of every power-up | $1.99 |
 | `revive_pack` | Consumable | 10 second chances | $0.99 |
-| `nutmeg_club` | Auto-renewing subscription (1 month) | 1,500 acorns a day, double mission rewards, no interstitials, Club headphones | $4.99/month |
+| `nutmeg_club` | Auto-renewing subscription (1 month) | 1,500 acorns and 10 diamonds a day, double mission rewards, no interstitials, 10 video rewards a day without the video, Club headphones | $4.99/month |
 
 Premium cosmetics also show in the normal Sleds, Hats, Scarves and Trails tabs with a ⭐ Premium button that jumps to their pack.
 "Restore purchases" (required by Apple) is at the bottom of the Premium tab. Purchases are saved with the rest of the game in `localStorage` `nutmeg-save`.

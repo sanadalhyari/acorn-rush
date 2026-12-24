@@ -254,6 +254,17 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .enNum{font-size:20px;font-weight:700;margin:6px 0}
 #enMsg{font-size:16px}
 button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12px 18px;border-radius:18px}button.enBuy small{display:block;font-size:13px;font-weight:600;opacity:.9}
+/* Remove ads: the offer, its shop card and its button */
+#noads{z-index:37}#noads .card{text-align:center;padding-top:0;overflow-x:hidden}#noads h1{margin:12px 0 4px;font-size:27px}#noads .keys{margin:10px 0 0}#noads .links{margin-top:4px}
+.nadPic{position:relative;height:150px;border-radius:14px;background:#ffb27a url(img/noads.webp) center 45%/cover}#noads .nadPic{height:190px;margin:0 -18px;border-radius:26px 26px 0 0}
+.nadList{list-style:none;margin:6px 0 2px;padding:0;text-align:start}.nadList li{display:flex;align-items:center;gap:10px;padding:6px 0}.nadList i{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;border-radius:13px;background:linear-gradient(160deg,#ffe9c2,#ffd0a6)}
+.nadList span{flex:1}.nadList b{display:block;font-size:16px;line-height:1.2}.nadList small{display:block;font-size:13.5px;line-height:1.3;color:#7a5530;opacity:1}
+.grid .item.nadCard{border-color:#ff9d5c;background:linear-gradient(160deg,#fffaf0,#ffe6cf);gap:5px}.nadCard>b{font-size:21px;color:#d2481c;margin-top:4px}.nadCard .act{font-size:18px;min-height:48px}
+.card button.nadBtn{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:8px 12px;border-radius:18px;text-align:start;background:linear-gradient(100deg,#ff5f7e,#ff8a4a 60%,#ffb03a);box-shadow:0 4px 0 #c9472f;text-shadow:0 1px 2px rgba(120,30,0,.45)}.nadBtn svg{width:38px;height:38px;flex:none}
+.nadBtn span{flex:1;min-width:0}.nadBtn b{display:block;font-size:18px;line-height:1.15}.nadBtn small{display:block;font-size:13px;font-weight:600;line-height:1.2}.nadBtn em{flex:none;font-style:normal;font-size:16px;background:#fff;color:#c2430e;text-shadow:none;border-radius:999px;padding:5px 12px}
+button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa53a);box-shadow:0 5px 0 #c9472f}
+.adbtn.inst{background:linear-gradient(180deg,#3cbf95,#2a9a76);box-shadow:0 5px 0 #1d7a5c}
+@media (max-height:700px){#noads .nadPic{height:140px}#noads h1{margin-top:8px}.nadList li{padding:4px 0}}
 /* the short break before an ad between runs (moved by snackTick, not by CSS) */
 #snack{position:fixed;inset:0;z-index:38;overflow:hidden;text-align:center;color:#fff;font-family:Fredoka,system-ui,sans-serif;background:linear-gradient(180deg,rgba(244,122,28,.92) 0%,rgba(252,150,50,.62) 22%,rgba(255,180,90,0) 42%,rgba(120,50,8,0) 66%,rgba(94,38,6,.82) 100%)}
 #snack .cover{position:absolute;inset:0;background:#f08a2c}
@@ -285,6 +296,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="tile dailyRow" data-daily><i class="ic">🎯</i>Daily<i class="dot"></i></button>
 <button class="tile dailyRow" data-spin><i class="ic">🎡</i>Spin<i class="dot"></i></button>
 </div>
+<button class="nadBtn hidden" data-noads></button>
 <div class="tiles two"><button class="tile" data-settings><i class="ic">⚙️</i>Settings</button><button class="tile" data-howto><i class="ic">❓</i>How to play</button></div>
 </div></div>
 <div class="ov hidden" id="over"><div class="card">
@@ -302,6 +314,7 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <div class="boosts"></div>
 <button id="revive" class="hidden">Revive</button>
 <p id="sum"></p>
+<button class="nadBtn hidden" data-noads></button>
 <div class="tiles sm">
 <button class="tile" data-shop><i class="ic">🛒</i>Shop</button>
 <button class="tile" data-map><i class="ic">🗺️</i>Levels</button>
@@ -404,9 +417,18 @@ button.enBuy{display:block;width:100%;margin:10px 0 0;font-size:17px;padding:12p
 <button class="adbtn" id="enAd"></button>
 <button id="enBuy" class="enBuy">Buy energy</button>
 <button id="enGem" class="enBuy gemb"></button>
+<button id="enFast" class="enBuy nadSoft hidden" data-noads>Energy twice as fast<small>With Remove ads</small></button>
 <button id="enTest" class="enBuy hidden" style="background:linear-gradient(180deg,#3cbf95,#2a9a76)">Refill energy (test only)<small>Shown only in TestFlight copies</small></button>
 <button id="enRemind" class="enBuy hidden" data-remind>🔔 Remind me when it's full</button>
 <p class="keys" id="enRule"></p>
+</div></div>
+<div class="ov ov2 hidden" id="noads" role="dialog" aria-label="Remove ads"><div class="card">
+<div class="nadPic"></div><button class="x" data-close="noads" aria-label="Close">✕</button>
+<h1>Just you and the slope</h1>
+<div id="nadPerks"></div>
+<button id="nadGo" class="play">Remove ads</button>
+<p class="keys">Pay once, keep it forever. Extra Lucky spins still use a video, only if you want one.</p>
+<div class="links"><button id="nadRestore">Restore purchases</button></div>
 </div></div>
 <div class="ov hidden" id="howto" role="dialog" aria-label="How to play" aria-live="polite"><div class="card">
 <button class="hskip" data-hskip>Skip</button>
@@ -1711,6 +1733,7 @@ const SHOP={
   {id:'yellow',name:'Sunny yellow',price:80,color:0xffc928},{id:'pink',name:'Bubblegum',price:80,color:0xff8fb8},{id:'purple',name:'Plum',price:100,color:0x8a5ad6},
   {id:'white',name:'Snow white',price:120,color:0xf4f4f4},{id:'orange',name:'Pumpkin orange',price:60,color:0xff8a1f},{id:'teal',name:'Lagoon teal',price:90,color:0x1fb5a8},{id:'black',name:'Midnight black',price:110,color:0x22222a},
   {id:'galaxy',name:'Galaxy',desc:'Premium. Deep space blue.',premium:'starlight_pack',color:0x3b2fb0},{id:'royalcape',name:'Royal cape',desc:'Premium. Velvet purple.',premium:'royal_pack',color:0x6a2a9a},
+  {id:'sunrise',name:'Sunrise scarf',desc:'Premium. Warm as the first run of the day.',premium:'remove_ads',color:0xff3d86},
   {id:'midnight',name:'Ninja night',desc:'Premium. Dark as a shadow.',premium:'ninja_pack',color:0x1a1a3a},{id:'peppermint',name:'Peppermint',desc:'Premium. Candy red.',premium:'holiday_pack',color:0xe8304a},
   {id:'phoenix',name:'Phoenix collar',desc:'Warm feathers in red and gold.',legend:true,price:1,color:0xe8341a},{id:'frostdragon',name:'Dragon scales',desc:'A collar of icy scales.',legend:true,premium:'dragon_pack',color:0x3f6fe0},{id:'none',name:'No scarf',price:0}],
  trails:[{id:'classic',name:'Classic groove',desc:'Simple sled marks.',price:0,c:null},{id:'sparkle',name:'Gold sparkle',desc:'A glittering golden line.',price:150,c:[0xffd34a,0xfff3b0]},
@@ -1719,6 +1742,7 @@ const SHOP={
   {id:'rainbow',name:'Rainbow',desc:'Premium. Every colour at once.',premium:'trail_pack',c:'rainbow'},{id:'fire',name:'Fire',desc:'Premium. Leave flames behind.',premium:'trail_pack',c:[0xff3d0a,0xff8a1f,0xffd34a]},
   {id:'hearts',name:'Hearts',desc:'Premium. Pink love trail.',premium:'trail_pack',c:[0xff4f8a,0xff9fc0]},{id:'starlight',name:'Starlight',desc:'Premium. Violet and gold.',premium:'starlight_pack',c:[0x8a6aff,0xffe27a]},
   {id:'golddust',name:'Gold dust',desc:'Premium. Pure royal gold.',premium:'royal_pack',c:[0xf4c430,0xffe9a0,0xc89a10]},{id:'smoke',name:'Smoke',desc:'Premium. A ninja vanishes.',premium:'ninja_pack',c:[0x6a6a7a,0x9a8ab0]},
+  {id:'sunrise',name:'Sunrise trail',desc:'Premium. Pink, peach and gold light behind you.',premium:'remove_ads',c:[0xff6f9c,0xff8f7a,0xffb45e,0xffe08a,0xffb45e,0xff8f7a]},
   {id:'snowflake',name:'Snowflake',desc:'Premium. A winter flurry.',premium:'holiday_pack',c:[0xffffff,0xc8e8ff]},
   {id:'prism',name:'Crystal sparkle',desc:'Pink, violet and icy glitter floats up behind you.',gems:300,c:[0xff9fe6,0xc79aff,0x9ff0ff,0xffffff,0x9ff0ff,0xc79aff],spark:[0xffffff,0xffb0ec,0xa8f4ff]},
   {id:'embers',name:'Phoenix embers',desc:'Glowing embers rise behind you.',legend:true,price:1,c:[0xe8341a,0xf0501c,0xff7a1f,0xffa030,0xffcf4a,0xffa030,0xff7a1f,0xf0501c],spark:[0xffcf4a,0xff7a1f,0xfff0b0]},
@@ -1766,10 +1790,10 @@ const OFF_SHELF={sleds:['mint','berry','jungle'],hats:['cap','party','bow','expl
 const sold=(cat,it)=>!(OFF_SHELF[cat]||[]).includes(it.id),shelf=cat=>SHOP[cat].filter(it=>sold(cat,it)||D.own[cat].includes(it.id));
 const PHOENIX={sleds:'phoenix',hats:'phoenix',scarves:'phoenix',trails:'embers'};
 const PACKS={dragon_pack:{sleds:'frostdragon',hats:'dragonhorns',scarves:'frostdragon',trails:'aurora'},starlight_pack:{sleds:'star',hats:'wizard',scarves:'galaxy',trails:'starlight'},royal_pack:{sleds:'royal',hats:'diamond',scarves:'royalcape',trails:'golddust'},
- ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']}};
+ ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']},remove_ads:{scarves:'sunrise',trails:'sunrise'}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic'],planes:['acorn'],ships:['acorn']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic',planes:'acorn',ships:'acorn'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,dragon_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},rst:0,paid:{a:0,inv:{},g:0,items:[]},gem:{n:0,buy:{},got:{},ev:''},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},en:{n:120,t:0}};
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},rst:0,paid:{a:0,inv:{},g:0,items:[]},gem:{n:0,buy:{},got:{},ev:''},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},inst:{day:'',n:0},en:{n:120,t:0}};
 const D0=JSON.stringify(D); // a brand-new game, for "Reset my game"
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
@@ -1781,7 +1805,7 @@ const CS=window.CloudSave||null;function paidCap(){const q=D.paid;q.g=Math.max(0
 // D.paid.g = bought diamonds not spent yet (spent last), D.paid.items = things they helped to buy. Both survive a reset.
 // Income: at most 100 from levels 1 to 50, once, then about 15 a week. Levels after 50 pay none: a run takes half a minute, so they would flood the shop.
 // Never sell Lucky spins or anything random for diamonds, or anything that helps in online races.
-const GEM={star:1,boss:5,streak:5,event:10,last:50,energy:20,revive:10};
+const GEM={star:1,boss:5,streak:5,event:10,last:50,energy:50,revive:10,club:10,starter:100};
 function gemUI(){document.querySelectorAll('.gmN').forEach(e=>e.textContent=D.gem.n.toLocaleString());}
 /** Pays the first-time rewards that are still open. Also covers stars and bosses from before there were diamonds. */
 function gemSync(){const w={n:0,s:0,b:0},pay=(k,l,n)=>{if(l<=GEM.last&&!D.gem.got[k+l]){D.gem.got[k+l]=1;w[k]+=n;w.n+=n;}};
@@ -1794,7 +1818,13 @@ if(!D.rst&&(D.runs||0)<3&&(D.level>1||D.acorns>=200||D.own.sleds.length>1))D.run
 level=D.level;
 const find=(cat,id)=>cat==='premium'?(NM.catalog||[]).find(i=>i.id===id):SHOP[cat].find(i=>i.id===id);let previewTrail=null;
 const club=()=>D.clubUntil>Date.now()||!!(NM.subActive&&NM.subActive('nutmeg_club'));
-const noAds=()=>!!(D.prem.remove_ads||D.prem.starter_pack||D.prem.mega_bundle||club());
+const noAds=()=>!!(D.prem.remove_ads||D.prem.mega_bundle||club());
+// ---- video rewards without the video, for everyone who paid for no ads (Sanad, 2026-12-23: they won't watch videos, so they need another way) ----
+// A daily limit for all of them together. Lucky spins are left out on purpose: a paid product must not give random prizes (loot boxes, see spin_plus).
+const INST=10,instState=()=>{if(D.inst.day!==today())D.inst={day:today(),n:0};return D.inst;},instLeft=()=>Math.max(0,INST-instState().n),instOK=()=>noAds()&&instLeft()>0;
+/** Resolves true when the player may have the reward: at once for no-ads owners, else after a video. */
+async function adReward(){if(instOK()){instState().n++;saveD();return true;}return NM.showRewarded();}
+const instNote=()=>'. No video needed.';
 const ownsPremium=it=>it.premium==='nutmeg_club'?club():!!D.prem[it.premium];
 function applyLook(pv){const e=Object.assign({},D.eq,pv||{});const sl=find('sleds',e.sleds)||SHOP.sleds[0];deckM.color.setHex(sl.deck).multiplyScalar(1.2);runM.color.setHex(sl.run);runM.emissive.setHex(sl.glow||0);deckM.emissive.setHex(sl.deckGlow||0);
  for(const k in HATS)HATS[k].visible=k===e.hats;const sc=find('scarves',e.scarves);scarf.visible=tailEnd.visible=!!(sc&&sc.color);if(sc&&sc.color)scarfM.color.setHex(sc.color);showGear(e);showPlane(e.planes);showShip(e.ships);}
@@ -2114,7 +2144,7 @@ document.addEventListener('click',e=>{const t=e.target;
 {let sx=null;const ov=$('howto');ov.addEventListener('pointerdown',e=>{sx=e.clientX;});ov.addEventListener('pointerup',e=>{if(sx===null)return;const dx=(e.clientX-sx)*(document.documentElement.dir==='rtl'?-1:1);sx=null;
  if(Math.abs(dx)>50){if(dx<0&&hStep<HOWTO.length-1)hStep++;else if(dx>0&&hStep>0)hStep--;drawHowto();}});}
 // ---- energy: every run costs some, it refills over time, a video tops it up ----
-const EN={max:120,cost:4,ad:8,every:10*60*1000,buy:8,price:rounds(1),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max
+const EN={max:120,cost:4,ad:8,get every(){return(D.prem.remove_ads?5:10)*60*1000;},buy:8,price:rounds(1),buysPerDay:3}; // buy: energy per acorn purchase // refill: 1 energy every 10 minutes, up to max (every 5 with Remove ads)
 function enNow(){const e=D.en,t=Date.now();if((e.v||1)<3){e.n=Math.min(EN.max,e.n+((e.v||1)<2?100:80));e.v=3;saveD();} // 2026-12-23: tank grew 20 -> 40 -> 120; earlier players get the difference once
  if(!e.t)e.t=t;if(e.n>=EN.max){e.t=t;return e.n;}const k=Math.floor((t-e.t)/EN.every);if(k>0){e.n=Math.min(EN.max,e.n+k);e.t=e.n>=EN.max?t:e.t+k*EN.every;saveD();}return e.n;}
 function enWait(){const n=enNow();return n>=EN.max?0:EN.every-(Date.now()-D.en.t);}
@@ -2127,10 +2157,11 @@ function enUI(){const n=enNow(),w=enWait();document.querySelectorAll('.enN').for
 // The inside of a "watch a video" button: title = what the player gets, gain = the yellow label (HTML), more = extra small text.
 // label is the whole offer in one sentence, for VoiceOver.
 const AD_ACORN='<i class="adAc"></i>';
-function adHTML(title,gain,more){return `<svg class="adIc" viewBox="0 0 46 38" aria-hidden="true"><rect width="46" height="38" rx="9" fill="#fff"/><g fill="#157f5b"><path d="M17.5 11.6v14.8a1.6 1.6 0 0 0 2.4 1.4l12.4-7.4a1.6 1.6 0 0 0 0-2.8L19.9 10.2a1.6 1.6 0 0 0-2.4 1.4z"/>${[5,14,23,32].map(y=>`<rect x="4.5" y="${y-1.5}" width="5" height="5" rx="1.5"/><rect x="36.5" y="${y-1.5}" width="5" height="5" rx="1.5"/>`).join('')}</g></svg><span class="adTx"><span>${title}</span><small>${NM.rewardReady()?'Watch a short video':'Video loading…'}${more?' · '+more:''}</small></span><span class="adGain">${gain}</span>`;}
-function adFill(b,label,title,gain){b.innerHTML=adHTML(title,gain);b.setAttribute('aria-label',label);b.classList.toggle('wait',!NM.rewardReady());}
+// inst: the player paid for no ads and gets it without a video. Lucky spins never use it.
+function adHTML(title,gain,more,inst){return `<svg class="adIc" viewBox="0 0 46 38" aria-hidden="true"><rect width="46" height="38" rx="9" fill="#fff"/><g fill="#157f5b">${inst?'<path d="M13 19.5l7 7L33.5 12" fill="none" stroke="#157f5b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>':`<path d="M17.5 11.6v14.8a1.6 1.6 0 0 0 2.4 1.4l12.4-7.4a1.6 1.6 0 0 0 0-2.8L19.9 10.2a1.6 1.6 0 0 0-2.4 1.4z"/>${[5,14,23,32].map(y=>`<rect x="4.5" y="${y-1.5}" width="5" height="5" rx="1.5"/><rect x="36.5" y="${y-1.5}" width="5" height="5" rx="1.5"/>`).join('')}`}</g></svg><span class="adTx"><span>${title}</span><small>${inst?'No video needed · '+instLeft()+' left today':NM.rewardReady()?'Watch a short video':'Video loading…'}${more?' · '+more:''}</small></span><span class="adGain">${gain}</span>`;}
+function adFill(b,label,title,gain){const k=instOK();b.innerHTML=adHTML(title,gain,'',k);b.setAttribute('aria-label',k?label.replace(/^Watch a video: (.)/,(m,c)=>c.toUpperCase())+instNote():label);b.classList.toggle('wait',!k&&!NM.rewardReady());b.classList.toggle('inst',k);}
 const adWait=()=>NM.rewardReady()?'':' wait';
-const enAdUI=()=>{if(NM.enabled)adFill($('enAd'),'Watch a video: +'+EN.ad+' energy','Get energy','+'+EN.ad+' ⚡');};
+const enAdUI=()=>{$('enFast').classList.toggle('hidden',!NM.enabled||D.prem.remove_ads);if(NM.enabled)adFill($('enAd'),'Watch a video: +'+EN.ad+' energy','Get energy','+'+EN.ad+' ⚡');};
 let enPending=null;
 function openEnergy(then){gemSure='';enPending=then||null;$('enTest').classList.toggle('hidden',!enTestOK());$('enMax').textContent=EN.max;enAdUI();$('enAd').classList.toggle('hidden',!NM.enabled);
  $('enRule').textContent='Each run costs '+EN.cost+' energy. You get 1 back every '+Math.round(EN.every/60000)+' minutes, up to '+EN.max+'.'+(NM.enabled?'':' Videos for energy are in the app.');$('energy').classList.remove('hidden');enUI();enBuyUI();remUI();}
@@ -2148,8 +2179,8 @@ const enTestOK=()=>(NM.testCopy&&NM.tester())||!!NM.sim;
 $('enTest').onclick=()=>{if(!enTestOK())return;D.en.n=EN.max;D.en.t=Date.now();saveD();toast('Energy refilled ⚡ (test)');sfx('coin');enUI();
  if(enPending){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}};
 function withEnergy(fn){if(enSpend())fn();else{ST.empty();sfx('bonk');openEnergy(fn);}}
-$('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
- if(ok){D.en.n=enNow()+EN.ad;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.ad+' energy ⚡');sfx('coin');enUI();
+$('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await adReward();b.disabled=false;
+ if(ok){D.en.n=enNow()+EN.ad;if(D.en.n>=EN.max)D.en.t=Date.now();saveD();toast('+'+EN.ad+' energy ⚡');sfx('coin');enUI();enAdUI();
   if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}}else openEnergy(enPending);};
 document.addEventListener('click',e=>{if(e.target.closest('[data-energy]'))openEnergy();if(e.target.closest('[data-close="energy"]'))enPending=null;});
 // online races: check energy before entering, charge when the race really starts (see NG.raceStart)
@@ -2287,13 +2318,27 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const SECT=[['deals','Best deals'],['legend','Legendary'],['packs','Cosmetic packs'],['gems','Diamonds'],['power','Power-ups'],['club','Membership']];
 const isOwnedP=p=>p.type==='subscription'?club():p.type!=='consumable'&&!!D.prem[p.id];
 function packChips(p){const pk=PACKS[p.id];if(!pk)return'';const names=[];for(const c of['sleds','hats','scarves','trails'])if(pk[c])[].concat(pk[c]).forEach(i=>{const it=find(c,i);if(it)names.push(it.name)});return `<div class="inc">${names.map(n=>`<i>${esc(n)}</i>`).join('')}</div>`;}
+// ---- the Remove ads offer: its own screen, a card in the shop, and a button on the menu and the results ----
+const NADSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="11" width="37" height="28" rx="7" fill="#fff"/><path d="M16 18v14l12-7z" fill="#3a7bd5"/><circle cx="37" cy="13" r="10" fill="#e8251a" stroke="#fff" stroke-width="2.5"/><path d="M33 9l8 8M41 9l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+const NAD=[['🎬','No more ads between runs','On every level, forever.'],['🎁','Video rewards without the video',INST+' a day: energy, double acorns and second chances.'],['⚡','Energy refills twice as fast','1 every 5 minutes instead of 10.'],['🌅','Sunrise scarf and trail',"You can't get them with acorns."]];
+const nadList=()=>`<ul class="nadList">${NAD.map(([i,t,d])=>`<li><i>${i}</i><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>`;
+const nadP=()=>NM.products().find(p=>p.id==='remove_ads');
+function nadUI(){const p=nadP(),on=NM.enabled&&p&&!noAds()&&(D.runs||0)>=3; // ads start around then, so newer players aren't asked to pay
+ document.querySelectorAll('.nadBtn').forEach(b=>{b.classList.toggle('hidden',!on);if(on)b.innerHTML=NADSVG+`<span><b>Remove ads</b><small>Rewards without videos</small></span>${p.price?`<em>${esc(p.price)}</em>`:''}`;});
+ if(!$('noads').classList.contains('hidden')){if(D.prem.remove_ads){$('noads').classList.add('hidden');if(!$('energy').classList.contains('hidden')){enUI();openEnergy(enPending);}return;}
+  const g=$('nadGo'),ok=!!(p.canBuy&&p.price);g.disabled=!ok;g.textContent=!NM.enabled?'In the app':ok?'Remove ads for '+p.price:p.unavailable?'Not available yet':'Loading…';}}
+function openNoAds(){$('nadPerks').innerHTML=nadList();$('noads').classList.remove('hidden');$('noads').querySelector('.card').scrollTop=0;nadUI();}
+document.addEventListener('click',e=>{if(e.target.closest('[data-noads]'))openNoAds();});
+$('nadGo').onclick=async()=>{const g=$('nadGo');g.disabled=true;g.textContent='…';const r=await NM.buy('remove_ads');if(r.message)toast(r.message);nadUI();};
+$('nadRestore').onclick=async()=>{const r=await NM.restore();toast(r.ok?'Purchases restored':(r.message||'Could not restore'));nadUI();};
 function prodCard(p){const owned=isOwnedP(p);
    const btn=owned?`<button class="act on" disabled>${p.type==='subscription'?'Active':'Owned'}</button>`:!NM.enabled?'<button class="act" disabled>In the app</button>':`<button class="act prem" data-iap="${p.id}" ${p.canBuy&&p.price?'':'disabled'}>${p.price?esc(p.price)+(p.type==='subscription'&&!/month/i.test(p.price)?' / month':''):p.unavailable?'Not available yet':'Loading…'}</button>`;
+   if(p.id==='remove_ads')return `<div class="item full nadCard" data-pack="${p.id}" id="pk-${p.id}"><div class="nadPic">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}</div><b>${esc(p.title)}</b>${nadList()}${btn}</div>`;
    return `<div class="item pitem${p.section==='legend'?' legend full':''}" data-pack="${p.id}" id="pk-${p.id}">${p.tag&&!owned?`<span class="ribbon">${esc(p.tag)}</span>`:''}${icon('premium',p)}<b>${esc(p.title)}</b><small>${esc(p.desc)}</small>${packChips(p)}${btn}</div>`;}
 function renderPremium(){
  let h='';
  if(NM.enabled){const fl=freeLeft(),rr=NM.rewardReady();
-  h+=`<div class="item wide">${SVG(PREMSVG.video)}<div class="txt"><b>Free acorns</b><small>Watch a short video for ${NM.CONFIG.freeAcornsPerAd} acorns. ${fl>0?fl+' left today.':'Come back tomorrow for more.'}</small></div><button class="act" data-free ${fl>0?'':'disabled'}>${fl<=0?'Done today':rr?'Watch':'Watch (loading…)'}</button></div>`;}
+  h+=`<div class="item wide">${SVG(PREMSVG.video)}<div class="txt"><b>Free acorns</b><small>${instOK()?`${NM.CONFIG.freeAcornsPerAd} acorns, no video needed.`:`Watch a short video for ${NM.CONFIG.freeAcornsPerAd} acorns.`} ${fl>0?fl+' left today.':'Come back tomorrow for more.'}</small></div><button class="act" data-free ${fl>0?'':'disabled'}>${fl<=0?'Done today':instOK()?'Claim':rr?'Watch':'Watch (loading…)'}</button></div>`;}
  else h+=`<div class="item wide pitem">${SVG(PREMSVG.starlight)}<div class="txt"><b>Buy these in the app</b><small>Get Acorn Rush on iOS or Android to buy them. You can preview any pack here: tap it to try it on Nutmeg.</small></div></div>`;
  const prods=NM.products();
  for(const[sec,title]of SECT){const ps=prods.filter(p=>(p.section||'deals')===sec);if(!ps.length)continue;h+=`<div class="premhead">${title}</div>`;
@@ -2356,7 +2401,7 @@ $('grid').addEventListener('click',async e=>{
  const iap=e.target.closest('[data-iap]');if(iap){iap.disabled=true;iap.textContent='…';const r=await NM.buy(iap.dataset.iap);if(r.message)toast(r.message);renderShop();return;}
  if(e.target.closest('[data-restore]')){const r=await NM.restore();toast(r.ok?'Purchases restored':(r.message||'Could not restore'));renderShop();return;}
  
- const fr=e.target.closest('[data-free]');if(fr){if(freeLeft()<=0)return;fr.disabled=true;const ok=await NM.showRewarded();
+ const fr=e.target.closest('[data-free]');if(fr){if(freeLeft()<=0)return;fr.disabled=true;const ok=await adReward();
   if(ok){if(D.adDay!==today()){D.adDay=today();D.adN=0;}D.adN++;D.acorns+=NM.CONFIG.freeAcornsPerAd;saveD();toast('+'+NM.CONFIG.freeAcornsPerAd+' acorns');beep(990,.15,'triangle');}renderShop();return;}
  if(e.target.closest('[data-tryset]')){pv=Object.assign({},PHOENIX);applyLook(pv);setPlane(false);previewTrail=pv.trails;toast('Trying on: Phoenix set');renderShop();return;}
  if(e.target.closest('[data-trygem]')){pv=Object.assign({},CRYSTAL);applyLook(pv);setPlane(false);previewTrail=pv.trails;toast('Trying on: Crystal collection');renderShop();return;}
@@ -2371,7 +2416,7 @@ $('grid').addEventListener('click',async e=>{
  renderShop();});
 // ---- purchases arrive here (from the store, a restore, or ?sim in a browser) ----
 function givePack(id){const k=PACKS[id];if(!k)return;D.prem[id]=true;for(const c of['sleds','hats','scarves','trails'])if(k[c])for(const i of [].concat(k[c]))if(!D.own[c].includes(i))D.own[c].push(i);
- if(id!=='trail_pack'){D.eq.sleds=k.sleds;D.eq.hats=k.hats;D.eq.scarves=k.scarves;D.eq.trails=k.trails;}else D.eq.trails='rainbow';}
+ for(const c in k)D.eq[c]=[].concat(k[c])[0];} // wear it; Remove ads has only a scarf and a trail
 function paidInv(k,n){D.inv[k]+=n;D.paid.inv[k]=(D.paid.inv[k]||0)+n;}
 function grant(p,txId){
  if(txId&&!/^restore-/.test(txId)){if(D.tx.includes(txId))return;D.tx.push(txId);if(D.tx.length>300)D.tx=D.tx.slice(-300);}
@@ -2380,12 +2425,13 @@ function grant(p,txId){
   if(p.id==='powerup_box'){for(const k of['shield','head','mega','revive'])paidInv(k,5);toast('+5 of every power-up. Thank you!');}
   if(p.id==='revive_pack'){paidInv('revive',10);toast('+10 second chances. Thank you!');}}
  else{if(D.prem[p.id]&&!/^restore-/.test(txId||'')){saveD();return;}const had=D.prem[p.id];D.prem[p.id]=true;
-  if(p.id==='starter_pack'&&!had){D.acorns+=10000;D.paid.a+=10000;for(const k of['shield','head','mega','revive'])paidInv(k,3);}
+  if(p.id==='starter_pack'&&!had){D.acorns+=10000;D.paid.a+=10000;for(const k of['shield','head','mega','revive'])paidInv(k,3);
+   if(!D.gem.buy.starter_pack){D.gem.n+=GEM.starter;D.paid.g+=GEM.starter;D.gem.buy.starter_pack=GEM.starter;gemUI();}} // one fixed key, so a restore and iCloud can't add them twice
   if(PACKS[p.id])givePack(p.id);
-  if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack'])givePack(k);D.prem.golden_acorn=D.prem.remove_ads=true;givePack('royal_pack');}
+  if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack','remove_ads'])givePack(k);D.prem.golden_acorn=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
-function refreshUI(){updDots();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */enAdUI();if(document.querySelector('#daily .adbtn.wait'))renderDaily();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
+function refreshUI(){updDots();nadUI();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */enAdUI();if(document.querySelector('#daily .adbtn.wait'))renderDaily();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- progress backup (cloudsave.js): the player's own iCloud ----
 function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
@@ -2403,7 +2449,7 @@ if(CS){for(const k of['showRewarded','maybeInterstitial'])NM[k]=CS.guard(NM[k]);
 // ---- "Reset my game" (Settings): everything earned goes; what was paid for, settings and blocked players stay ----
 // Anything new in D is reset by itself. Keep here what was bought, and what would let a reset collect a daily gift twice.
 function newGame(){paidCap();const d=JSON.parse(D0);
- for(const k of['set','prem','tx','clubUntil','paid','adDay','adN','spin','en'])d[k]=D[k];
+ for(const k of['set','prem','tx','clubUntil','paid','adDay','adN','spin','inst','en'])d[k]=D[k];
  d.rst=(D.rst||0)+1;d.acorns=D.paid.a;Object.assign(d.inv,D.paid.inv);d.gem={n:D.paid.g,buy:D.gem.buy,got:D.gem.got,ev:D.gem.ev};for(const x of D.paid.items){const[c,i]=x.split(':');if(d.own[c]&&!d.own[c].includes(i))d.own[c].push(i);}
  if(D.clubUntil)d.own.hats.push('headphones');
  d.streak.last=D.streak.last;d.streak.clubDay=D.streak.clubDay;
@@ -2421,15 +2467,15 @@ $('rstGo').onclick=async()=>{if($('rst2').classList.contains('hidden')){rstStep(
  try{if(CS)await CS.reset(d);else{localStorage.setItem('nutmeg-save',JSON.stringify(d));for(const k of Object.keys(localStorage))if(k.startsWith('acorn-ghost-'))localStorage.removeItem(k);}location.reload();}
  catch(e){$('rstKeep').disabled=false;rstClose();toast("That didn't work. Please try again.");}};
 // ---- end-of-run video ads (always optional) ----
-function updAds(){const ready=NM.enabled,shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
+function updAds(){nadUI();const ready=NM.enabled,shown=!$('over').classList.contains('hidden')||st==='over'||st==='win';
  $('adDouble').classList.toggle('hidden',!(ready&&shown&&runGain>0&&!doubled));if(ready){adFill($('adDouble'),'Watch a video: +'+runGain+' more acorns','Double it!','+'+runGain.toLocaleString()+AD_ACORN);adFill($('adRevive'),'Watch a video: keep sliding','Keep sliding','💖');}
  $('adRevive').classList.toggle('hidden',!(ready&&shown&&st==='over'&&!revivedOnce&&!adRevived&&D.inv.revive<1));
- gemSure='';$('gemRevive').textContent='Keep sliding for 💎 '+GEM.revive;$('gemRevive').classList.toggle('hidden',!(shown&&st==='over'&&!RACE&&!revivedOnce&&D.inv.revive<1&&D.gem.n>=GEM.revive));}
+ gemSure='';$('gemRevive').textContent='Keep sliding for 💎 '+GEM.revive;$('gemRevive').classList.toggle('hidden',!(shown&&st==='over'&&!RACE&&!revivedOnce&&D.inv.revive<1&&D.gem.n>=GEM.revive&&!instOK()));}
 $('gemRevive').onclick=()=>{if(st!=='over'||revivedOnce||D.gem.n<GEM.revive)return;if(gemSure!=='revive'){gemSure='revive';$('gemRevive').textContent='Tap again to buy';return;}
  gemSure='';if(!gemSpend(GEM.revive))return;ST.buy('revive','diamonds',0);saveD();gemUI();doRevive();};
-$('adDouble').onclick=async()=>{const b=$('adDouble');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;
+$('adDouble').onclick=async()=>{const b=$('adDouble');b.disabled=true;const ok=await adReward();b.disabled=false;
  if(ok&&!doubled){doubled=true;D.acorns+=runGain;saveD();toast('+'+runGain+' bonus acorns!');runGain*=2;overBal(false);sfx('coin');$('sum').textContent=sumNow();$('sum').append(' Doubled!');}updAds();};
-$('adRevive').onclick=async()=>{const b=$('adRevive');b.disabled=true;const ok=await NM.showRewarded();b.disabled=false;if(ok){adRevived=true;doRevive();}else updAds();};
+$('adRevive').onclick=async()=>{const b=$('adRevive');b.disabled=true;const ok=await adReward();b.disabled=false;if(ok){adRevived=true;doRevive();}else updAds();};
 function updRevive(){const r=$('revive');const show=st!=='win'&&/^(Bonk|Caught)!/.test(window.I18N?I18N.src($('ovTitle')):$('ovTitle').textContent)&&D.inv.revive>0&&!revivedOnce;r.classList.toggle('hidden',!show);r.textContent='Revive ('+D.inv.revive+' left)';updAds();}
 function doRevive(){revivedOnce=true;if(BS)BS.gap=Math.max(BS.gap,40);trick=null;airTricks=[];flick=null;wipeEnd();$('over').classList.add('hidden');hog.rotation.set(0,0,0);P.rotation.set(0,0,0);
  for(const ob of objs)if(ob.kind==='hit'&&ob.z>pz-30&&ob.z<pz+6){ob.kind='gone';ob.o.visible=false;}inv=2;v=Math.max(v,14);air=false;if(FLY){setPlane(true);flyFall=0;ty=fy;fvy=0;for(const ob of objs)if(ob.kind==='air'&&ob.z>pz-70){ob.kind='gone';ob.o.visible=false;}}if(SEA){flyFall=0;fvy=0;ty=Math.min(0,fy);for(const ob of objs)if(ob.kind==='air'&&ob.z>pz-55){ob.kind='gone';ob.o.visible=false;}}if(!SEA)Y=H(px,pz);last=performance.now();st='play';beep(700,.2,'triangle');}
@@ -2458,9 +2504,9 @@ function renderDaily(){ensureDay();const n=streakDay(),cur=(n-1)%7,start=n-cur;l
  for(let i=0;i<7;i++){const dn=start+i,done=dn<n||(dn===n&&!canStreak()),now=dn===n&&canStreak();h+=`<div class="day${done?' done':''}${now?' now':''}">Day ${dn}<b>${SREW[i].a}</b>${SREW[i].p?'+ '+({shield:'shield',head:'boost',mega:'magnet',revive:'revive'}[SREW[i].p]||'gift'):'acorns'}${SREW[i].g?' 💎 '+SREW[i].g:''}</div>`;}
  $('streak').innerHTML=h;
  let a='';if(canStreak()){const r=SREW[cur];a+=`<div class="mis"><div class="t">Day ${n} reward<small>${rewText(r)}${n>1?' · '+(n-1)+'-day streak':''}</small></div><button data-claimstreak>Claim</button></div>`;
-  if(NM.enabled)a+=`<button class="adbtn${adWait()}" data-adstreak aria-label="Watch a video: ${r.g?'double the acorns and gift':'claim it twice'}">${adHTML(r.g?'Double the acorns and gift':'Claim it twice','×2')}</button>`;}
+  if(NM.enabled)a+=`<button class="adbtn${instOK()?' inst':adWait()}" data-adstreak aria-label="${instOK()?(r.g?'Double the acorns and gift':'Claim it twice')+instNote():'Watch a video: '+(r.g?'double the acorns and gift':'claim it twice')}">${adHTML(r.g?'Double the acorns and gift':'Claim it twice','×2','',instOK())}</button>`;}
  else a+=`<p class="keys">Today's reward claimed. Come back tomorrow for day ${n+1}: ${rewText(SREW[n%7])}.</p>`;
- if(club())a+=canClub()?`<div class="mis"><div class="t">Nutmeg Club bonus<small>1,500 acorns, every day</small></div><button data-claimclub>Claim</button></div>`:'';
+ if(club())a+=canClub()?`<div class="mis"><div class="t">Nutmeg Club bonus<small>1,500 acorns and ${GEM.club} diamonds, every day</small></div><button data-claimclub>Claim</button></div>`:'';
  $('streakAct').innerHTML=a;
  let m=D.daily.ms.map((q,i)=>`<div class="mis"><div class="t">${esc(mText(q))}<small>${mRew(q)} acorns${club()?' (Club ×2)':''}</small><div class="bar"><i style="width:${q.p/q.goal*100}%"></i></div></div>${q.claimed?'<button disabled>Done</button>':q.done?`<button data-claimm="${i}">Claim</button>`:`<button disabled>${Math.floor(q.p).toLocaleString()}/${q.goal.toLocaleString()}</button>`}</div>`).join('');
  const all=D.daily.ms.every(q=>q.claimed);
@@ -2507,8 +2553,8 @@ document.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('[data-spin]')){drawWheel();renderSpin();updRes();$('spinOv').classList.remove('hidden');return;}
  const cl=t.closest('[data-close]');if(cl){FX.clear();$(cl.dataset.close).classList.add('hidden');if($('start')&&st==='menu')$('bestStart').textContent=startLine();updDots();return;}
  if(t.closest('[data-claimstreak]')){claimStreak(1);return;}
- const ads=t.closest('[data-adstreak]');if(ads){ads.disabled=true;const ok=await NM.showRewarded();if(ok)claimStreak(2);else renderDaily();return;}
- if(t.closest('[data-claimclub]')){D.streak.clubDay=today();D.acorns+=1500;saveD();toast('+1,500 Club acorns');sfx('coin');FX.reward(1500,null,true);renderDaily();return;}
+ const ads=t.closest('[data-adstreak]');if(ads){ads.disabled=true;const ok=await adReward();if(ok)claimStreak(2);else renderDaily();return;}
+ if(t.closest('[data-claimclub]')){D.streak.clubDay=today();D.acorns+=1500;D.gem.n+=GEM.club;saveD();gemUI();toast('+1,500 acorns and +'+GEM.club+' diamonds from the Club');sfx('coin');FX.reward(1500,null,true);renderDaily();return;}
  const cm=t.closest('[data-claimm]');if(cm){const q=D.daily.ms[+cm.dataset.claimm];if(q&&q.done&&!q.claimed){q.claimed=true;D.acorns+=mRew(q);saveD();toast('+'+mRew(q)+' acorns');sfx('coin');FX.reward(mRew(q));}renderDaily();return;}
  if(t.closest('[data-claimbonus]')){if(!D.daily.bonus&&D.daily.ms.every(q=>q.claimed)){D.daily.bonus=true;const k=['shield','head','mega','revive'][Math.floor(Math.random()*4)];D.acorns+=150;D.inv[k]++;saveD();toast('+150 acorns + '+PN[k]);sfx('reveal');FX.reward(150,WICON[k],true);renderBoosts();}renderDaily();return;}
  const sp=t.closest('[data-dospin]');if(sp){if(sp.dataset.dospin==='free'){if(freeSpinLeft()<1)return;spinState().used++;saveD();doSpin();}
@@ -2545,7 +2591,7 @@ RM.init({on:()=>!!D.set.rem,changed(){renderSettings();remUI();},
  open(kind){if(kind!=='energy'&&st==='menu'&&(D.runs||0)>=2&&freeSpinLeft()>0){drawWheel();renderSpin();updRes();$('spinOv').classList.remove('hidden');}}});
 remUI();
 const styleLine=l=>{const q=STYLES[levelInfo(l).style];return q.i+' '+q.n;};
-function startLine(){updRes();return 'Level '+level+' · '+(bossLine(level)||ZONES[levelInfo(level).zone].name)+(levelInfo(level).fly?' · ✈️':levelInfo(level).style==='sea'?' · 🚢':'');}
+function startLine(){updRes();nadUI();return 'Level '+level+' · '+(bossLine(level)||ZONES[levelInfo(level).zone].name)+(levelInfo(level).fly?' · ✈️':levelInfo(level).style==='sea'?' · 🚢':'');}
 // results screen balance: the total, counting up from before this run, with the run's gain as +N
 let ovShown=null,ovAnim=0;
 function overBal(open){const e=$('ovAcN'),to=D.acorns,from=open?to-runGain:(ovShown===null?to:ovShown);ovShown=to;$('ovGain').textContent=runGain>0?'+'+runGain:'';

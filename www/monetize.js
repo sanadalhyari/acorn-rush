@@ -35,7 +35,7 @@
       terms: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/', // Apple's standard licence
       support: 'info@alabdalitech.com', // public support email; Contact us and Report are hidden if this is empty
     },
-    freeAcornsPerAd: 60,
+    freeAcornsPerAd: 750,
     freeAcornAdsPerDay: 5,
 
     // In-app products. Create the SAME ids in App Store Connect and Google Play Console.
@@ -43,10 +43,10 @@
     // price is only a fallback label; the real local price comes from the store.
     products: [
       // section: deals | legend | packs | gems | power | club   (sets where it shows in the Premium tab)
-      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Mega bundle',       desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$9.99', icon: 'mega', tag: 'Best deal' },
-      { id: 'starter_pack',  type: 'non-consumable', section: 'deals', title: 'Starter pack',     desc: 'No more ads between runs, 10,000 acorns and 3 of every power-up', price: '$3.99', icon: 'starter', tag: 'One time' },
+      { id: 'remove_ads',    type: 'non-consumable', section: 'deals', title: 'Remove ads',       desc: 'No ads between runs, video rewards without the video, energy twice as fast, Sunrise scarf and trail', price: '$4.99', icon: 'noads', tag: 'Great value' },
+      { id: 'mega_bundle',   type: 'non-consumable', section: 'deals', title: 'Mega bundle',       desc: 'All 4 cosmetic packs, the Trail pack, Golden acorn and Remove ads', price: '$14.99', icon: 'mega', tag: 'Best deal' },
+      { id: 'starter_pack',  type: 'non-consumable', section: 'deals', title: 'Starter pack',     desc: '10,000 acorns, 100 diamonds and 3 of every power-up', price: '$1.99', icon: 'starter', tag: 'One time' },
       { id: 'golden_acorn',  type: 'non-consumable', section: 'deals', title: 'Golden acorn',     desc: 'Every acorn you collect counts double, forever', price: '$4.99', icon: 'golden' },
-      { id: 'remove_ads',    type: 'non-consumable', section: 'deals', title: 'Remove ads',       desc: 'No more ads between runs. Bonus video ads stay optional.', price: '$2.99', icon: 'noads' },
       { id: 'dragon_pack',   type: 'non-consumable', section: 'legend', title: 'Frost dragon set', desc: 'Frost dragon sled (+25% acorns), Dragon horns, Dragon scales, Northern lights trail', price: '$14.99', icon: 'dragon' },
       { id: 'royal_pack',    type: 'non-consumable', section: 'packs', title: 'Royal pack',       desc: 'Royal carriage sled (+20% acorns), Diamond crown, Royal cape, Gold-dust trail', price: '$4.99', icon: 'royal' },
       { id: 'starlight_pack',type: 'non-consumable', section: 'packs', title: 'Starlight pack',   desc: 'Starlight sled (+15% acorns), Wizard hat, Galaxy scarf, Starlight trail', price: '$3.99', icon: 'starlight' },
@@ -58,7 +58,7 @@
       { id: 'diamonds_chest',   type: 'consumable',  section: 'gems', title: 'Chest of diamonds',   desc: '1,200 diamonds', gems: 1200, price: '$9.99', icon: 'gems3', tag: 'Best value' },
       { id: 'powerup_box',   type: 'consumable',     section: 'power', title: 'Power-up box',     desc: '5 shields, 5 head starts, 5 mega magnets and 5 second chances', price: '$1.99', icon: 'pbox' },
       { id: 'revive_pack',   type: 'consumable',     section: 'power', title: 'Second-chance pack', desc: '10 second chances to keep sliding after a bonk', price: '$0.99', icon: 'rpack' },
-      { id: 'nutmeg_club',   type: 'subscription',   section: 'club', title: 'Nutmeg Club',      desc: '1,500 acorns every day, double mission rewards, no ads between runs and the Club headphones', price: '$4.99/month', icon: 'club', tag: 'Monthly' },
+      { id: 'nutmeg_club',   type: 'subscription',   section: 'club', title: 'Nutmeg Club',      desc: '1,500 acorns and 10 diamonds every day, double mission rewards, no ads, video rewards without the video and the Club headphones', price: '$4.99/month', icon: 'club', tag: 'Monthly' },
     ],
   };
   // ---------------------------------------------------------------- /CONFIG
