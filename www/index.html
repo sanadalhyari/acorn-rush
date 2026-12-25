@@ -244,6 +244,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 
 #ageGo:disabled{opacity:.45}
 #paused .quit{display:block;width:100%;margin-top:12px;background:#f3e4c9;color:#3a2410;box-shadow:0 4px 0 #e0caa4;text-shadow:none;font-size:17px}
+#quitBox.hidden{display:none}#quitBox small{display:block;margin-top:12px;font-size:13px;line-height:1.35;color:#8a6a48}
 /* lucky spin */
 #wheel{transition:none!important;box-shadow:0 6px 0 #c25a0a,inset 0 0 0 4px #fff,0 0 0 4px #ffd34a}
 .wrap.won #wheel{animation:wglow .5s ease-in-out 3 alternate}@keyframes wglow{to{box-shadow:0 6px 0 #c25a0a,inset 0 0 0 4px #fff,0 0 0 10px #ffd34a,0 0 30px #ffd34a}}
@@ -347,6 +348,7 @@ button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa5
 <button class="tile" data-settings><i class="ic">⚙️</i>Settings</button>
 </div>
 <button class="quit hidden" id="leaveRace">Leave race</button>
+<div id="quitBox"><button class="quit" id="quitRun">Quit</button><small>Quitting ends this run. You keep the acorns you collected.</small></div>
 </div></div>
 <div id="shop" class="hidden" role="dialog" aria-label="Acorn shop">
 <div class="shopTop"><h2>Acorn shop</h2><span class="bal" id="bal">0</span><span class="bal gbal" aria-label="Diamonds">💎 <span class="gmN">0</span></span><button id="shopClose">Done</button></div>
@@ -1856,7 +1858,7 @@ let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none
 const D0=JSON.stringify(D); // a brand-new game, for "Reset my game"
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
-if(!window.ST)window.ST={enabled:false,init(){},changed(){},start(){},crash(){},win(){},race(){},empty(){},earn(){},buy(){}}; // stats.js missing: everything else still works
+if(!window.ST)window.ST={enabled:false,init(){},changed(){},start(){},crash(){},quit(){},win(){},race(){},empty(){},earn(){},buy(){}}; // stats.js missing: everything else still works
 const CS=window.CloudSave||null;function paidCap(){const q=D.paid;q.g=Math.max(0,Math.min(q.g||0,D.gem.n));q.a=Math.max(0,Math.min(q.a||0,D.acorns));for(const k in q.inv)q.inv[k]=Math.max(0,Math.min(q.inv[k],D.inv[k]||0));} // what was bought with money counts as spent last
 // ---- diamonds: the rare currency ----
 // D.gem: n = balance; buy = {transaction: amount} for every pack ever bought, so two saves can be joined without losing or doubling one;
@@ -2722,12 +2724,17 @@ function showZone(){if(!RACE)$('dist').textContent=ER?'🏅 '+endScore().toLocal
  z.style.opacity=1;clearTimeout(zoneTm);zoneTm=setTimeout(()=>z.style.opacity=0,BS||LV.old?1800:3600);}
 // ---- pause (button, app switch, Android back) ----
 function pause(){if(st==='resume'){clearTimeout(cdT);$('cd').classList.add('hidden');st='play';}if(st!=='play')return;drag=null;const r=!!RACE;$('pTitle').textContent=r?'Race menu':'Paused';$('pText').textContent=r?'The race keeps going for everyone else while this is open.':'Nutmeg is waiting on the slope.';
- $('resume').textContent=r?'Keep racing':'Keep sliding';$('leaveRace').classList.toggle('hidden',!(r&&NO.leave));$('paused').classList.remove('hidden');if(r)return;st='paused';try{ac&&ac.suspend()}catch(e){}}
+ $('resume').textContent=r?'Keep racing':'Keep sliding';$('leaveRace').classList.toggle('hidden',!(r&&NO.leave));$('quitBox').classList.toggle('hidden',r);$('paused').classList.remove('hidden');if(r)return;st='paused';try{ac&&ac.suspend()}catch(e){}}
 function resume(){if(RACE&&st!=='paused'){$('paused').classList.add('hidden');return;}if(st!=='paused')return;$('paused').classList.add('hidden');try{ac&&ac.resume()}catch(e){}
  // solo runs count down 3, 2, 1 before Nutmeg moves again (Sanad, 2026-12-23); races never stop, so they have no countdown
  st='resume';let n=3;const e=$('cd');const tick=()=>{if(st!=='resume')return;if(n===0){e.classList.add('hidden');last=performance.now();st='play';sfx('go');return;}
   e.textContent=n;e.classList.remove('hidden','pop');void e.offsetWidth;e.classList.add('pop');beep(n===1?880:660,.12,'triangle');buzz(10);n--;cdT=setTimeout(tick,700);};tick();}
 let cdT=0;
+// Quit, from the pause menu: ends a solo run and goes back to the main menu. The acorns so far are kept, and it isn't counted as a crash or a finished run.
+function quitRun(){if(st!=='paused'||RACE)return;const eg=typeof ER!=='undefined'&&!!ER;if(eg)endOver();else{ST.quit(-pz/LEN);NO.soloEnded(nuts);}/* an endless run still saves its score */
+ bank();const got=runGain,w=gemSync();if(w.n){saveD();gemUI();}LS.all=quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;$('zone').style.opacity=0;level=D.level;NG.raceQuit(true);refreshUI();
+ try{ac&&ac.resume()}catch(e){}if(got)toast('+'+got+' 🌰');if(w.n)setTimeout(()=>toast('+'+w.n+' 💎 for the stars and bosses you already won!'),got?1700:0);}
+$('quitRun').onclick=quitRun;
 $('pauseBtn').onclick=pause;$('pauseBtn').addEventListener('pointerdown',e=>e.stopPropagation());$('leaveRace').onclick=()=>{$('paused').classList.add('hidden');if(NO.leave)NO.leave();};$('resume').onclick=resume;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){RM.sync();if(!RACE)pause();sndSleep();}else sndCheck();});
 if(NM.native){try{const Cap=window.Capacitor,App=Cap.registerPlugin('App');const safe=p=>{try{p&&p.catch&&p.catch(()=>{});}catch(e){}};
