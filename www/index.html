@@ -112,7 +112,7 @@ button.ghost{background:transparent;color:#d2481c;box-shadow:none;border:2px sol
 /* the one offer a screen puts first: on the menu, and above Next level */
 .adbtn.hero1{min-height:76px;padding:12px 14px;margin:17px 0 8px}.adbtn.hero1 .adTx{font-size:23px}.adbtn.hero1 .adTx small{font-size:13.5px}.adbtn.hero1 .adGain{font-size:21px;padding:7px 12px}.adbtn.hero1 .adIc{width:50px;height:41px}.adbtn.hero1{gap:10px}
 .adbtn.hero1 .adIc{animation:adPulse 1.6s ease-in-out infinite}@keyframes adPulse{50%{transform:scale(1.12)}}@media (prefers-reduced-motion:reduce){.adbtn.hero1 .adIc{animation:none}}
-#over .adbtn.hero1+.play{margin-top:16px}#over .adbtn.hero1{margin-bottom:4px}.grid .adbtn{grid-column:1/-1;width:auto;margin:5px 4px 8px}
+#over .adbtn.hero1+#againRow{margin-top:16px}#againRow{display:flex;gap:10px;margin:14px 0 9px}#againRow button{margin:0}#again{flex:1;padding:14px 10px;font-size:25px}#goHome{flex:none;width:62px;padding:0;border-radius:22px;font-size:28px;background:#fff;box-shadow:0 0 0 2px #f1e2c8,0 6px 0 #e8d3ae}#goHome:active{box-shadow:0 0 0 2px #f1e2c8,0 2px 0 #e8d3ae}#over .adbtn.hero1{margin-bottom:4px}.grid .adbtn{grid-column:1/-1;width:auto;margin:5px 4px 8px}
 /* a small play sign where a video can give energy or a spin */
 button.res.en{position:relative}body.vidEn button.res.en::after,body.vidSpin .tile[data-spin]::after{content:"";position:absolute;top:-12px;inset-inline-end:-9px;width:22px;height:22px;border-radius:50%;background:#157f5b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7.5 5.5v9l7-4.5z' fill='%23fff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:0 0 0 2px #ffd34a}
 .adbtn{container-type:inline-size}@container (max-width:255px){.adbtn .adIc{width:34px;height:28px;margin-inline-end:-4px}.adbtn .adTx{font-size:17px}.adbtn .adTx small{font-size:12px}.adbtn .adGain{font-size:15px;padding:4px 9px;margin-inline-start:-4px}.adbtn.hero1 .adTx{font-size:18px}.adbtn.hero1 .adTx small{font-size:12px}.adbtn.hero1 .adGain{font-size:16px;padding:5px 9px}.adbtn.hero1 .adIc{width:38px;height:31px}}
@@ -332,7 +332,7 @@ button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa5
 <div class="stars hidden" id="stars"></div><p class="starNeed hidden" id="starNeed"></p>
 <p class="gemGain hidden" id="gemGain"></p>
 <p class="goal hidden" id="goal"></p>
-<button id="again" class="bigAgain play" data-cost="4">Try again</button>
+<div id="againRow"><button id="goHome" aria-label="Home">🏠</button><button id="again" class="bigAgain play" data-cost="4">Try again</button></div>
 <button id="retryLv" class="hidden" data-cost="4">Retry level</button>
 <button id="endAsk" class="hidden">🤝 Challenge a friend</button>
 <button id="adDouble" class="adbtn hidden"></button>
@@ -2272,7 +2272,7 @@ function enGive(){D.en.n=enNow()+EN.ad;if(D.en.n>=EN.max)D.en.t=Date.now();saveD
 function freeGive(){if(D.adDay!==today()){D.adDay=today();D.adN=0;}D.adN++;D.acorns+=NM.CONFIG.freeAcornsPerAd;saveD();toast('+'+NM.CONFIG.freeAcornsPerAd+' acorns');beep(990,.15,'triangle');}
 /** End of a run: the best offer goes above the main button, but only as the screen opens, so nothing moves under a finger later. */
 function adLow(){for(const id of ['adRevive','adDouble']){const b=$(id);if(b.classList.contains('hero1')){b.classList.remove('hero1');$('endAsk').after(b);}}}
-function adHigh(){adLow();if(!adCan())return;const b=['adRevive','adDouble'].map($).find(b=>!b.classList.contains('hidden'));if(b){b.classList.add('hero1');$('again').before(b);}}
+function adHigh(){adLow();if(!adCan())return;const b=['adRevive','adDouble'].map($).find(b=>!b.classList.contains('hidden'));if(b){b.classList.add('hero1');$('againRow').before(b);}}
 const enAdUI=()=>{$('enFast').classList.toggle('hidden',!NM.enabled||D.prem.remove_ads);if(NM.enabled)adFill($('enAd'),'Watch a video: +'+EN.ad+' energy','Get energy','+'+EN.ad+' ⚡');};
 let enPending=null;
 function openEnergy(then){gemSure='';enPending=then||null;$('enTest').classList.toggle('hidden',!enTestOK());$('enMax').textContent=EN.max;enAdUI();$('enAd').classList.toggle('hidden',!NM.enabled);
@@ -2303,6 +2303,8 @@ setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
 function nextRun(){if(busy)return;if(st==='menu')endless=false;if(freeRetry&&st==='over'){freeRetry=false;$('again').dataset.cost=EN.cost;toast('Free retry!');nextRun2();return;}withEnergy(nextRun2);}
 function nextRun2(){if(busy)return;revivedOnce=false;if(st==='menu'){start();return;}busy=true;NM.runEnded();const q=quickRetry&&st==='over';quickRetry=false;NM.maybeInterstitial().then(()=>{snackEnd();busy=false;last=performance.now();start();if(q&&st==='aim'){pull=.8;aimX=0;launch();}});}
 $('go').onclick=nextRun;$('again').onclick=nextRun;
+// Home, on the end screen: back to the menu, at the furthest level. It counts as the end of a run like Next level does, so the ad pacing stays the same.
+$('goHome').onclick=()=>{if(busy||RACE||!['over','win','idle'].includes(st))return;busy=true;FX.clear();NM.runEnded();NM.maybeInterstitial().then(()=>{snackEnd();busy=quickRetry=freeRetry=LS.all=false;$('again').dataset.cost=EN.cost;last=performance.now();level=D.level;NG.raceQuit(true);refreshUI();});};
 // after a win, level already points at the next one, so the retry goes back to the level just finished
 let wonLv=0;
 $('retryLv').onclick=()=>{if(busy||st!=='win'||!wonLv)return;withEnergy(()=>{level=wonLv;nextRun2();});};

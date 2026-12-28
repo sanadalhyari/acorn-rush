@@ -38,7 +38,7 @@
       'Loading the slope…': 'نجهّز المنحدر…',
       'Could not load the 3D engine. Please restart the app.': 'تعذّر تحميل محرّك الألعاب. أعد تشغيل التطبيق من فضلك.',
       "Nutmeg's sled adventure": 'مغامرة جوزة على الزلاجة',
-      'Slide!': 'انطلق!', 'Ranking': 'الترتيب', 'Best: {n}': 'الأفضل: {n}', 'Set a record': 'سجّل رقمًا قياسيًا', 'Beat {n} 🤝': 'تغلّب على {n} 🤝', 'With friends': 'مع أصدقائك', '{x}: on': '{x}: مفعّل', '{x}: off': '{x}: متوقّف', 'Play': 'العب', 'Play level {n}': 'العب المستوى {n}',
+      'Slide!': 'انطلق!', 'Ranking': 'الترتيب', 'Home': 'الرئيسية', 'Best: {n}': 'الأفضل: {n}', 'Set a record': 'سجّل رقمًا قياسيًا', 'Beat {n} 🤝': 'تغلّب على {n} 🤝', 'With friends': 'مع أصدقائك', '{x}: on': '{x}: مفعّل', '{x}: off': '{x}: متوقّف', 'Play': 'العب', 'Play level {n}': 'العب المستوى {n}',
       'Shop': 'المتجر', 'Levels': 'المستويات', 'Daily': 'اليومي', 'Spin': 'العجلة', 'Settings': 'الإعدادات', 'How to play': 'كيف تلعب', 'Energy': 'الطاقة',
       'Pause': 'إيقاف مؤقت', 'Close': 'إغلاق', 'Level {n}': 'المستوى {n}', 'Race': 'سباق',
       'Maple Valley': 'وادي القيقب', 'Drizzle Town': 'بلدة الرذاذ', 'Frosty Pines': 'غابة الصقيع', 'Sunstone Canyon': 'وادي حجر الشمس', 'Blossom Garden': 'حديقة الأزهار',
