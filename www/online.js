@@ -177,7 +177,13 @@ function addEntry(cardEl){
   const row=el('div','onRow');row.append(btn('🏁 Online race',()=>openPanel(menuView),'onBtn'),btn('🏆 Leaderboards',()=>openPanel(()=>boardView(NG.endBest&&NG.endBest()?'endless':'run','week')),'onSoft'));
   cardEl.appendChild(row);
 }
-function hookCards(){addEntry($('start')&&$('start').querySelector('.card'));addEntry($('over')&&$('over').querySelector('.card'));}
+function addHome(){ // the main menu has its own places for the two: a mode next to Endless run, and a tile in the bottom row
+  const m=$('modes'),n=$('nav');if(!m||!n||m.querySelector('.onBtn'))return;
+  const race=btn('🏁 Online race',()=>openPanel(menuView),'onBtn');race.dataset.cost=4;race.innerHTML='<i>🏁</i><span>Online race<small>With friends</small></span>';m.appendChild(race);
+  const rank=btn('🏆 Leaderboards',()=>openPanel(()=>boardView(NG.endBest&&NG.endBest()?'endless':'run','week')),'tile onRank');rank.setAttribute('aria-label','Leaderboards');rank.innerHTML='<i class="ic">🏆</i>Ranking';n.appendChild(rank);
+  if(window.gateUI)gateUI();
+}
+function hookCards(){addHome();addEntry($('over')&&$('over').querySelector('.card'));}
 hookCards();new MutationObserver(hookCards).observe(document.body,{childList:true});
 
 // ---------- views ----------

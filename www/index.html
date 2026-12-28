@@ -193,30 +193,43 @@ button.ghost,.tabs button,.seg button,.chip,.x,.gear,.hnav .back,.hskip,.cskip,.
 .x,.gear{background:#f3e4c9;box-shadow:0 3px 0 #e0caa4}
 .sgrp{background:#fff;border:2px solid #f1e2c8;border-radius:18px;padding:2px 12px 4px;margin:10px 0}.sgrp h2{font-size:17px;margin:10px 0 0;color:#3a2410}.sgrp .keys{margin:-4px 0 8px}
 #remGrp:has(#remRow.hidden){display:none}
-.tiles.two{margin-top:10px}.tiles.two button.tile{flex-direction:row;min-height:52px;gap:8px;font-size:16px}.tiles.two .tile .ic{font-size:22px}
 .sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b4612a}
 .seg button{border-radius:14px}.seg button.on{background:linear-gradient(180deg,#4a3018,#2e1c0c)}
-/* main menu */
-.topbar{display:flex;align-items:center;gap:8px;margin:-8px -6px 6px}
-.topbar .gear{position:static;flex:none;font-weight:700}
+/* main menu: no card. The slope and Nutmeg fill the screen, balances on top, everything to tap in reach of the thumb.
+   Nothing here scrolls: .stage is the free space, and the camera (menuCam) fits Nutmeg into whatever is left of it. */
+#start{padding:0;display:block;background:linear-gradient(180deg,rgba(30,14,4,.5) 0,rgba(30,14,4,0) 210px),linear-gradient(0deg,rgba(30,14,4,.62) 0,rgba(30,14,4,.4) 230px,rgba(30,14,4,0) 420px)}#start.hidden{display:none}
+.home{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding:calc(10px + var(--st)) 14px calc(12px + var(--sb))}
+.home>*{flex:none}
+.topbar{display:flex;align-items:center;gap:7px;width:100%}.topbar button.res{min-height:44px;flex:none;font-size:16px;padding:6px 12px 6px 9px;box-shadow:0 0 0 2px rgba(255,255,255,.28)}.topbar button.gear{position:static;flex:none;font-weight:700;margin-inline-start:auto;box-shadow:0 3px 0 #cdb58c}
+.logo{margin:12px 0 0;font:700 46px/1 Fredoka,system-ui,sans-serif;color:#ff8a24;-webkit-text-stroke:7px #fff8ec;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #b8460c) drop-shadow(0 5px 9px rgba(40,18,0,.4));letter-spacing:.01em}
+.lvLine{margin:9px 0 0;background:rgba(40,22,8,.72);color:#fff;border-radius:999px;padding:5px 15px;font-size:15px;line-height:1.3;font-weight:600;text-align:center}
+.home .stage{flex:1 1 0;min-height:0;width:100%;position:relative}
+.stage button.nadBtn{display:flex;align-items:center;background:linear-gradient(160deg,#ff5f7e,#ff7a4a);box-shadow:0 4px 0 #c9472f;text-shadow:0 1px 2px rgba(120,30,0,.45);position:absolute;inset-inline-end:0;top:10px;width:76px;margin:0;padding:7px 4px 8px;border-radius:18px;flex-direction:column;gap:2px;text-align:center}.stage button.nadBtn.hidden{display:none}.stage .nadBtn svg{width:32px;height:32px}.stage .nadBtn span{flex:none;width:100%}.stage .nadBtn b{display:block;font-size:13px;line-height:1.15}.stage .nadBtn small,.stage .nadBtn em{display:none}
+.dock{width:100%}.dock .boosts{margin:0 0 10px;flex-wrap:nowrap}.dock .chip{min-height:44px;padding:6px 14px;font-size:16px;white-space:nowrap}.dock .chip:not(.on){background:rgba(255,248,236,.9)}
+.dock button.play{margin-top:0;min-height:70px;font-size:28px;padding:12px 16px}
+.dock .adbtn.hero1{min-height:58px;margin:15px 3px 0;width:calc(100% - 6px);padding:7px 12px;border-radius:19px}.dock .adbtn.hero1 .adTx{font-size:20px}.dock .adbtn.hero1 .adTx small{font-size:13px;margin-top:1px}.dock .adbtn.hero1 .adGain{font-size:19px;padding:5px 12px}.dock .adbtn.hero1 .adIc{width:44px;height:36px}
+.modes{display:flex;gap:9px;margin-top:17px}.modes:not(:has(button:not(.hidden))){display:none}
+.modes button{position:relative;flex:1 1 0;display:flex;align-items:center;gap:8px;margin:0;min-height:56px;padding:7px 11px;border-radius:18px;text-align:start;font-size:17px;line-height:1.15}.modes button.hidden{display:none}.modes i{font-style:normal;font-size:24px}.modes span{flex:1}.modes span{white-space:nowrap}.modes small{overflow:hidden;text-overflow:ellipsis;display:block;font-size:12.5px;font-weight:600;margin-top:1px;opacity:.95}
+.modes button::after{position:absolute;top:-11px;inset-inline-end:8px;margin:0;padding:1px 8px;font-size:12px;line-height:1.35;background:#3a2410;color:#fff}
+.nav{gap:7px;margin-top:11px}.nav button.tile{min-height:62px;padding:6px 2px 6px;font-size:13px;border-radius:17px;gap:2px;white-space:nowrap}.nav .tile .ic{font-size:25px}
+/* short phones: smaller title first, then tighter rows, so Nutmeg keeps some room */
+@media (max-height:740px){.home{padding-top:calc(8px + var(--st));padding-bottom:calc(9px + var(--sb))}.logo{font-size:36px;margin-top:7px;-webkit-text-stroke-width:6px}.lvLine{margin-top:6px;padding:3px 13px;font-size:14px}.dock .boosts{margin-bottom:8px}.dock button.play{min-height:62px;font-size:25px;padding:9px 14px}.dock .adbtn.hero1{min-height:52px;margin-top:13px;padding:5px 11px}.modes{margin-top:16px}.modes button{min-height:50px;padding:5px 10px}.nav{margin-top:9px}.nav button.tile{min-height:56px}.nav .tile .ic{font-size:22px}}
+@media (max-height:600px){.logo{display:none}.dock .chip{min-height:36px;padding:3px 12px}.dock button.play{min-height:54px}.nav button.tile{min-height:50px}}
+@media (max-width:350px){.modes button{font-size:15px;gap:5px;padding-inline:8px}.modes i{font-size:20px}.nav{gap:5px}.nav button.tile{font-size:11.5px}.topbar{gap:5px}.topbar button.res{font-size:14px;padding:5px 9px 5px 7px}}
+/* the Large text setting */
+body.big .lvLine{font-size:17px}body.big .dock button.play{font-size:30px}body.big .dock .adbtn.hero1 .adTx{font-size:21px}body.big .dock .adbtn.hero1 .adTx small{font-size:15px}body.big .modes button{font-size:18.5px}body.big .modes small{font-size:14px}body.big .nav button.tile{font-size:14.5px}body.big .topbar button.res{font-size:17px}html[lang=ar] .nav button.tile,html[lang=ar] body.big .nav button.tile{font-size:12.5px}
 .res{display:inline-flex;align-items:center;gap:4px;background:#3a2410;color:#fff;border-radius:999px;padding:6px 12px 6px 8px;font-weight:700;font-size:16px;white-space:nowrap;line-height:1.1}
 .res small{font-size:12px;font-weight:600;color:#ffd97a;margin-left:2px}
-.topbar{gap:6px}.topbar .res{flex:none;font-size:15px;padding:6px 10px 6px 7px}.res.acorn{margin-inline-start:auto}.res.acorn::before{flex:none;content:"";display:inline-block;width:.85em;height:1em;margin-right:2px;border-radius:50% 50% 45% 45%/40% 40% 60% 60%;background:linear-gradient(#6b4220 38%,#c47a34 38%)}
+.res.acorn{margin-inline-start:auto}.res.acorn::before{flex:none;content:"";display:inline-block;width:.85em;height:1em;margin-right:2px;border-radius:50% 50% 45% 45%/40% 40% 60% 60%;background:linear-gradient(#6b4220 38%,#c47a34 38%)}
 button.res{margin:0;min-height:36px;box-shadow:none;text-shadow:none;font:700 16px Fredoka,sans-serif;background:#3a2410;padding:6px 12px 6px 8px}button.res.gem{background:#4a2a7a}
 .res .bolt{color:#ffd34a;font-size:17px}
 .res.low{background:#c0391b}
-.logo{margin:4px 0 0;font-size:50px;line-height:.95;font-weight:700;color:#ff7a1a;text-shadow:0 3px 0 #c2430e,0 6px 14px rgba(160,60,0,.25);letter-spacing:.01em}
-.logo small{display:block;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#a0683a;text-shadow:none;margin-top:8px;font-weight:600}
-.hero{font-size:46px;line-height:1;margin-top:4px;display:inline-block;animation:hop 1.6s ease-in-out infinite}
-@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-10px) rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce){.hero{animation:none}}
-.lvLine{display:inline-block;margin:8px auto 0;background:#fff;border:2px solid #f1e2c8;border-radius:999px;padding:4px 14px;font-size:15px;font-weight:600;color:#7a5530}
 button.play{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:26px;padding:16px 18px;margin-top:16px;border-radius:22px;box-shadow:0 6px 0 #c2560a,0 10px 18px rgba(200,90,10,.3)}
 button.play:active{box-shadow:0 2px 0 #c2560a}
 [data-cost]::after{content:"⚡ " attr(data-cost);font-size:15px;background:rgba(80,30,0,.28);border-radius:999px;padding:3px 10px;text-shadow:none;margin-left:10px;vertical-align:3px}
 button.play[data-cost]::after{margin-left:0}
 #retryLv{display:block;width:100%;margin:12px 0 4px;padding:11px;font-size:18px;background:#fff;color:#3a2410;box-shadow:0 0 0 2px #f1e2c8,0 5px 0 #e8d3ae}
-#endGo{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 0;padding:9px 16px;border-radius:20px;text-align:start;font-size:20px;line-height:1.15;background:linear-gradient(180deg,#7a63d8,#5a45b4);box-shadow:0 5px 0 #40308a}#endGo:active{box-shadow:0 2px 0 #40308a}#endGo.hidden,#endAsk.hidden{display:none}#endGo i{font-style:normal;font-size:28px}#endGo span{flex:1}#endGo small{display:block;font-size:14px;font-weight:600;opacity:.95}
+#endGo{background:linear-gradient(180deg,#7a63d8,#5a45b4);box-shadow:0 5px 0 #40308a}#endGo:active{box-shadow:0 2px 0 #40308a}#endAsk.hidden{display:none}
 #endAsk{display:block;width:100%;margin:12px 0 4px;padding:12px;font-size:18px;background:linear-gradient(180deg,#7a63d8,#5a45b4);box-shadow:0 5px 0 #40308a}
 #warp{position:fixed;inset:0;pointer-events:none;opacity:0}
 #prog.endless b{font-size:0}#prog.endless b::after{content:"🏆";font-size:16px}
@@ -227,12 +240,11 @@ button.tile{position:relative;margin:0;display:flex;flex-direction:column;align-
 button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 .tiles.sm button.tile{min-height:68px;font-size:12px;border-radius:16px;padding:8px 2px 6px}
 .tile .ic{font-style:normal;font-size:28px;line-height:1}.tiles.sm .tile .ic{font-size:22px}
-.tile .dot{top:-5px;right:-5px}.tile .starTot{font-size:12px;font-weight:700;color:#c98a00}.tile .starTot:empty{display:none}
+.tile .dot{top:-5px;right:-5px}
 .tile.dailyRow{display:flex;margin:0;gap:4px}
 .card .onRow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .card .onRow button{margin:0;width:100%;padding:12px 6px;font-size:17px;min-height:52px;border-radius:18px}
 .card .onRow button{white-space:nowrap}.card .onRow button.onSoft{background:#fff;border:2px solid #f1e2c8;box-shadow:0 4px 0 #ead6b4;font-size:16px}
-#start .card{padding:22px 20px 20px}
 /* end screen */
 #over .card{padding-top:24px}
 #over .card .ovRes{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:8px}#over .ovRes .res.acorn{margin-left:0}
@@ -259,7 +271,7 @@ button.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #ead6b4}
 #spinMsg.win{font-size:22px;font-weight:700;color:#e0541c}
 /* energy */
 #energy{z-index:35}#settings,#howto{z-index:36} /* above the online panel (#onl, 30) so it shows wherever it opens from */
-#energy .card{text-align:center}#resetOv ul{margin:4px 0 10px;padding-inline-start:22px;font-size:15px;line-height:1.45}#resetOv p{margin:8px 0 0}#rstGo:disabled{opacity:.55}
+#energy .card{text-align:center}#resetOv ul{margin:4px 0 10px;padding-inline-start:22px;font-size:15px;line-height:1.45}#resetOv p{margin:8px 0 0}#rstGo:disabled{opacity:.55}button.setHow{background:#f1e2c8;color:#3a2410;box-shadow:none;text-shadow:none}
 .enBig{font-size:56px;line-height:1;margin-top:4px}
 .enMeter{height:16px;border-radius:9px;background:#f1e2c8;overflow:hidden;margin:10px 4px 4px;box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
 .enMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd34a,#ff9a1f);border-radius:9px;transition:width .4s}
@@ -295,23 +307,23 @@ button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa5
 <button id="pauseBtn" class="hidden" aria-label="Pause">❚❚</button>
 <div id="lines"></div><div id="warp"></div><div id="zone"></div>
 <div id="speed" class="hidden"><i></i></div><div id="pows"></div><div id="ghostTag" class="hidden"></div><div id="combo" class="hidden"><b>x2</b><span>COMBO</span><i></i></div><div id="trick" class="hidden"><b></b><strong></strong><div><span class="tc"></span><span class="tn"></span></div></div><div id="flipHint" class="hidden"><i>👆</i>Swipe up to flip!</div><div id="bossEdge"></div><div id="boss" class="hidden"><b></b><i><i></i></i></div><div id="kmh" class="hidden" aria-live="off"><em></em><b>0</b><small>km/h</small></div><div id="prog" class="hidden"><i></i><b>🏁</b><em id="pct">0%</em></div><div id="aim" class="hidden"><div class="arrow">👇</div><div class="pw"><i></i></div><span id="aimTxt">Pull back and let go!</span></div>
-<div class="ov hidden" id="start"><div class="card">
-<div class="topbar"><button class="gear" data-settings aria-label="Settings">⚙</button><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn acN">0</span><button class="res gem" data-gems aria-label="Diamonds">💎<b class="gmN">0</b></button></div>
-<div class="hero" aria-hidden="true">🐿️</div>
-<h1 class="logo">Acorn Rush<small>Nutmeg's sled adventure</small></h1>
+<div class="ov hidden" id="start"><div class="home">
+<div class="topbar"><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><button class="res acorn" data-shop aria-label="Your acorns"><b class="acN">0</b></button><button class="res gem" data-gems aria-label="Diamonds">💎<b class="gmN">0</b></button><button class="gear" data-settings aria-label="Settings">⚙</button></div>
+<h1 class="logo">Acorn Rush</h1>
 <p id="bestStart" class="lvLine"></p>
+<div class="stage" id="stage"><button class="nadBtn hidden" data-noads></button></div>
+<div class="dock">
 <div class="boosts"></div>
 <button id="go" class="play" data-cost="4">Slide!</button>
 <button id="adMenu" class="adbtn hero1 hidden"></button>
-<button id="endGo" class="hidden" data-endless data-cost="4"><i>♾️</i><span>Endless run<small></small></span></button>
-<div class="tiles">
+<div class="modes" id="modes"><button id="endGo" class="hidden" data-endless data-cost="4"><i>♾️</i><span>Endless run<small></small></span></button></div>
+<div class="tiles nav" id="nav">
 <button class="tile" data-shop><i class="ic">🛒</i>Shop</button>
-<button class="tile" data-map><i class="ic">🗺️</i>Levels<span class="starTot"></span></button>
+<button class="tile" data-map><i class="ic">🗺️</i>Levels</button>
 <button class="tile dailyRow" data-daily><i class="ic">🎯</i>Daily<i class="dot"></i></button>
 <button class="tile dailyRow" data-spin><i class="ic">🎡</i>Spin<i class="dot"></i></button>
 </div>
-<button class="nadBtn hidden" data-noads></button>
-<div class="tiles two"><button class="tile" data-settings><i class="ic">⚙️</i>Settings</button><button class="tile" data-howto><i class="ic">❓</i>How to play</button></div>
+</div>
 </div></div>
 <div class="ov hidden" id="over"><div class="card">
 <div class="ovRes"><button class="res en" data-energy aria-label="Energy"><span class="bolt">⚡</span><b class="enN">120</b><small class="enT"></small></button><span class="res acorn" aria-label="Your acorns"><b id="ovAcN">0</b><small id="ovGain"></small></span><button class="res gem" data-gems aria-label="Diamonds">💎<b class="gmN">0</b></button></div>
@@ -412,6 +424,7 @@ button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa5
 <div class="sgrp" id="remGrp"><div id="remRow" class="hidden"><h2>🔔 Reminders</h2><div class="seg" data-set="rem"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Full energy and your daily free spin. One a day at most, never at night.</p></div>
 </div>
 <div class="sgrp hidden" id="statRow"><h2>📊 Game statistics</h2><div class="seg" data-set="stat"><button data-v="1">On</button><button data-v="0">Off</button></div><p class="keys">Sends anonymous counts, like how often a level is finished, to help make the game better. No names, no IDs.</p></div>
+<button class="enBuy setHow" data-howto>❓ How to play</button>
 <div class="links" id="setLinks"></div>
 <p class="keys" id="tiltNote"></p>
 <div class="sgrp hidden" id="cloudGrp"><h2>☁️ Your progress</h2><p class="keys" id="cloudTxt" style="margin-top:4px"></p><button id="cloudDel" class="enBuy" style="margin:0 0 10px;background:#f1e2c8;color:#3a2410;box-shadow:none;text-shadow:none"></button></div>
@@ -1249,7 +1262,7 @@ function endOver(){const s=endScore(),was=ER.best,E=D.end;ER.told=true;if(!ER.co
  if(s>was)g.push(was?'New best score! 🎉':'Your first score. Now beat it!');else g.push((was-s+1).toLocaleString()+' more points for a new best ('+was.toLocaleString()+').');return g.join(' ');}
 function endSum(){return 'You went '+Math.floor(-pz*.5).toLocaleString()+' m. +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';}
 function endUI(){const e=$('endGo'),E=D.end;for(const b of document.querySelectorAll('[data-endless]'))b.classList.toggle('hidden',D.level<END_LEVEL&&!E.goal||b===$('endTile')&&!!ER);/* after an endless run, Try again is the way back in */
- e.querySelector('small').textContent=E.goal?"Beat your friend's "+E.goal.toLocaleString()+'!':E.best?'Your best: '+E.best.toLocaleString():'How far can you go?';e.dataset.cost=EN.cost;}
+ e.querySelector('small').textContent=E.goal?'Beat '+E.goal.toLocaleString()+' 🤝':E.best?'Best: '+E.best.toLocaleString():'Set a record';e.dataset.cost=EN.cost;}
 function playEndless(){if(busy||!['menu','over','win','idle'].includes(st))return;withEnergy(()=>{endless=true;quickRetry=freeRetry=false;nextRun2();});}
 
 // ---- boss levels: every 5th level (never in races). The boss owns the stretch from BZ0 to BZ1; the acorn ceiling comes after it as a prize ----
@@ -2215,7 +2228,7 @@ function drawHowto(){const h=HOWTO[hStep];$('hpic').innerHTML=h.p;$('htitle').te
  $('hdots').innerHTML=HOWTO.map((_,i)=>'<i class="'+(i===hStep?'on':'')+'"></i>').join('');
  document.querySelector('[data-hback]').style.visibility=hStep?'visible':'hidden';$('hnext').textContent=hStep<HOWTO.length-1?'Next':'Got it';}
 function closeHowto(){$('howto').classList.add('hidden');}
-$('hTry').onclick=()=>{if(busy||st!=='menu')return;closeHowto();withEnergy(()=>{LS.all=true;LS.done={};endless=false;level=1;revivedOnce=false;start();});};
+$('hTry').onclick=()=>{if(busy||st!=='menu')return;closeHowto();$('settings').classList.add('hidden');withEnergy(()=>{LS.all=true;LS.done={};endless=false;level=1;revivedOnce=false;start();});};
 document.addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-howto]')){openHowto();return;}
  if(t.closest('[data-hskip]')){closeHowto();return;}
@@ -2283,7 +2296,7 @@ $('enAd').onclick=async()=>{const b=$('enAd');b.disabled=true;const ok=await adR
   if(enPending&&enNow()>=EN.cost){const f=enPending;enPending=null;$('energy').classList.add('hidden');withEnergy(f);}}else openEnergy(enPending);};
 document.addEventListener('click',e=>{if(e.target.closest('[data-energy]'))openEnergy();if(e.target.closest('[data-close="energy"]'))enPending=null;});
 // online races: check energy before entering, charge when the race really starts (see NG.raceStart)
-document.addEventListener('click',e=>{const b=e.target.closest('#start .onRow .onBtn,#over .onRow .onBtn,#onl .onActs button');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#start .onBtn,#over .onRow .onBtn,#onl .onActs button');if(!b)return;
  const t=b.dataset.k||(window.I18N?I18N.src(b):b.textContent);if(!/Online race|Race again|Race CPU|Quick race|Create|Join|▶ Play/.test(t))return;if(enNow()>=EN.cost)return;
  e.stopImmediatePropagation();e.preventDefault();sfx('bonk');openEnergy();},true);
 setInterval(()=>{if(st!=='play'){enUI();RM.sync();}},1000);
@@ -2330,9 +2343,10 @@ function snackTick(dt){const s=snack;if(!s)return;s.t+=dt;const t=s.t,k=Math.min
  if(k>=1&&s.done){const d=s.done;s.done=null;d();}}
 function toast(t){const e=$('toast');$('zone').style.opacity=0;e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,Math.max(1600,String(t).length*55));}
 const BN={shield:'Shield',head:'Head start',mega:'Mega magnet'};
-function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join('');
- document.querySelectorAll('.boosts').forEach(b=>b.innerHTML=h);}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-boost]');if(b){const k=b.dataset.boost;D.use[k]=!D.use[k];saveD();renderBoosts();}
+function renderBoosts(){const h=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}">${D.use[k]?'✓ ':''}${BN[k]} ×${D.inv[k]}</button>`).join(''),
+  m=Object.keys(BN).filter(k=>D.inv[k]>0).map(k=>`<button class="chip${D.use[k]?' on':''}" data-boost="${k}" aria-pressed="${D.use[k]}" aria-label="${BN[k]} ×${D.inv[k]}">${D.use[k]?'✓ ':''}${WICON[k]} ×${D.inv[k]}</button>`).join(''); // on the menu: pictures, so all of them fit in one row; a tap says the name
+ document.querySelectorAll('.boosts').forEach(b=>b.innerHTML=b.closest('.dock')?m:h);}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-boost]');if(b){const k=b.dataset.boost;D.use[k]=!D.use[k];saveD();renderBoosts();if(st==='menu')toast(BN[k]+(D.use[k]?': on':': off'));}
  if(e.target.closest('[data-shop]'))openShop();const gl=e.target.closest('#goal[data-tab]');if(gl)openShop(gl.dataset.tab);});
 // ---- shop ----
 let tab='premium',pv={},shopFrom=null,sumNow=()=>''; // sumNow rebuilds the end screen's summary, e.g. after a video doubles the acorns
@@ -2531,7 +2545,7 @@ function grant(p,txId){
   if(p.id==='mega_bundle'){for(const k of['starlight_pack','royal_pack','ninja_pack','holiday_pack','trail_pack','remove_ads'])givePack(k);D.prem.golden_acorn=true;givePack('royal_pack');}
   applyLook();toast(p.title+' unlocked. Thank you!');}
  saveD();sfx('coin');refreshUI();}
-function refreshUI(){updDots();nadUI();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */enAdUI();if(document.querySelector('#daily .adbtn.wait'))renderDaily();updStarTot();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();vidUI();}
+function refreshUI(){updDots();nadUI();if(!spinning&&!$('spinOv').classList.contains('hidden'))spinBtns();/* a video finished loading */enAdUI();if(document.querySelector('#daily .adbtn.wait'))renderDaily();if(!$('shop').classList.contains('hidden'))renderShop();if(st==='menu')$('bestStart').textContent=startLine();renderBoosts();updAds();vidUI();}
 try{NM.init({grant,onChange:refreshUI,isRemoveAds:noAds,toast,beforeInterstitial:snackBreak});}catch(e){console.warn('NM.init',e);}
 // ---- progress backup (cloudsave.js): the player's own iCloud ----
 function ownPacks(){let n=0;for(const id in PACKS)if(D.prem[id])for(const c in PACKS[id])for(const i of [].concat(PACKS[id][c]))if(!D.own[c].includes(i)){D.own[c].push(i);n++;}if(n)saveD();} // items of a pack bought on another device
@@ -2692,7 +2706,7 @@ RM.init({on:()=>!!D.set.rem,changed(){renderSettings();remUI();},
  open(kind){if(kind!=='energy'&&st==='menu'&&(D.runs||0)>=2&&freeSpinLeft()>0){drawWheel();renderSpin();updRes();$('spinOv').classList.remove('hidden');}}});
 remUI();
 const styleLine=l=>{const q=STYLES[levelInfo(l).style];return q.i+' '+q.n;};
-function startLine(){updRes();nadUI();return 'Level '+level+' · '+(bossLine(level)||ZONES[levelInfo(level).zone].name)+(levelInfo(level).fly?' · ✈️':levelInfo(level).style==='sea'?' · 🚢':'');}
+function startLine(){updRes();nadUI();return bossLine(level)||ZONES[levelInfo(level).zone].name+' · '+styleLine(level);}
 // results screen balance: the total, counting up from before this run, with the run's gain as +N
 let ovShown=null,ovAnim=0;
 function overBal(open){const e=$('ovAcN'),to=D.acorns,from=open?to-runGain:(ovShown===null?to:ovShown);ovShown=to;$('ovGain').textContent=runGain>0?'+'+runGain:'';
@@ -2705,7 +2719,7 @@ function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){gemLine(gemSyn
  sumNow=()=>ER?endSum():'Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';$('sum').textContent=sumNow();if(ER){$('goal').textContent=eg;$('goal').classList.remove('hidden');delete $('goal').dataset.tab;}else goalLine(true);$('endAsk').classList.toggle('hidden',!ER);endUI();$('again').textContent='Try again';$('retryLv').classList.add('hidden');renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();adHigh();overBal(true);}},300);}
 let winT=0; // seconds since the finish line, for Nutmeg's victory jump
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;if(trick&&trick.t/trick.dur>.72)airTricks.push(trick.type);trick=null;if(airTricks.length){const p=payTricks();toast(p.name+' +'+p.gain+' 🌰');}/* crossed the line mid-trick: it still pays */hideTrick();if(RACE){$('combo').classList.add('hidden');st='win';winT=0;bank();sfx('win');FX.cross({race:true});NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';winT=0;buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;gemLine(gemSync());gemUI();if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
- $('endAsk').classList.add('hidden');endUI();const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);updStarTot();goalLine(false);$('final').textContent='🌰 '+nuts;
+ $('endAsk').classList.add('hidden');endUI();const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);goalLine(false);$('final').textContent='🌰 '+nuts;
  sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();if(stL===1&&LS.on)lessonsOver('');$('again').textContent='Next level';wonLv=stL;$('retryLv').dataset.cost=EN.cost;$('retryLv').classList.remove('hidden');
  updAds();FX.cross({word:bw?'Boss beaten!':stN===3?'Perfect!':'Level complete!',secs:1.5});
  setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();adHigh();overBal(true);FX.card({card:$('over').firstElementChild,stars:$('stars'),n:stN,final:$('final'),again:$('again'),title:$('ovTitle'),boss:!!bw});}},1500);askRating(!bonked&&!(BS&&!BS.won));}
@@ -2738,12 +2752,11 @@ function pickLevel(n){mapLv=n;const lv=levelInfo(n),g=starGoal(n);
  $('mapName').textContent='Level '+n+' · '+ZONES[lv.zone].name;$('mapKind').textContent=bossLine(n)||styleLine(n);
  $('mapNeed').textContent=((D.stars||{})[n]||0)>2?'⭐⭐⭐ Perfect level!':'For 3 stars: finish without a bonk and '+g.t.replace('#',g.n)+'.';
  $('mapPlay').textContent='Play level '+n;$('mapPlay').dataset.cost=EN.cost;}
-function updStarTot(){document.querySelectorAll('.starTot').forEach(e=>e.textContent=totalStars()?'⭐ '+totalStars():'');}
 document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap();return;}const b=e.target.closest('[data-lv]');if(b){pickLevel(+b.dataset.lv);return;}
  if(e.target.closest('#mapPlay')&&!busy){const lv=mapLv;withEnergy(()=>{$('map').classList.add('hidden');endless=false;level=lv;revivedOnce=false;start();});}});
 // ---- a calmer start: features appear one at a time over the first runs ----
 function gateUI(){const r=D.runs||0;document.querySelectorAll('[data-shop],[data-gems]').forEach(b=>b.classList.toggle('hidden',r<1));
- document.querySelectorAll('.dailyRow').forEach(b=>b.classList.toggle('hidden',r<2));document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('hidden',D.level<2));}
+ document.querySelectorAll('.dailyRow').forEach(b=>b.classList.toggle('hidden',r<2));document.querySelectorAll('[data-map]').forEach(b=>b.classList.toggle('hidden',D.level<2));$('modes').classList.toggle('hidden',r<1);{const l=$('nav').querySelector('.onRank');if(l)l.classList.toggle('hidden',r<1);}}
 const UNLOCKS={1:'🛒 The acorn shop is open!',2:'🎯 Daily missions and the lucky spin are unlocked!'};
 function countRun(){if(runCounted)return;runCounted=true;const before=D.runs||0;D.runs=before+1;if(UNLOCKS[D.runs])setTimeout(()=>toast(UNLOCKS[D.runs]),1100);gateUI();setTimeout(askReminders,3000);}
 // ---- always show the next goal on the end screen ----
@@ -2872,6 +2885,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
  skyDome.position.copy(cam.position);sunSpr.position.set(cam.position.x+40,cam.position.y+300*(sunSpr.userData.sy||.3),cam.position.z-300);sunSpr.quaternion.copy(cam.quaternion);
  const k=Math.min(1,dt*5);
  if(st==='shop'){const by=P.position.y;cam.position.set(P.position.x,by+2.6,P.position.z-7.2);cam.lookAt(P.position.x,by+.7,P.position.z);cam.fov+=(((cam.aspect<.8)?72:60)-cam.fov)*k;}
+ else if(st==='menu'&&!$('start').classList.contains('hidden'))menuCam(k);
  else if(st==='snack'){const p=P.position,d=cam.aspect<.8?5.3:4.8;cam.position.set(p.x-.28,p.y+2.2,p.z-d);cam.lookAt(p.x-.28,p.y+(cam.aspect<.8?.8:.75),p.z);cam.fov=cam.aspect<.8?56:50;}
  else{const back=st==='menu'?7:(FLY||SEA)&&st==='win'?8.5+(SEA?3:5)*Math.min(1,flyEnd/.5):8.5,cz=pz+back;camX+=(px*.85-camX)*Math.min(1,dt*6);
   const tY=SEA&&seaIn&&st!=='menu'&&st!=='aim'?Math.max(fy<-1.1?Math.min(Y+2.9,WL-1.15):WL+3.9+Math.max(0,fy)*.55,H(camX,cz)+1.6):FLY?Math.max(Y+3.1-fvy*.06,H(camX,cz)+2.2):Math.max(Y+4.4,H(camX,cz)+2.2);camY+=(tY-camY)*Math.min(1,k*(SEA?2.6:FLY?2:1.4));const tl=SEA&&seaIn?Y+(fy<-1.1?.9:.6)+fvy*.08:FLY&&-pz>20?Y+.9+fvy*.1:(Y+1)*.55+(H(px,pz-14)+1.2)*.45;lookY+=(tl-lookY)*k;
@@ -2883,13 +2897,18 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.
   }else{cam.position.set(camX+(Math.random()-.5)*sh,camY+(Math.random()-.5)*sh,cz);cam.lookAt(px,lookY,pz-12);cam.rotation.z+=-vx*.004;}
   const f0=cam.aspect<.8?72:60,tf=f0+(st==='play'?Math.min(16,Math.max(0,(sp-16)*.45)):0);cam.fov+=(tf-cam.fov)*k;}
  {const sv=st==='shop'&&!$('shop').classList.contains('hidden')?$('shop').offsetHeight/innerHeight:0; // shop: centre Nutmeg in the strip above the panel
-  if(sv>0)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*sv/2,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();}
+  if(st==='menu'&&menuY)cam.setViewOffset(innerWidth,innerHeight,0,menuY,innerWidth,innerHeight);else if(sv>0)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*sv/2,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();}
  cam.updateProjectionMatrix();
  bendNow+=((st==='shop'?0:bendAmt(pz))*(1-lookBack)-bendNow)*Math.min(1,dt*4);cam.projectionMatrix.elements[1]=bendNow;
  for(const ob of objs){const f=ob.z<pz-45;if(ob.fr!==f){ob.fr=f;ob.o.traverse(m=>{if(!m.isMesh&&!m.isSprite)return;if(m.userData.cs===undefined)m.userData.cs=m.castShadow;m.frustumCulled=!f;m.castShadow=!f&&m.userData.cs;});}} // the bend moves far things, so they can't be skipped by where they really are
  seaView(now);audioTick(sp,!air&&!(SEA&&seaIn),st==='play');flyHum(FLY&&st==='play',sp);seaHum(SEA&&st==='play',sp);if(st==='play')watchFps(rdt);
  $('lines').style.opacity=st==='play'?Math.min(.85,boost/24+Math.max(0,sp-40)/40):0;
  R.render(S,cam);}
+// the menu: Nutmeg stands in the free space between the title and the buttons, as large as that space allows
+let menuY=0,menuBox=null,menuAt=0;
+function menuCam(k){const now=performance.now();if(!menuBox||now-menuAt>250){menuAt=now;const r=$('stage').getBoundingClientRect();menuBox={c:r.top+r.height/2,h:Math.max(70,r.height)};}
+ const p=P.position,big=FLY||SEA,tall=big?4.4:2.9,wide=big?4.6:2.6,t=Math.tan(30*Math.PI/180),d=Math.max(3.4,Math.min(13,Math.max(tall*innerHeight/menuBox.h,wide*innerHeight/innerWidth)/(2*t))),mid=p.y+(big?1.25:1.05);
+ cam.position.set(p.x+d*.16,Math.max(mid+d*.2,H(p.x,p.z+d)+.8),p.z+d*.97);cam.lookAt(p.x,mid,p.z);cam.fov=60;camX=0;menuY=innerHeight/2-menuBox.c;}
 // ---- ONLINE bridge (used by online.js) ----
 let bonkT=0;
 function raceBonk(){bonked=true;bonkT=performance.now()+1200;shake=.8;puff(px,Y,pz,16,6,SPRAY[curZone]);sfx('bonk');toast('Bonk! Keep going');
