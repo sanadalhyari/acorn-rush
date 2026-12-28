@@ -71,7 +71,7 @@
   }
 
   // Which bonus video was watched to the end, from the button that opened it.
-  const AD_BUTTONS = { '#enAd': 'energy', '#adDouble': 'double', '#adRevive': 'revive', '[data-adstreak]': 'streak', '[data-dospin]': 'spin', '[data-free]': 'acorns' };
+  const AD_BUTTONS = { '#enAd': 'energy', '#adDouble': 'double', '#adRevive': 'revive', '[data-adstreak]': 'streak', '[data-dospin]': 'spin', '[data-free]': 'acorns', '[data-adk=energy]': 'energy', '[data-adk=acorns]': 'acorns' };
   let adPlace = 'other';
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button'); if (!b) return;

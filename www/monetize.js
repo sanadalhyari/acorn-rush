@@ -194,7 +194,7 @@
     rewardBusy = true;
     step('loading video' + (retry ? ' (try ' + (retry + 1) + ')' : ''));
     try { await withTimeout(AdMob.prepareRewardVideoAd({ adId: units().rewarded, isTesting: CONFIG.testAds, npa: age !== 'adult' }), 45000, 'video load'); NM._rewardReady = true; NM.adProblem = ''; step('video ready'); hooks.onChange(); }
-    catch (e) { NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; step('video failed: ' + NM.adProblem + (e && e.code ? ' (code ' + e.code + ')' : '')); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); }
+    catch (e) { const known = NM.adProblem; NM._rewardReady = false; NM.adProblem = (e && (e.message || e.code)) || 'load failed'; step('video failed: ' + NM.adProblem + (e && e.code ? ' (code ' + e.code + ')' : '')); setTimeout(() => loadRewarded(retry + 1), Math.min(60, 5 * 2 ** retry) * 1000); if (!known) hooks.onChange(); }
     rewardBusy = false;
   }
   let interBusy = false;
