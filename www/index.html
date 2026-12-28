@@ -373,7 +373,7 @@ button.enBuy.nadSoft{background:linear-gradient(100deg,#ff5f7e,#ff8a4a 70%,#ffa5
 <div id="shop" class="hidden" role="dialog" aria-label="Acorn shop">
 <div class="shopTop"><h2>Acorn shop</h2><span class="bal" id="bal">0</span><span class="bal gbal" aria-label="Diamonds">💎 <span class="gmN">0</span></span><button id="shopClose">Done</button></div>
 <div class="tabs" role="tablist">
-<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="gems" aria-selected="false">💎 Diamonds</button><button role="tab" data-tab="legend" aria-selected="false">👑 Legendary</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="planes">Planes</button><button role="tab" data-tab="ships">Ships</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="upg">Upgrades</button>
+<button role="tab" data-tab="premium" aria-selected="false">⭐ Premium</button><button role="tab" data-tab="gems" aria-selected="false">💎 Diamonds</button><button role="tab" data-tab="legend" aria-selected="false">👑 Legendary</button><button role="tab" data-tab="upg">Upgrades</button><button role="tab" data-tab="power">Power-ups</button><button role="tab" data-tab="sleds" aria-selected="true">Sleds</button><button role="tab" data-tab="hats">Hats</button><button role="tab" data-tab="scarves">Scarves</button><button role="tab" data-tab="trails">Trails</button><button role="tab" data-tab="planes">Planes</button><button role="tab" data-tab="ships">Ships</button>
 </div>
 <div class="grid" id="grid"></div>
 </div>
@@ -2430,7 +2430,7 @@ const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dstr(new Date()),yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d);};
 const freeLeft=()=>NM.CONFIG.freeAcornAdsPerDay-(D.adDay===today()?D.adN:0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SECT=[['deals','Best deals'],['legend','Legendary'],['packs','Cosmetic packs'],['gems','Diamonds'],['power','Power-ups'],['club','Membership']];
+const SECT=[['deals','Best deals'],['legend','Legendary'],['power','Power-ups'],['packs','Cosmetic packs'],['gems','Diamonds'],['club','Membership']];
 const isOwnedP=p=>p.type==='subscription'?club():p.type!=='consumable'&&!!D.prem[p.id];
 function packChips(p){const pk=PACKS[p.id];if(!pk)return'';const names=[];for(const c of['sleds','hats','scarves','trails'])if(pk[c])[].concat(pk[c]).forEach(i=>{const it=find(c,i);if(it)names.push(it.name)});return `<div class="inc">${names.map(n=>`<i>${esc(n)}</i>`).join('')}</div>`;}
 // ---- the Remove ads offer: its own screen, a card in the shop, and a button on the menu and the results ----
