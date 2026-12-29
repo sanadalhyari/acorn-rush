@@ -1,6 +1,6 @@
 /* Acorn Rush: the animated opening.
  *
- * The phone first shows a still picture (iOS allows nothing else): "Powered by" and the Abdali Tech logo on black.
+ * The phone first shows a still picture (iOS allows nothing else): the Abdali Tech logo on black.
  * This file paints the same picture in the same place, takes the still one away, and brings it to life:
  * the red ring glows, opens like a tunnel, and Nutmeg sleds out of it.
  *
@@ -16,7 +16,7 @@
   'use strict';
   const VERSION = '1', KEY = 'acorn-intro';                 // raise VERSION to show the long opening once more
   const SHOT = { size: 2732, w: 1220, h: 560 };             // studio.webp is the middle of the 2732 px still picture
-  const LOGO = { x: 1409, y: 1396, r: 50 };                 // the red ring in that still picture
+  const LOGO = { x: 1409, y: 1366, r: 50 };                 // the red ring in that still picture
   const RIDE = { n: 12, cols: 4, w: 672, h: 832, fps: 14 }; // Nutmeg's riding loop
   const TAU = Math.PI * 2, SLOPE = -.46;
   const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, seg = (t, a, b) => cl((t - a) / (b - a)), R = (a, b) => a + Math.random() * (b - a);

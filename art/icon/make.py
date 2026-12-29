@@ -9,7 +9,7 @@ Masters come from Blender as a Python module (pip install bpy):
   python3 art/icon/ride.py 12 1024 20 art/icon/ride               # Nutmeg riding, for the animated opening
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
@@ -44,7 +44,7 @@ for name, k in dict(ldpi=.75, mdpi=1, hdpi=1.5, xhdpi=2, xxhdpi=3, xxxhdpi=4).it
     char.resize((n, n), L).save(d / 'ic_launcher_foreground.png')
     rays.resize((n, n), L).save(d / 'ic_launcher_background.png')
 
-# Opening screen. The phone shows a still picture first: "Powered by" and the Abdali Tech logo on black.
+# Opening screen. The phone shows a still picture first: the Abdali Tech logo on black.
 # www/intro.js paints the same pixels (studio.webp) in the same place and animates from there,
 # so its SHOT and LOGO numbers have to match the ones here.
 S = 2732
@@ -54,9 +54,7 @@ splash = Image.new('RGB', (S, S), 'black')
 k = 900 / 335  # the lettering is 335 px wide in the logo file; 900 fits the narrowest phones
 logo = Image.open(HERE / 'abdali-tech.png').convert('RGB').crop((60, 190, 453, 322))
 logo = logo.resize((round(393 * k), round(132 * k)), L).point(lambda v: max(0, v - 8) * 255 // 247)  # drops JPEG noise in the black
-splash.paste(logo, (S // 2 - round((256.5 - 60) * k), 1396 - round((256 - 190) * k)))
-font = ImageFont.truetype(str(ROOT / 'www/fonts/fredoka-latin-500-normal.woff2'), 74)
-ImageDraw.Draw(splash).text((S // 2, 1190), 'Powered by', font=font, fill=(214, 214, 220), anchor='mm')
+splash.paste(logo, (S // 2 - round((256.5 - 60) * k), S // 2 - round((256 - 190) * k)))
 splash.crop((S // 2 - 610, S // 2 - 280, S // 2 + 610, S // 2 + 280)).save(IMG / 'studio.webp', quality=95, method=6)
 
 # Nutmeg's riding loop, 12 frames in rows of 4 (RIDE in www/intro.js)
