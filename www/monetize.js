@@ -66,6 +66,11 @@
   // TestFlight copies (flag set by the iOS app, see CapacitorView.swift) always use Google's test ads,
   // so testers never see or tap real ads. The App Store version gets false and shows real ads.
   if (window.__acornTestFlight === true || window.__acornSim === true) CONFIG.testAds = true;
+  // Diagnosis only: a tester can switch a TestFlight copy to the real ad IDs (7 taps on the Settings
+  // title twice, see index.html) to read Google's exact answer in the ad status box. Never tap those ads.
+  try { if (window.__acornTestFlight === true && localStorage.getItem('acorn-tester') === '1' && localStorage.getItem('acorn-real-ads') === '1') CONFIG.testAds = false; } catch (e) {}
+  NM.realAdsTest = () => { try { return localStorage.getItem('acorn-real-ads') === '1'; } catch (e) { return false; } };
+  NM.setRealAdsTest = on => { try { localStorage.setItem('acorn-real-ads', on ? '1' : '0'); } catch (e) {} };
   const Cap = window.Capacitor;
   const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const platform = native ? Cap.getPlatform() : 'web';
