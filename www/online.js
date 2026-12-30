@@ -143,7 +143,7 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 .onList .onDot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.15)}
 .onList button{margin:0;padding:6px 10px;font-size:14px;min-height:38px;background:#f1e2c8;color:#3a2410;box-shadow:none}
 .onList button[aria-pressed=true]{background:#d2481c;color:#fff}
-.onCode{font-size:40px;font-weight:700;letter-spacing:.18em;text-align:center;color:#3a2410;margin:6px 0}
+.onCode{font-size:40px;font-weight:700;letter-spacing:.18em;text-align:center;color:#3a2410;margin:6px 0}.onCode.num{letter-spacing:0;text-indent:0}
 .onKeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
 .onKeys button{margin:0;padding:0;min-height:46px;font-size:20px;background:#f1e2c8;color:#3a2410;box-shadow:0 3px 0 #d9c4a0}
 .onActs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.onActs button{margin:0}
@@ -820,9 +820,13 @@ NO.endlessEnded=function(score){
   if(score>ME.end.v){ME.end.v=score;saveMe();}
   sendEndless();
 };
-NO.challenge=function(score){
-  const T=window.TR||(s=>s),url=CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+'/c/'+score,text=T('I scored '+score.toLocaleString()+' in an endless run in Acorn Rush! 🐿️ Can you beat me?')+' '+url;
-  openPanel(()=>view([el('h1','','Challenge a friend'),el('p','sub','Send this link. When your friend taps it, the game shows your score as the one to beat.'),el('div','onCode',score.toLocaleString()),shareActs(text,url,closePanel,'Link copied')]));
+// NO.challenge(score) shares an endless run, NO.challenge(acorns, level) a finished level. ?l=ar makes the page and its preview Arabic, like the sender's game.
+NO.challenge=function(score,level){
+  const T=window.TR||(s=>s),n=score.toLocaleString(),ar=!!window.I18N&&I18N.lang==='ar';
+  const url=CONFIG.server.replace(/^ws/,'http').replace(/\/+$/,'')+(level?'/l/'+level+'/':'/c/')+score+(ar?'?l=ar':'');
+  const text=T(level?'I collected '+n+' acorns on level '+level+' in Acorn Rush! 🐿️ Can you beat me?':'I scored '+n+' in an endless run in Acorn Rush! 🐿️ Can you beat me?')+' '+url;
+  openPanel(()=>view([el('h1','','Challenge a friend'),el('p','sub','Send this link. When your friend taps it, the game shows your score as the one to beat.'),
+    level&&el('p','sub','Level '+level),el('div','onCode num',(level?'🌰 ':'')+n),shareActs(text,url,closePanel,'Link copied'),el('p','onHint','No game yet? The link shows your friend where to get it.')]));
 };
 // opening a challenge link: acornrush://endless/SCORE in the app, or ?endless=SCORE on the web
 function challengeScore(u){const m=String(u||'').match(/endless[\/=](\d{1,6})(?!\d)/);return m?+m[1]:0;}
@@ -830,6 +834,19 @@ async function openChallenge(n){
   if(!n)return;if(!window.__gameStarted||!window.NG){setTimeout(()=>openChallenge(n),300);return;}
   if(!room&&NG.busy()){NG.endGoal(n);NG.toast('A friend challenged you: beat '+n.toLocaleString()+' in an endless run!');return;} // in a solo run: it waits on the menu
   await leaveRoom();ov.classList.add('hidden');NG.raceQuit(true);NG.endGoal(n);NG.toast('A friend challenged you: beat '+n.toLocaleString()+' in an endless run!');
+}
+
+// a level challenge: acornrush://level/LEVEL/ACORNS in the app, or ?level=LEVEL/ACORNS on the web
+function challengeLevel(u){const m=String(u||'').match(/level[\/=]([1-9]\d{0,2})\/([1-9]\d{0,5})(?!\d)/);return m?{l:+m[1],n:+m[2]}:null;}
+async function openDare(d){
+  if(!d)return;if(!window.__gameStarted||!window.NG){setTimeout(()=>openDare(d),300);return;}
+  const can=NG.dare(d.l,d.n),n=d.n.toLocaleString();
+  if(!room&&NG.busy()){NG.toast('A friend challenged you: beat '+n+' acorns on level '+d.l+'!');return;} // in a solo run: it waits on the Levels page
+  await leaveRoom();ov.classList.add('hidden');NG.raceQuit(true);
+  clearInterval(openDare.t);openDare.t=setInterval(()=>{if(NG.busy()||NO.inRace){clearInterval(openDare.t);return;}if(!NG.calm())return;clearInterval(openDare.t); // after the opening, the birth year or the daily gift
+    openPanel(()=>{const acts=el('div','onActs');
+      if(can)acts.append(btn('Play level '+d.l,()=>{closePanel();NG.playLevel(d.l);},'onBtn'),btn('Later',closePanel,'onSoft'));else acts.append(btn('OK',closePanel,'onBtn'));
+      view([el('h1','','A friend challenged you!'),el('p','sub','Level '+d.l),el('div','onCode num','🌰 '+n),el('p','sub',can?'Finish the level with more acorns than your friend.':'Reach level '+d.l+' to take it on. It waits for you on the Levels page.'),acts]);});},300);
 }
 
 NO._debug=()=>({room:room&&{code:room.code,members:room.members.length,race:!!room.race,host:room.isHost,peers:room.peers?[...room.peers.values()].map(p=>({id:p.id,state:p.pc&&p.pc.connectionState,dc:p.dc&&p.dc.readyState,audio:!!(p.audio&&p.audio.srcObject),ice:p.ice,muted:p.muted,talk:talking(p),sending:!!(p.sender&&p.sender.track)})):[]},rivals:[...rivals.values()].map(r=>({name:r.name,spk:!!(r.spk&&r.spk.visible),vis:r.obj.g.visible,x:+r.obj.g.position.x.toFixed(1),z:+r.obj.g.position.z.toFixed(1),done:r.done})),mic:!!mic.track,deaf,mutedIds:ME.muted||[],me:NG.state()});
@@ -848,7 +865,8 @@ function shareActs(text,url,back,copied){
   const go=u=>{if(native)location.href=u;else window.open(u,'_blank');};
   const copy=async()=>{try{await navigator.clipboard.writeText(text);}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch(_){}t.remove();}NG.toast(copied);};
   const acts=el('div','onActs');
-  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text,url});}catch(e){}},'onBtn'));
+  // the link is already in the text; sent as url too, some apps show it twice
+  if(navigator.share)acts.append(btn('Share…',async()=>{try{await navigator.share({title:'Acorn Rush',text});}catch(e){}},'onBtn'));
   acts.append(btn('WhatsApp',()=>go('https://wa.me/?text='+encodeURIComponent(text)),navigator.share?'onSoft':'onBtn'),btn('Copy link',copy,'onSoft'),btn('Back',back,'onSoft'));
   return acts;
 }
@@ -865,9 +883,9 @@ NO.openInvite=openInvite;
 try{
   const C=window.Capacitor;
   if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin){const App=C.registerPlugin('App');
-    App.addListener('appUrlOpen',e=>{openInvite(inviteCode(e&&e.url));openChallenge(challengeScore(e&&e.url));});
-    App.getLaunchUrl().then(r=>{if(r&&r.url){openInvite(inviteCode(r.url));openChallenge(challengeScore(r.url));}}).catch(()=>{});}
-  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));openChallenge(challengeScore(location.search));}
+    App.addListener('appUrlOpen',e=>{openInvite(inviteCode(e&&e.url));openChallenge(challengeScore(e&&e.url));openDare(challengeLevel(e&&e.url));});
+    App.getLaunchUrl().then(r=>{if(r&&r.url){openInvite(inviteCode(r.url));openChallenge(challengeScore(r.url));openDare(challengeLevel(r.url));}}).catch(()=>{});}
+  else{const q=new URLSearchParams(location.search).get('race');if(q)openInvite(inviteCode('race/'+q));openChallenge(challengeScore(location.search));openDare(challengeLevel(location.search));}
 }catch(e){console.warn('invite links',e);}
 window.addEventListener('pagehide',()=>{if(room)room.leave();});
 })();
