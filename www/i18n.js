@@ -144,6 +144,8 @@
     /** The English text of an element, whatever language it is showing. */
     src(e) { let s = ''; const w = document.createTreeWalker(e, 4); while (w.nextNode()) { const n = w.currentNode, r = texts.get(n); s += r && r.out === n.data ? r.src : n.data; } return s; },
   });
+  /** A racing name as the player it belongs to sees it, whatever language this phone uses. */
+  I18N.as = (lang, name) => { const p = packs[lang]; return String((p && p.pack.extra && /^[A-Z][a-z]+ [A-Z][a-z]+ \d+$/.test(name) && p.pack.extra(String(name))) || name); };
   window.TR = tr;
   drawPicker();
 })();

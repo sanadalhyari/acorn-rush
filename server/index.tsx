@@ -32,6 +32,8 @@ create index if not exists scores_board on scores (kind, period, value desc, upd
 -- 'event' = the weekly event's board (best acorns on that week's track), 'endless' = best score in an endless run
 alter table scores drop constraint if exists scores_kind_check;
 alter table scores add constraint scores_kind_check check (kind in ('run','wins','event','endless'));
+-- true once we took a reported name away: the player keeps a ready-made name on the leaderboards and in races
+alter table players add column if not exists name_locked boolean not null default false;
 create table if not exists stats (
   src text not null check (src in ('live','test')),
   day date not null,
@@ -40,10 +42,52 @@ create table if not exists stats (
   primary key (src, day, k)
 );
 `;
-const NAME_RE = /^[A-Z][a-z]{2,9} [A-Z][a-z]{2,9} [0-9]{1,2}$/;
+const NAME_RE = /^[A-Z][a-z]{2,9} [A-Z][a-z]{2,9} [0-9]{1,2}$/;   // a ready-made name, "Brave Otter 42"
+
+// ---- typed racing names. Strangers and children see them, so the server checks every name, not only the game.
+// Letters of any language, digits, single spaces, - and _. No links, and at most 4 digits, so no phone numbers.
+const NAME_MAX = 16, NAME_ALL = 20;   // what a player can type; with the number the game adds when two racers share a name
+const BAD_PART = ("fuck fuk fck phuck shit bitch cunt nigger faggot dickhead cocksuck pussy porn penis vagina whore slut wank bastard asshole arsehole " +
+  "jizz blowjob dildo masturb hitler retard pedophil paedo kkk killyour suicide sharmout sharmut charmout shrmot sharmoot kosom kusom 2a7ba 9a7ba manyak manyok mnayik " +
+  "شرموط شراميط قحبه قحاب منيوك منايك متناك طيز كسم كساختك كسامك نيكك عاهره ممحون هتلر داعش يلعن").split(" ");
+const BAD_WORD = ("ass arse cum cock dick tit tits fag fagot nigga niga nazi rapist sex sexy anal anus rape gay homo hoe kys isis boob boobs twat prick kos kuss koss zeb zebi zob zib neek nik ayre ayri teez tiz 3ars a7ba khara " +
+  "كس زب زبي زبر نيك انيك ينيك عرص خول خرا خره كلب كلبه حمار حيوان عير اير سكس بز بزاز منيك زنا زاني ديوث لوطي admin moderator support").split(" ");
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b" };
+function plain(s: string) {   // the way a reader would see through tricks: no accents or tatweel, one shape for each Arabic letter
+  return s.normalize("NFKD").replace(/[\p{M}ـ]/gu, "").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[کڪ]/g, "ك").replace(/ی/g, "ي");
+}
+const once = (s: string) => s.replace(/(.)\1+/gu, "$1");
+function rude(name: string) {
+  const a = plain(name), words = (f: string) => f.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const leet = a.replace(/[\p{L}\p{N}]+/gu, w => /\p{L}/u.test(w) ? w.replace(/[0-9]/g, d => LEET[d] || d) : w);   // "sh1t", but not "Omar 455"
+  for (const f of [a, leet]) {
+    const ws = words(f), all = ws.join(""), two = (s: string) => s.replace(/(.)\1{2,}/gu, "$1$1"), no9 = (s: string) => s.replace(/[0-9]+/g, "");
+    if ([all, no9(all)].some(t => [t, two(t), once(t)].some(x => BAD_PART.some(b => x.includes(b))))) return true;
+    // short words are only looked at whole, or names like Hassan, Nazir and زبيدة would be refused
+    for (const w of [...ws, ...ws.map(no9), ...(ws.every(w => w.length === 1) ? [all] : [])]) if (BAD_WORD.includes(w) || w.length > 3 && BAD_WORD.includes(once(w))) return true;
+  }
+  return /acorn ?rush|abdali/.test(a);   // nobody may look like us
+}
+/** Why a name can't be used, or "" when it is fine. */
+function nameProblem(n: any, max = NAME_ALL): string {
+  if (typeof n !== "string") return "chars";
+  if (NAME_RE.test(n)) return "";
+  if ([...n].length < 3) return "short"; if ([...n].length > max || n.length > 24) return "long";
+  if (n !== n.normalize("NFC") || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(n) || / $| {2}|\p{M}{3}/u.test(n) || !/\p{L}/u.test(n)) return "chars";
+  if ((n.match(/\p{N}/gu) || []).length > 4) return "digits";
+  return rude(n) ? "rude" : "";
+}
+// The ready-made name shown instead of one that isn't allowed: always the same one for the same player.
+const SAFE_A = ["Brave", "Happy", "Speedy", "Sunny", "Lucky", "Jolly", "Clever", "Mighty"], SAFE_B = ["Badger", "Fox", "Bunny", "Beaver", "Panda", "Raccoon", "Kitten", "Lynx"];
+function safeName(id: string) { const h = createHash("sha256").update(id).digest(); return SAFE_A[h[0] % 8] + " " + SAFE_B[h[1] % 8] + " " + (1 + h[2] % 99); }
+// Players whose name we took away, after a report: update players set name_locked = true where device = '...';
+let locked = new Set<string>();
+async function readLocked() { if (db) try { locked = new Set((await db`select device::text as d from players where name_locked`).map((r: any) => r.d)); } catch (e) { console.error("locked names", (e as Error).message); } }
+const nameFor = (n: any, id: string) => (NAME_RE.test(String(n)) || !locked.has(id)) && !nameProblem(n) ? n as string : safeName(id);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 if (db) { try { await db.unsafe(SCHEMA); console.log("schema ready"); } catch (e) { console.error("schema failed", (e as Error).message); } }
+if (db) { await readLocked(); setInterval(readLocked, 60_000); }
 else console.warn("No DATABASE_URL: leaderboards are off");
 
 function isoWeek(d = new Date()) {
@@ -54,9 +98,10 @@ function isoWeek(d = new Date()) {
 }
 
 async function submitScore(a: any) {
-  const device = String(a.p_device || ""), name = String(a.p_name || ""), kind = String(a.p_kind || "");
+  const device = String(a.p_device || ""), kind = String(a.p_kind || "");
   let value = Number(a.p_value) | 0;
-  if (!UUID_RE.test(device) || !NAME_RE.test(name)) throw new Error("bad player");
+  if (!UUID_RE.test(device) ) throw new Error("bad player");
+  const name = nameFor(a.p_name, device);
   if (kind !== "run" && kind !== "wins" && kind !== "event" && kind !== "endless") throw new Error("bad kind");
   if (kind !== "wins" && (value < 1 || value > (kind === "endless" ? 200000 : 1500))) throw new Error("bad value");
   if (kind === "wins") value = 1;
@@ -256,6 +301,7 @@ load();
 
 async function rpc(fn: string, args: any) {
   if (fn === "turn") return turn(args || {});
+  if (fn === "check_name") { const id = String(args?.p_device || ""); return { why: locked.has(id) ? "locked" : nameProblem(args?.p_name, NAME_MAX) }; }
   if (!db) throw new Error("leaderboards are off");
   if (fn === "submit_score") return submitScore(args || {});
   if (fn === "get_board") return getBoard(args || {});
@@ -370,7 +416,10 @@ Bun.serve<WSData, {}>({
         case "track": case "untrack": {
           const c = channels.get(name); if (!c || !c.members.has(ws)) return;
           const key = c.members.get(ws)!;
-          if (m.t === "track" && m.meta && typeof m.meta === "object") c.meta.set(key, m.meta); else c.meta.delete(key);
+          if (m.t === "track" && m.meta && typeof m.meta === "object") {
+            const pid = UUID_RE.test(String(m.meta.pid)) ? String(m.meta.pid) : key;
+            c.meta.set(key, { ...m.meta, name: nameFor(m.meta.name, pid) });   // everyone in the room gets the same, checked name
+          } else c.meta.delete(key);
           presence(name); return;
         }
         case "leave": return leave(ws, name);
