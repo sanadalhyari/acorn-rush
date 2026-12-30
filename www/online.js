@@ -66,7 +66,7 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 const now=()=>performance.now();
 const NO=window.NO={inRace:false};
 
-// ---------- identity: a device id and a safe, generated name (no free text anywhere) ----------
+// ---------- identity: a device id and a racing name: ready-made, or typed by the player and checked by the server (server/index.tsx) ----------
 const ADJ=['Brave','Happy','Speedy','Sunny','Fuzzy','Lucky','Jolly','Clever','Bouncy','Cosy','Mighty','Swift','Snowy','Merry','Zippy','Plucky','Gentle','Rosy','Daring','Sleepy'];
 const ANI=['Otter','Badger','Fox','Bunny','Hedgehog','Owl','Robin','Beaver','Chipmunk','Panda','Puffin','Raccoon','Mole','Wren','Kitten','Pony','Duckling','Moose','Lynx','Squirrel'];
 const pick=a=>a[(Math.random()*a.length)|0];
@@ -75,7 +75,18 @@ const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xx
 let ME={id:uuid(),name:newName(),best:{}};
 try{const j=JSON.parse(localStorage.getItem('nutmeg-online')||'null');if(j&&j.id)ME=Object.assign(ME,j);}catch(e){}
 const saveMe=()=>{try{localStorage.setItem('nutmeg-online',JSON.stringify(ME))}catch(e){}};saveMe();
-const short=ME.id.slice(0,8);
+// In a room every phone is told apart by RID, new each time the game opens. ME.id can't do that: iCloud and phone backups copy it
+// to the player's other phones, and two phones with one id ignored each other, so each saw only itself, in first place.
+const RID=uuid();
+const lang=()=>window.I18N?I18N.lang:'en';
+// A racing name looks the same on every phone: it is written in the language of the player it belongs to, not of the one who reads it.
+const shown=(name,lg)=>window.I18N&&I18N.as?I18N.as(lg,name):String(name);
+const nameEl=text=>{const e=el('bdi','',text);e.setAttribute('data-notr','');return e;}; // already in its language: never translated again
+const READY=/^[A-Z][a-z]+ [A-Z][a-z]+ \d+$/; // a ready-made name
+// Players who may be under 13 can't type a name (voiceAllowed is false for them). If one was typed before we knew, it goes.
+const mayType=()=>!(window.NM&&window.NM.voiceAllowed===false);
+function fixName(){if(!mayType()&&!READY.test(ME.name)){ME.name=newName();saveMe();}}
+const myName=()=>shown(ME.name,lang());
 
 // ---------- server ----------
 let sb=null;
@@ -88,7 +99,7 @@ const online=()=>navigator.onLine!==false&&!!client();
 const isoWeek=()=>{const d=new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate()));const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);const y=d.getUTCFullYear();return y+'-W'+String(Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7)).padStart(2,'0');};
 
 async function submit(kind,value){
-  const c=client();if(!c)return;
+  const c=client();if(!c)return;fixName();
   try{const{data,error}=await c.rpc('submit_score',{p_device:ME.id,p_name:ME.name,p_kind:kind,p_value:value|0});if(error)throw error;return data;}catch(e){console.warn('[online] submit',e&&e.message);}
 }
 async function board(kind,period){
@@ -145,11 +156,18 @@ button.onSoft[aria-pressed=true]{background:#3a2410;color:#fff}
 #onStand{position:fixed;right:10px;top:calc(80px + var(--st,0px));z-index:5;margin:0;padding:4px;list-style:none;background:rgba(30,20,10,.42);border-radius:12px;pointer-events:none;font:600 12px Fredoka,system-ui,sans-serif;color:#fff;min-width:118px}
 #onStand li{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:8px;line-height:1.25;white-space:nowrap}
 #onStand li.me{background:rgba(255,255,255,.22);font-weight:700}
-#onStand .p{width:14px;text-align:center;opacity:.85}#onStand .n{flex:1;max-width:70px;overflow:hidden;text-overflow:ellipsis}#onStand .m{opacity:.95;font-variant-numeric:tabular-nums}
+#onStand .p{width:14px;text-align:center;opacity:.85}#onStand .n{flex:1;max-width:104px;overflow:hidden;text-overflow:ellipsis}#onStand .m{opacity:.95;font-variant-numeric:tabular-nums}
 #onStand .lead .p{color:#ffd34a;opacity:1}
 #onDeaf{position:fixed;left:78px;bottom:calc(44px + var(--sb,0px));z-index:26;margin:0;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:20px;background:rgba(30,20,10,.6);box-shadow:none}
 #onDeaf[aria-pressed=true]{background:#d2481c}
 #onMic{transition:box-shadow .08s}
+.onName{font-size:26px;font-weight:700;text-align:center;margin:6px 0 12px;color:#d2481c}
+.onType{display:block;box-sizing:border-box;width:100%;min-height:52px;margin:10px 0;padding:0 14px;border:2px solid #f1e2c8;border-radius:14px;background:#fff;color:#3a2410;font:600 20px Fredoka,'Baloo Bhaijaan 2',system-ui,sans-serif;text-align:center;user-select:text;-webkit-user-select:text}
+.onType:focus{outline:3px solid #ff8a1f}
+#onl .onBad{color:#b3260f;opacity:1;font-weight:700}
+.onPick{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:16px}.onPick span{flex:1}.onPick select{flex:1.4;min-height:46px;font:600 17px Fredoka,system-ui,sans-serif;padding:0 12px;border:2px solid #f1e2c8;border-radius:14px;background:#fff;color:#3a2410}
+.onRd{font-size:13px;font-weight:700;white-space:nowrap;opacity:.65}.onList .onRd,.onList .nm .onVs{display:block;margin-top:2px}.onRd.ok{color:#1f7a5c;opacity:1}.onList small{font-size:13px;opacity:.75}
+button.onOk{background:#2fa37f;box-shadow:0 5px 0 #1f7a5c}
 .onVs{font-size:12px;opacity:.7;white-space:nowrap}
 .onHint{background:#e8f6ef;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center;margin:8px 0 0}
 .onTalk{outline:3px solid #2fa37f;outline-offset:1px}
@@ -167,7 +185,7 @@ function openPanel(render){if(window.FX)FX.clear(); // a win celebration ends wh
  if(!NO.inRace){for(const id of['hud','speed','kmh','prog','combo','ghostTag','aim'])if($(id))$(id).classList.add('hidden');if($('pows'))$('pows').innerHTML='';} // the last solo run's numbers shouldn't show behind the race panel
  ov.classList.remove('hidden');render();}
 function closePanel(){ov.classList.add('hidden');if(backTo&&!NO.inRace)backTo.classList.remove('hidden');}
-function view(nodes){card.replaceChildren(...nodes.filter(Boolean));}
+function view(nodes,v){card.dataset.v=v||'';card.replaceChildren(...nodes.filter(Boolean));}
 function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.dataset.k=txt;b.onclick=fn;return b;} // data-k keeps the English label for checks, even when the screen shows Arabic
 const hx=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
 
@@ -189,12 +207,47 @@ hookCards();new MutationObserver(hookCards).observe(document.body,{childList:tru
 // ---------- views ----------
 function offlineView(){view([el('h1','','Online race'),el('p','sub','Online play needs an internet connection. You can still race 3 CPU squirrels.'),el('div','onActs'),]);card.lastChild.append(btn('Race CPU squirrels',()=>botRace(),'onBtn'),btn('Back',closePanel,'onSoft'));}
 function nameRow(){
-  const li=el('li','me');const nm=el('span','nm',ME.name);
-  li.append(el('span','onDot'),nm,btn('New name',()=>{ME.name=newName();saveMe();nm.textContent=ME.name;}));
+  const li=el('li','me');const nm=el('span','nm');nm.append(nameEl(myName()));
+  li.append(el('span','onDot'),nm,btn('Change',()=>nameView(menuView)));
   li.firstChild.style.background=hx((NG.look().deck)||0xb5542a);
   const ul=el('ul','onList');ul.appendChild(li);return ul;
 }
+// Change my racing name: type one, or pick two words from the lists and a number.
+const nameTaken=n=>!!(room&&room.members.some(m=>m.id!==RID&&m.name===n));
+function setName(n,back){ME.name=n;saveMe();if(room&&room.tell)room.tell({});back();}
+const NAME_WHY={short:'Use at least 3 letters.',long:'That name is too long.',chars:'Use letters, numbers and single spaces only.',digits:'Use 4 numbers at most.',rude:'That name can’t be used. Please pick another one.',locked:'This name was taken away after a report. You can use a ready-made name.'};
+function nameView(back){
+  if(!mayType())return readyView(back,back);
+  const inp=el('input','onType');inp.type='text';inp.maxLength=16;inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','words');inp.setAttribute('enterkeyhint','done');inp.dir='auto';
+  inp.setAttribute('aria-label','Your racing name');inp.value=READY.test(ME.name)?'':ME.name;inp.placeholder='Type your name';
+  for(const t of['keydown','keyup'])inp.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter')save.click();}); // the game's own keys (space starts a run) must not hear the typing
+  const info='Everyone can see this name, also people you don’t know. Don’t use your full name.',warn=el('p','onNote',info);
+  const say=(t,bad)=>{warn.textContent=t;warn.classList.toggle('onBad',!!bad);};inp.oninput=()=>say(info);
+  const save=btn('Save',async()=>{
+    const n=inp.value.normalize('NFC').replace(/\s+/g,' ').trim();
+    if(n===ME.name)return back();
+    if([...n].length<3)return say(NAME_WHY.short,1);if(nameTaken(n))return say('Somebody in this room has that name.',1);
+    save.disabled=true;say('Checking…');
+    const{data,error}=await client().rpc('check_name',{p_name:n,p_device:ME.id});if(!save.isConnected)return;save.disabled=false;
+    if(error||!data)return say('Could not check the name. Try again in a moment.',1);
+    if(data.why)return say(NAME_WHY[data.why]||NAME_WHY.rude,1);
+    inp.blur();setName(n,back);
+  },'onBtn');
+  const acts=el('div','onActs');acts.append(save,btn('🎲 Ready-made name',()=>readyView(()=>nameView(back),back),'onSoft'),btn('Back',back,'onSoft'));
+  view([el('h1','','Your racing name'),inp,warn,acts],'name');
+}
+function readyView(back,done){
+  const[a0,b0,n0]=(READY.test(ME.name)?ME.name:newName()).split(' '),show=el('p','onName');
+  const sel=(label,list,cur)=>{const l=el('label','onPick'),x=el('select');for(const v of list){const o=el('option','',v);o.value=v;o.selected=v===cur;x.append(o);}x.onchange=upd;l.append(el('span','',label),x);return l;};
+  const val=()=>[...box.querySelectorAll('select')].map(x=>x.value).join(' ');
+  function upd(){const t=nameTaken(val());show.textContent=val();warn.textContent=t?'Somebody in this room has that name.':'Other players see this name in races and on the leaderboards.';save.disabled=t;}
+  const box=el('div'),warn=el('p','onNote'),save=btn('Save',()=>setName(val(),done),'onBtn');
+  box.append(sel('First word',ADJ,a0),sel('Animal',ANI,b0),sel('Number',Array.from({length:99},(_,i)=>String(i+1)),n0));
+  const acts=el('div','onActs');acts.append(save,btn('🎲 Surprise me',()=>{const w=newName().split(' ');box.querySelectorAll('select').forEach((x,i)=>{x.value=w[i];});upd();},'onSoft'),btn('Back',back,'onSoft'));
+  view([el('h1','','Your racing name'),show,box,warn,acts],'name');upd();
+}
 function menuView(){
+  fixName();
   if(!online())return offlineView();
   const acts=el('div','onActs');
   acts.append(btn('Quick race',()=>quickMatch(),'onBtn'),btn('Create room',()=>createRoom()),btn('Join with code',()=>joinView()));
@@ -213,6 +266,9 @@ function joinView(){
   const acts=el('div','onActs');acts.append(btn('⌫',()=>{code=code.slice(0,-1);upd();},'onSoft'),go,btn('Back',menuView,'onSoft'));
   view([el('h1','','Join a room'),el('p','sub','Type the 4-letter code your friend sees.'),out,keys,acts]);upd();
 }
+const boardName=r=>{const e=el('span','nm');e.append(nameEl(shown(r.name,lang())));return e;}; // ready-made names in this phone's language, typed ones as they are
+// a typed name on a board can be reported too (App Store guideline 1.2)
+function reportHold(li,r,kind){if(READY.test(r.name)||!supportAddr())return;const b=btn('⚠️',()=>mailReport(r.name,['Leaderboard: '+kind+', place '+r.rank+', score '+r.value]),'onMore');b.setAttribute('aria-label','Report '+r.name);li.append(b);}
 async function boardView(kind,period){
   const seg1=el('div','onSeg'),seg2=el('div','onSeg');
   const mk=(seg,opts,cur,fn)=>{for(const[k,t]of opts){const b=btn(t,()=>fn(k),'onSoft');b.setAttribute('aria-pressed',String(k===cur));seg.append(b);}};
@@ -226,7 +282,7 @@ async function boardView(kind,period){
   try{if(kind==='endless')await sendEndless();const d=await board(kind,period);if(kind==='endless'&&d.kind!=='endless')throw new Error('no endless board');
     list.replaceChildren();
     if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
-    for(const r of d.top){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl',kind==='endless'?'🏅 '+r.value.toLocaleString():(kind==='run'?'🌰 ':'🏆 ')+r.value));list.append(li);}
+    for(const r of d.top){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),boardName(r),el('span','vl',kind==='endless'?'🏅 '+r.value.toLocaleString():(kind==='run'?'🌰 ':'🏆 ')+r.value));if(!r.me)reportHold(li,r,kind);list.append(li);}
     mine.textContent=d.me?('You ('+d.me.name+') are #'+d.me.rank+' with '+d.me.value+'.'):(kind==='endless'?'Play an endless run to get on the board.':kind==='run'?'Finish a run to get on the board.':'Win an online race to get on the board.');
   }catch(e){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
 }
@@ -236,32 +292,58 @@ let room=null;
 const codeAB='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode=()=>Array.from({length:4},()=>codeAB[(Math.random()*codeAB.length)|0]).join('');
 
+const GRACE=8000; // ms
 class Room{
-  constructor(code,opts){this.code=code;this.quick=!!opts.quick;this.voice=!opts.quick;this.peers=new Map();this.members=[];this.t0=Date.now();this.race=null;this.fins=new Map();this.queue=new Map();this.closed=false;this.lastPos=0;this.bots=[];}
+  constructor(code,opts){this.code=code;this.quick=!!opts.quick;this.voice=!opts.quick;this.peers=new Map();this.members=[];this.t0=Date.now();this.race=null;this.fins=new Map();this.queue=new Map();this.closed=false;this.lastPos=0;this.gone=new Map();this.raced=false;
+    this.meta={id:RID,pid:ME.id,t:this.t0,v:PROTO,rv:1,busy:false,rd:false,fin:null};}
   async join(){
+    fixName();
     const c=client();
     this.ice=await iceServers(); // before anyone connects, so every link can use the relay
-    this.ch=c.channel('nm:room:'+this.code,{config:{broadcast:{self:false,ack:false},presence:{key:ME.id}}});
+    this.ch=c.channel('nm:room:'+this.code,{config:{broadcast:{self:false,ack:false},presence:{key:RID}}});
     this.ch.on('presence',{event:'sync'},()=>this.sync());
     this.ch.on('broadcast',{event:'m'},({payload})=>this.onMsg(payload,'srv'));
     await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('timeout')),10000);this.ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(to);res();}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(to);rej(new Error(s));}});});
-    await this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:false});
+    await this.tell({});
   }
+  // What everyone in the room knows about me. The server keeps it and sends it again to anyone who reconnects, so it can't get lost the way a single message can.
+  // rv: 1 = this build has the Ready button. rd: ready for the next race. fin: my result in the last race (k says which race).
+  tell(patch){Object.assign(this.meta,patch,{name:ME.name,lg:lang(),eq:NG.look(),tv:NG.tv});return this.ch.track(Object.assign({},this.meta)).catch(()=>{});}
+  whoIs(id){const m=this.members.find(x=>x.id===id);return m||(this.known&&this.known.get(id));}
   sync(){
     const st=this.ch.presenceState();const list=[];
     for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)list.push(m);}
     list.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
-    this.members=list;
+    this.members=list;this.known=this.known||new Map();for(const m of list)this.known.set(m.id,m);
+    const mine=list.findIndex(m=>m.id===RID);
+    if(!this.race&&list.some((m,i)=>i<mine&&m.name===ME.name)){const w=ME.name.replace(/ ?\d+$/,'')+' ';do ME.name=w+(1+((Math.random()*99)|0));while(list.some(m=>m.name===ME.name));saveMe();this.tell({});} // two racers with one name: the one who came later gets another number
     const ids=new Set(list.map(m=>m.id));
-    for(const m of list)if(m.id!==ME.id&&!this.peers.has(m.id))this.connect(m.id);
-    for(const[id,p]of this.peers)if(!ids.has(id))this.drop(id);
-    if(this.race)for(const r of rivals.values())if(!ids.has(r.id)&&!r.bot){r.left=true;r.obj.g.visible=false;}
-    if(this.onChange)this.onChange();
+    for(const m of list)if(m.id!==RID&&!this.peers.has(m.id))this.connect(m.id);
+    // Somebody missing may only have lost the connection for a moment: they count as gone after GRACE, or at once when they said goodbye.
+    for(const id of ids)if(this.gone.has(id)){clearTimeout(this.gone.get(id));this.gone.delete(id);}
+    for(const id of new Set([...this.peers.keys(),...rivals.keys()]))if(!ids.has(id)&&!this.gone.has(id)&&!(rivals.get(id)||{}).left)
+      this.gone.set(id,setTimeout(()=>this.lost(id),GRACE));
+    if(this.race)for(const m of list){const r=rivals.get(m.id);if(r&&r.left){r.left=false;}
+      if(m.fin&&m.fin.k===this.race.k)this.gotFin(m.id,m.fin);}
+    this.changed();
+  }
+  lost(id){if(this.closed)return;clearTimeout(this.gone.get(id));this.gone.delete(id);this.drop(id);const r=rivals.get(id);if(r){r.left=true;r.obj.g.visible=false;}this.changed();}
+  gotFin(id,f){
+    if(id===RID||!this.race||!this.race.ids.includes(id)||this.fins.has(id)||!(f.time>0))return;
+    this.fins.set(id,{time:f.time,nuts:f.n});const r=rivals.get(id);if(r)r.done=true;
+  }
+  changed(){if(this.onChange)this.onChange();if(this.race&&this.race.shown&&card.dataset.v==='results')resultsView();this.tryStart();}
+  // the group stays together: the next race starts only when everybody in the room is ready
+  get racers(){return this.members.slice(0,CONFIG.maxPlayers);}
+  isReady(m){return !m.busy&&(m.rv?!!m.rd:true);} // builds from before the Ready button: ready when they are back in the room
+  tryStart(){
+    if(this.closed||this.race||!this.isHost||this.gone.size||room!==this)return;const l=this.racers;
+    if(l.length>1&&l.some(m=>m.id===RID)&&l.every(m=>this.isReady(m)))hostStart(l);
   }
   get host(){return this.members[0]&&this.members[0].id;}
-  get isHost(){return this.host===ME.id;}
+  get isHost(){return this.host===RID;}
   send(y,data,to){
-    const msg=Object.assign({y,f:ME.id},data);if(to)msg.to=to;
+    const msg=Object.assign({y,f:RID},data);if(to)msg.to=to;
     this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});
   }
   // --- WebRTC: one link per pair; the lower id offers. Data channel for positions, audio for voice rooms. ---
@@ -281,7 +363,7 @@ class Room{
       if(s==='failed'||s==='disconnected'){clearTimeout(p.rt);p.rt=setTimeout(()=>this.restart(p),s==='failed'?300:4000);}
       else if(s==='connected'||s==='completed'){clearTimeout(p.rt);p.tries=0;p.failed=false;}
       if(this.onChange&&!this.race)this.onChange();};
-    if(ME.id<id){
+    if(RID<id){
       if(voiceWith(this,id)){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});p.sender=tr.sender;if(mic.track)p.sender.replaceTrack(mic.track);}
       this.wire(p,pc.createDataChannel('pos',{ordered:false,maxRetransmits:0}));
       pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:pc.localDescription.toJSON()},id)).catch(e=>console.warn('[online] offer',e));
@@ -291,7 +373,7 @@ class Room{
   restart(p){
     if(this.closed||this.peers.get(p.id)!==p)return;const s=p.pc.iceConnectionState;if(s==='connected'||s==='completed')return;
     if(++p.tries>3){p.failed=true;if(this.onChange&&!this.race)this.onChange();return;}
-    if(ME.id<p.id)p.pc.createOffer({iceRestart:true}).then(o=>p.pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:p.pc.localDescription.toJSON()},p.id)).catch(()=>{});
+    if(RID<p.id)p.pc.createOffer({iceRestart:true}).then(o=>p.pc.setLocalDescription(o)).then(()=>this.send('sdp',{d:p.pc.localDescription.toJSON()},p.id)).catch(()=>{});
     else this.send('rs',{},p.id); // ask the side that offers to restart
   }
   wire(p,dc){p.dc=dc;dc.onmessage=e=>{try{this.onMsg(JSON.parse(e.data),'p2p');}catch(x){}};}
@@ -315,15 +397,17 @@ class Room{
   }
   drop(id){const p=this.peers.get(id);if(!p)return;clearTimeout(p.rt);try{p.pc.close();}catch(e){}if(p.audio){p.audio.srcObject=null;p.audio.remove();}this.peers.delete(id);}
   onMsg(m,via){
-    if(!m||m.f===ME.id||(m.to&&m.to!==ME.id))return;
+    if(!m||m.f===RID||(m.to&&m.to!==RID))return;
     if(m.y==='sdp'||m.y==='ice')return this.onSignal(m);
-    if(m.y==='rs'){const p=this.peers.get(m.f);if(p&&ME.id<p.id){p.tries=Math.max(0,p.tries-1);this.restart(p);}return;}
+    if(m.y==='rs'){const p=this.peers.get(m.f);if(p&&RID<p.id){p.tries=Math.max(0,p.tries-1);this.restart(p);}return;}
     if(m.y==='p')return onPos(m);
     if(m.y==='go')return onGo(m);
-    if(m.y==='fin'){this.fins.set(m.f,{time:m.time,nuts:m.n});const r=rivals.get(m.f);if(r)r.done=true;if(this.onChange)this.onChange();return;}
+    if(m.y==='bye')return this.lost(m.f);
+    // a result counts only for the race it belongs to; older builds don't say which one, so theirs is taken if the race is running
+    if(m.y==='fin'){const w=this.whoIs(m.f);if(this.race&&(m.k===this.race.k||m.k===undefined&&this.race.start&&!(w&&w.rv))){this.gotFin(m.f,m);this.changed();}return;}
   }
   sendPos(s){
-    const t=now(),msg={y:'p',f:ME.id,x:+s.x.toFixed(2),h:+s.h.toFixed(2),z:+s.z.toFixed(2),vx:+s.vx.toFixed(2),sp:+s.sp.toFixed(1),b:s.bonk?1:0,n:s.nuts,k:this.race.k};
+    const t=now(),msg={y:'p',f:RID,x:+s.x.toFixed(2),h:+s.h.toFixed(2),z:+s.z.toFixed(2),vx:+s.vx.toFixed(2),sp:+s.sp.toFixed(1),b:s.bonk?1:0,n:s.nuts,k:this.race.k,rt:Math.round(t-this.race.start)};
     let viaSrv=false;
     if(t-this.lastPos>=1000/POS_HZ_P2P){
       for(const p of this.peers.values()){if(p.dc&&p.dc.readyState==='open'){try{p.dc.send(JSON.stringify(msg));}catch(e){viaSrv=true;}}else viaSrv=true;}
@@ -331,41 +415,43 @@ class Room{
     }
     if(viaSrv&&t-(this.lastSrv||0)>=1000/POS_HZ_SERVER){this.lastSrv=t;this.ch.send({type:'broadcast',event:'m',payload:msg}).catch(()=>{});}
   }
-  setBusy(b){this.ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:this.t0,v:PROTO,tv:NG.tv,busy:b}).catch(()=>{});}
-  async leave(){this.closed=true;for(const id of[...this.peers.keys()])this.drop(id);try{await this.ch.untrack();}catch(e){}try{await client().removeChannel(this.ch);}catch(e){}}
+  setBusy(b,rd){return this.tell({busy:b,rd:!!rd});}
+  async leave(){this.closed=true;for(const t of this.gone.values())clearTimeout(t);this.gone.clear();this.send('bye',{});for(const id of[...this.peers.keys()])this.drop(id);try{await this.ch.untrack();}catch(e){}try{await client().removeChannel(this.ch);}catch(e){}}
 }
 
 // ---------- microphone and voice ----------
 const mic={track:null,stream:null,an:null,buf:null,lvl:0};
 let deaf=false,micDenied=false;
-const isMuted=id=>(ME.muted||[]).includes(id);
+const pidOf=id=>{const m=room&&room.whoIs&&room.whoIs(id);return m&&m.pid||id;}; // room id -> the player's lasting id, for blocks, mutes and reports
+const isMuted=id=>(ME.muted||[]).includes(pidOf(id));
 // ---------- safety: block, report, and voice off for younger players (App Store guideline 1.2) ----------
-const isBlocked=id=>(ME.blocked||[]).includes(id);
+const isBlocked=id=>(ME.blocked||[]).includes(pidOf(id));
 const voiceOK=()=>!(window.NM&&window.NM.voiceAllowed===false);       // a missing value means allowed
 const voiceWith=(r,id)=>!!(r&&r.voice&&voiceOK()&&!isBlocked(id));
 function setBlocked(id,on){
-  ME.blocked=(ME.blocked||[]).filter(x=>x!==id);if(on)ME.blocked.push(id);ME.blocked=ME.blocked.slice(-100);saveMe();
+  const pid=pidOf(id);ME.blocked=(ME.blocked||[]).filter(x=>x!==pid);if(on)ME.blocked.push(pid);ME.blocked=ME.blocked.slice(-100);saveMe();
   const p=room&&room.peers&&room.peers.get(id);
   if(p&&on){ // cut the voice link both ways at once: stop playing them, stop sending my mic
     if(p.audio){p.audio.muted=true;p.audio.srcObject=null;p.audio.remove();p.audio=null;}
     if(p.sender)p.sender.replaceTrack(null).catch(()=>{});p.sender=null;p.an=null;}
 }
 function supportAddr(){try{return(window.NM&&NM.CONFIG&&NM.CONFIG.links&&NM.CONFIG.links.support)||'';}catch(e){return'';}}
-function reportPlayer(id,name){
+function mailReport(name,lines){
   const to=supportAddr();if(!to)return;
-  const body=['I want to report a player in Acorn Rush.','','Racing name: '+name,'Player id: '+id,'Room: '+((room&&room.code)||'-'),'Time: '+new Date().toISOString(),'My player id: '+ME.id,'','What happened:',''].join('\n');
+  const body=['I want to report a player in Acorn Rush.','','Racing name: '+name,...lines,'Time: '+new Date().toISOString(),'My player id: '+ME.id,'','What happened:',''].join('\n');
   const u='mailto:'+to+'?subject='+encodeURIComponent('Report a player: '+name)+'&body='+encodeURIComponent(body);
   if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())location.href=u;else window.open(u,'_blank');
 }
+function reportPlayer(id,name){mailReport(name,['Player id: '+pidOf(id),'Room: '+((room&&room.code)||'-')]);}
 function playerView(id,name,back){
   const b=isBlocked(id),acts=el('div','onActs');
   acts.append(btn(b?'Unblock':'🚫 Block',()=>{setBlocked(id,!b);NG.toast(b?name+' unblocked':name+' blocked. You won’t hear them or be matched with them.');back();},b?'onSoft':'onBtn'));
   if(supportAddr())acts.append(btn('⚠️ Report',()=>reportPlayer(id,name),'onSoft'));
   acts.append(btn('Back',back,'onSoft'));
-  view([el('h1','',name),el('p','sub',b?'You have blocked this player.':'Blocking stops their voice and keeps them out of your quick races. Report sends our team an email about them.'),acts]);
+  const h=el('h1','');h.append(nameEl(name));view([h,el('p','sub',b?'You have blocked this player.':'Blocking stops their voice and keeps them out of your quick races. Report sends our team an email about them.'),acts]);
 }
 function moreBtn(id,name,back){const b=btn('⋯',()=>playerView(id,name,back),'onMore');b.setAttribute('aria-label','Report or block '+name);return b;}
-function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;ME.muted=(ME.muted||[]).filter(x=>x!==p.id);if(on)ME.muted.push(p.id);ME.muted=ME.muted.slice(-50);saveMe();}
+function setMuted(p,on){p.muted=on;if(p.audio)p.audio.muted=on||deaf;const pid=pidOf(p.id);ME.muted=(ME.muted||[]).filter(x=>x!==pid);if(on)ME.muted.push(pid);ME.muted=ME.muted.slice(-50);saveMe();}
 // phones can block a voice that starts without a tap: retry on the next tap anywhere
 function playAudio(p){if(!p.audio)return;const pr=p.audio.play();if(pr&&pr.catch)pr.catch(()=>{p.blocked=true;});}
 addEventListener('pointerdown',()=>{if(!room||!room.peers)return;for(const p of room.peers.values())if(p.audio&&(p.blocked||p.audio.paused)){p.blocked=false;playAudio(p);}if(actx&&actx.state!=='running')actx.resume().catch(()=>{});},true);
@@ -416,43 +502,48 @@ async function enter(code,opts){
   try{await room.join();}catch(e){room=null;view([el('h1','','Could not connect'),el('p','sub','The race server did not answer. Check your internet and try again.'),btn('Back',menuView,'onSoft')]);return null;}
   showMic();return room;
 }
-async function createRoom(){const r=await enter(newCode(),{quick:false});if(r){r.onChange=lobbyView;lobbyView();}}
+async function createRoom(){const r=await enter(newCode(),{quick:false});if(r){r.onChange=freshLobby;lobbyView();}}
 async function joinRoom(code){
   const r=await enter(code,{quick:false});if(!r)return;
-  r.onChange=lobbyView;
+  r.onChange=freshLobby;
   setTimeout(()=>{if(room===r&&r.members.length<2&&!r.race){view([el('h1','','Room is empty'),el('p','sub','Nobody is in room '+code+' right now. Check the code with your friend.'),(()=>{const a=el('div','onActs');a.append(btn('Wait here',lobbyView,'onSoft'),btn('Back',async()=>{await leaveRoom();menuView();},'onSoft'));return a;})()]);}},2500);
   lobbyView();
 }
 NO.leave=async function(){await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();}; // from the in-race pause menu
 async function leaveRoom(){if(room){const r=room;room=null;await r.leave();}micOff();micBtn.classList.add('hidden');deafBtn.classList.add('hidden');clearRivals();NO.inRace=false;}
+const freshLobby=()=>{if(card.dataset.v!=='name'&&card.dataset.v!=='invite')lobbyView();}; // somebody else's change never closes the page I am using
 function lobbyView(){
   if(!room||room.race)return;showMic();if(!voiceOK()&&mic.track)micOff();
   const r=room,ul=el('ul','onList');
   for(const m of r.members){
-    const li=el('li',m.id===ME.id?'me':'');const dot=el('span','onDot');dot.style.background=hx((m.eq&&deckOf(m.eq))||0xb5542a);
-    li.append(dot,el('span','nm',m.name+(m.id===r.host?' · host':'')+(m.id===ME.id?' (you)':'')+(m.busy?' · racing':'')));
+    const li=el('li',m.id===RID?'me':'');const dot=el('span','onDot');dot.style.background=hx((m.eq&&deckOf(m.eq))||0xb5542a);
+    const nm=el('span','nm');nm.append(nameEl(shown(m.name,m.lg)));if(m.id===RID)nm.append(el('small','',' (you)'));
+    li.append(dot,nm);if(m.busy)nm.append(el('span','onRd','racing'));else if(m.rv&&r.members.length>1)nm.append(el('span','onRd'+(m.rd?' ok':''),m.rd?'✓ Ready':'Not ready'));
     const p=r.peers.get(m.id);
-    if(p&&voiceWith(r,m.id)){const vs=voiceState(p);if(vs)li.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
-    if(m.id!==ME.id){if(isBlocked(m.id))li.querySelector('.nm').append(' · blocked');li.append(moreBtn(m.id,m.name,lobbyView));}
+    if(p&&voiceWith(r,m.id)){const vs=voiceState(p);if(vs)nm.append(el('span','onVs',vs));const b=btn(p.muted?'🔇':'🔊',()=>{setMuted(p,!p.muted);lobbyView();});b.setAttribute('aria-pressed',String(p.muted));b.setAttribute('aria-label',(p.muted?'Unmute ':'Mute ')+m.name);li.append(b);p.row=li;}
+    if(m.id===RID)li.append(btn('Change',()=>nameView(lobbyView)));
+    if(m.id!==RID){if(isBlocked(m.id))li.querySelector('.nm').append(' · blocked');li.append(moreBtn(m.id,shown(m.name,m.lg),lobbyView));}
     ul.append(li);
   }
   const acts=el('div','onActs');
-  if(r.isHost){const s=btn(r.members.length>1?'Start race':'Start (waiting for friends)',()=>hostStart(),'onBtn');s.disabled=r.members.length<2;acts.append(s);}
-  else acts.append(el('p','onNote','Waiting for the host to start…'));
+  const me=r.meta,all=r.racers.every(m=>r.isReady(m)),h=r.members[0];
+  const go=btn(me.rd?'✓ Ready':'I’m ready',()=>{r.tell({rd:!me.rd});lobbyView();},me.rd?'onOk':'onBtn');go.setAttribute('aria-pressed',String(me.rd));acts.append(go);
+  const say=r.members.length<2?'Waiting for friends to join…':all?(h.rv?'Starting soon…':'Waiting for the host to start…'):me.rd?'The race starts when everyone is ready.':'Tap “I’m ready”. The race starts when everyone is ready.';
   if(r.voice&&voiceOK()){acts.append(btn(mic.track?'🎙️ Mic on':'🎤 Mic off',toggleMic,'onSoft'));if(deaf)acts.append(btn('🔇 Everyone muted',toggleDeaf,'onSoft'));}
   if(!r.quick&&CONFIG.server)acts.append(btn('📨 Invite a friend',()=>inviteView(r),'onSoft'));
   acts.append(btn('Leave',async()=>{await leaveRoom();menuView();},'onSoft'));
   const hint=r.voice&&voiceOK()&&(micDenied?el('p','onHint','Your microphone is blocked. To talk, allow the microphone for Acorn Rush in your phone’s Settings, then tap 🎤 again.'):(!mic.track&&r.members.length>1?el('p','onHint','Tap 🎤 to talk. Only friends in this room can hear you.'):null));
-  view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,hint,acts,
-    r.members.length>=CONFIG.maxPlayers&&el('p','onNote','The room is full.')]);
+  view([el('h1','',r.quick?'Quick race':'Your room'),!r.quick&&el('p','sub','Share this code with friends'),!r.quick&&el('div','onCode',r.code),ul,el('p','onNote',say),hint,acts,
+    r.members.length>=CONFIG.maxPlayers&&el('p','onNote','The room is full.')],'lobby');
 }
-function hostStart(){
-  const r=room;if(!r||!r.isHost)return;
-  const ids=r.members.filter(m=>!m.busy).slice(0,CONFIG.maxPlayers).map(m=>m.id);
+function hostStart(list){
+  const r=room;if(!r||!r.isHost||r.race)return;
+  const ids=(list||r.members.filter(m=>!m.busy).slice(0,CONFIG.maxPlayers)).map(m=>m.id);
+  if(ids.length<2||!ids.includes(RID))return; // never a race with nobody to race
   const world=(Math.random()*5)|0; // builds from before the new worlds only have these five, and take the world from the level
   const g={seed:(Math.random()*2**31)|0,world,level:2+world,ids,delay:3500,k:(Math.random()*1e9)|0};
-  if(r.members.filter(m=>ids.includes(m.id)).every(m=>m.id===ME.id||m.tv>=2))g.map=NG.raceMap(g.seed); // new tracks only when everyone has them
-  r.send('go',g);onGo(Object.assign({f:ME.id},g));
+  if(r.members.filter(m=>ids.includes(m.id)).every(m=>m.id===RID||m.tv>=2))g.map=NG.raceMap(g.seed); // new tracks only when everyone has them
+  r.send('go',g);onGo(Object.assign({f:RID},g));
 }
 
 // quick match: everyone waiting sits in one lobby channel; the longest-waiting player groups them into a room
@@ -461,33 +552,33 @@ async function quickMatch(){
   const c=client();if(!c)return offlineView();
   if(room)await leaveRoom();
   const t0=Date.now();let done=false,leadSince=0;
-  const ch=c.channel('nm:quick:'+PROTO,{config:{broadcast:{self:false},presence:{key:ME.id}}});
+  const ch=c.channel('nm:quick:'+PROTO,{config:{broadcast:{self:false},presence:{key:RID}}});
   qm={ch,stop:async()=>{done=true;clearInterval(tick);try{await c.removeChannel(ch);}catch(e){}qm=null;}};
   const note=el('p','sub','Looking for other squirrels…');const ul=el('ul','onList');
   const acts=el('div','onActs');const bots=btn('Race CPU squirrels',async()=>{await qm.stop();botRace();},'onSoft'); // offered straight away; the search for real players carries on
   acts.append(bots,btn('Cancel',async()=>{if(qm)await qm.stop();menuView();},'onSoft'));
   view([el('h1','','Quick race'),note,ul,acts]);
   const waiting=()=>{const st=ch.presenceState(),l=[];for(const k in st){const m=st[k][0];if(m&&m.v===PROTO)l.push(m);}return l.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));};
-  ch.on('presence',{event:'sync'},()=>{const l=waiting();ul.replaceChildren(...l.map(m=>{const li=el('li',m.id===ME.id?'me':'');const d=el('span','onDot');d.style.background=hx(deckOf(m.eq)||0xb5542a);li.append(d,el('span','nm',m.name+(m.id===ME.id?' (you)':'')));return li;}));note.textContent=l.length>1?'Starting soon…':'Looking for other squirrels…';});
-  ch.on('broadcast',{event:'match'},async({payload})=>{if(done||!payload.ids.includes(ME.id))return;await qm.stop();const r=await enter(payload.code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,payload.ids);};lobbyView();autoStart(r,payload.ids);}});
-  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:ME.id,name:ME.name,eq:NG.look(),t:t0,v:PROTO,bl:(ME.blocked||[]).slice(-50)});});
+  ch.on('presence',{event:'sync'},()=>{const l=waiting();ul.replaceChildren(...l.map(m=>{const li=el('li',m.id===RID?'me':'');const d=el('span','onDot');d.style.background=hx(deckOf(m.eq)||0xb5542a);const nm=el('span','nm');nm.append(nameEl(shown(m.name,m.lg)));if(m.id===RID)nm.append(el('small','',' (you)'));li.append(d,nm);return li;}));note.textContent=l.length>1?'Starting soon…':'Looking for other squirrels…';});
+  ch.on('broadcast',{event:'match'},async({payload})=>{if(done||!payload.ids.includes(RID))return;await qm.stop();const r=await enter(payload.code,{quick:true});if(r){r.onChange=()=>{freshLobby();autoStart(r,payload.ids);};lobbyView();autoStart(r,payload.ids);}});
+  ch.subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({id:RID,name:ME.name,eq:NG.look(),t:t0,v:PROTO,pid:ME.id,lg:lang(),bl:(ME.blocked||[]).slice(-50)});});
   const tick=setInterval(async()=>{
     if(done)return;const l=waiting();
-    if(l.length<2||l[0].id!==ME.id){leadSince=0;return;}
+    if(l.length<2||l[0].id!==RID){leadSince=0;return;}
     leadSince=leadSince||Date.now();
     if(l.length>=CONFIG.maxPlayers||Date.now()-leadSince>6000){
-      const clash=(a,b)=>(a.bl||[]).includes(b.id)||(b.bl||[]).includes(a.id)||isBlocked(a.id)||isBlocked(b.id);
+      const pid=m=>m.pid||m.id,bad=m=>(ME.blocked||[]).includes(pid(m)),clash=(a,b)=>(a.bl||[]).includes(pid(b))||(b.bl||[]).includes(pid(a))||bad(a)||bad(b);
       const pick=[l[0]];for(const m of l.slice(1)){if(pick.length>=CONFIG.maxPlayers)break;if(!pick.some(x=>x!==m&&clash(x,m)))pick.push(m);}
       if(pick.length<2)return;
       const ids=pick.map(m=>m.id),code='Q'+newCode()+newCode();
       ch.send({type:'broadcast',event:'match',payload:{ids,code}});
-      await qm.stop();const r=await enter(code,{quick:true});if(r){r.onChange=()=>{lobbyView();autoStart(r,ids);};lobbyView();autoStart(r,ids);}
+      await qm.stop();const r=await enter(code,{quick:true});if(r){r.onChange=()=>{freshLobby();autoStart(r,ids);};lobbyView();autoStart(r,ids);}
     }
   },1000);
 }
 function autoStart(r,ids){
-  if(r.race||r.autoT)return;
-  const go=()=>{if(room===r&&!r.race&&r.isHost&&r.members.length>1)hostStart();};
+  if(r.race||r.raced||r.autoT)return; // only the first race starts by itself; after it everyone taps Ready
+  const go=()=>{if(room===r&&!r.race&&!r.raced&&r.isHost&&r.members.length>1)hostStart();};
   if(ids.every(id=>r.members.some(m=>m.id===id)))r.autoT=setTimeout(go,800);
   else if(!r.waitT)r.waitT=setTimeout(go,6000);
 }
@@ -497,7 +588,6 @@ const gridX=(ids,id)=>{const i=ids.indexOf(id),n=ids.length,gap=Math.min(4,(NG.W
 const rivals=new Map();
 function deckOf(eq){return eq&&NG.deckColor?NG.deckColor(eq):0;}
 function nameTag(text){
-  if(window.TR)text=TR(text);
   const T=window.THREE,c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.font='700 30px Fredoka, sans-serif';const w=Math.min(250,x.measureText(text).width+28);
   x.fillStyle='rgba(30,20,10,.65)';const r=22,L=(256-w)/2;x.beginPath();x.moveTo(L+r,8);x.arcTo(L+w,8,L+w,56,r);x.arcTo(L+w,56,L,56,r);x.arcTo(L,56,L,8,r);x.arcTo(L,8,L+w,8,r);x.fill();
@@ -516,39 +606,45 @@ function speakerIcon(){
   const s=new T.Sprite(new T.SpriteMaterial({map:spkTex,depthTest:false,transparent:true}));s.scale.set(1.3,1.3,1);s.position.y=4.5;s.renderOrder=11;s.visible=false;return s;
 }
 function addRival(id,name,eq,bot){
-  const obj=NG.makeRival();obj.look(eq||{});obj.g.add(nameTag(name+(bot?' (CPU)':'')));const spk=speakerIcon();obj.g.add(spk);
+  const obj=NG.makeRival();obj.look(eq||{});obj.g.add(nameTag(bot&&window.TR?TR(name+' (CPU)'):name));const spk=speakerIcon();obj.g.add(spk);
   const r={id,name,obj,spk,bot:!!bot,s:null,d:{x:0,z:0,h:0,vx:0},done:false,left:false};
   rivals.set(id,r);return r;
 }
+// one order for every phone: by race time, then by place on the start line when two times are equal
+const byTime=(a,b)=>(a.f?a.f.time:1e12)-(b.f?b.f.time:1e12)||room.race.ids.indexOf(a.id)-room.race.ids.indexOf(b.id);
+// Where a rival is after as much race time as I have used. Countdowns end at slightly different moments and positions arrive late, so comparing
+// what is on the screen put two close racers in first place, each on their own phone.
+function zNow(r,race){if(!r.s||r.s.rt===undefined||!race.start)return r.d.z;return r.s.z-r.s.sp*Math.max(-1.5,Math.min(1.5,(now()-race.start-r.s.rt)/1000));}
 let standEl=null;
 function standings(race,s){
   if(!standEl){standEl=el('ul','');standEl.id='onStand';document.body.append(standEl);}
-  const rows=[{id:ME.id,nm:'You',z:s.z,f:room.fins.get(ME.id)}];
-  for(const r of rivals.values())if(!r.left&&r.s)rows.push({id:r.id,nm:String(r.name||'Squirrel').split(' ')[0],z:r.d.z,f:room.fins.get(r.id)});
-  rows.sort((a,b)=>a.f&&b.f?a.f.time-b.f.time:a.f?-1:b.f?1:a.z-b.z);
-  let show=rows.slice(0,4);const mi=rows.findIndex(r=>r.id===ME.id);if(mi>=4)show=rows.slice(0,3).concat(rows[mi]);
-  standEl.replaceChildren(...show.map(r=>{const i=rows.indexOf(r),li=el('li',(r.id===ME.id?'me ':'')+(i===0?'lead':''));
+  const rows=[{id:RID,nm:race.names.get(RID)||myName(),z:s.z,f:room.fins.get(RID)}];
+  for(const r of rivals.values())if(!r.left&&r.s)rows.push({id:r.id,nm:r.name,z:zNow(r,race),f:room.fins.get(r.id)});
+  rows.sort((a,b)=>a.f||b.f?byTime(a,b):a.z-b.z);
+  let show=rows.slice(0,4);const mi=rows.findIndex(r=>r.id===RID);if(mi>=4)show=rows.slice(0,3).concat(rows[mi]);
+  standEl.replaceChildren(...show.map(r=>{const i=rows.indexOf(r),li=el('li',(r.id===RID?'me ':'')+(i===0?'lead':''));
     const m=Math.round((s.z-r.z)*.5);
-    li.append(el('span','p',i===0?'👑':String(i+1)),el('span','n',r.nm),el('span','m',r.id===ME.id?(r.f?'✓':''):r.f?'✓':(m>0?'+':m<0?'−':'')+Math.abs(m)+' m'));return li;}));
+    li.append(el('span','p',i===0?'👑':String(i+1)),el('span','n'),el('span','m',r.id===RID?(r.f?'✓':''):r.f?'✓':(m>0?'+':m<0?'−':'')+Math.abs(m)+' m'));li.children[1].append(nameEl(r.nm));return li;}));
   standEl.classList.remove('hidden');
 }
 function hideStand(){standEl&&standEl.classList.add('hidden');}
 function clearRivals(){hideStand();for(const r of rivals.values())r.obj.remove();rivals.clear();placeEl&&placeEl.classList.add('hidden');$('dist')&&$('dist').classList.remove('hidden');}
-function onPos(m){const r=rivals.get(m.f);if(!r||!room||!room.race||m.k!==room.race.k)return;r.s={x:m.x,h:m.h,z:m.z,vx:m.vx,sp:m.sp,b:m.b,n:m.n,t:now()};}
+function onPos(m){const r=rivals.get(m.f);if(!r||!room||!room.race||m.k!==room.race.k)return;r.s={x:m.x,h:m.h,z:m.z,vx:m.vx,sp:m.sp,b:m.b,n:m.n,rt:m.rt,t:now()};}
 let placeEl=null;
 function placePill(){if(placeEl)return placeEl;const hud=$('hud');if(!hud)return null;placeEl=el('span','pill hidden');placeEl.id='onPlace';hud.insertBefore(placeEl,hud.firstChild);return placeEl;}
 
 function onGo(g){
-  if(!room||room.race&&room.race.k===g.k)return;
-  if(!g.ids.includes(ME.id)){if(room.onChange)room.onChange();return;}// a race started without us (we joined late): wait for the next one
-  clearRivals();
-  room.race={seed:g.seed,world:g.world,map:NG.mapOK(g.map)?g.map:null,level:g.level,ids:g.ids,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
-  for(const id of g.ids){if(id===ME.id)continue;const m=room.members.find(x=>x.id===id);const r=addRival(id,m?m.name:'Squirrel',m&&m.eq);r.s={x:gridX(g.ids,id),h:0,z:0,vx:0,sp:0,t:now()};}
+  if(!room||room.race&&(room.race.start||room.race.shown||room.race.k<=g.k))return; // two starts at once: every phone takes the lower number
+  if(!g.ids.includes(RID)){if(room.onChange)room.onChange();return;}// a race started without us (we joined late): wait for the next one
+  clearRivals();room.raced=true;
+  const names=new Map(g.ids.map(id=>{const m=room.whoIs(id);return[id,m?shown(m.name,m.lg):id===RID?myName():'Squirrel'];}));
+  room.race={seed:g.seed,world:g.world,map:NG.mapOK(g.map)?g.map:null,level:g.level,ids:g.ids,names,k:g.k,start:0,my:null,firstFin:0};room.fins=new Map();
+  for(const id of g.ids){if(id===RID)continue;const m=room.whoIs(id);const r=addRival(id,names.get(id),m&&m.eq);r.s={x:gridX(g.ids,id),h:0,z:0,vx:0,sp:0,t:now()};}
   beginCountdown(g.delay);
 }
 function beginCountdown(ms){
   const race=room.race;NO.inRace=true;ov.classList.add('hidden');room.setBusy&&room.setBusy(true);
-  NG.raceStart({seed:race.seed,world:race.world,map:race.map,level:race.level,x:gridX(race.ids,ME.id)});
+  NG.raceStart({seed:race.seed,world:race.world,map:race.map,level:race.level,x:gridX(race.ids,RID)});
   count.classList.remove('hidden');const end=now()+ms;
   const step=()=>{if(!room||room.race!==race)return count.classList.add('hidden');const left=end-now();
     if(left<=0){count.textContent='Go!';NG.go();race.start=now();NG.sfx(990,.25,'triangle');setTimeout(()=>count.classList.add('hidden'),700);return;}
@@ -561,11 +657,11 @@ async function botRace(){
   if(room)await leaveRoom();
   room={code:'CPU',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,
     send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
-  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*5)|0,ids:[ME.id,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
-  room.race={seed:g.seed,world:g.world,map:NG.raceMap(g.seed),level:g.level,ids:g.ids,k:1,start:0,my:null,firstFin:0};
+  const g={seed:(Math.random()*2**31)|0,world:(Math.random()*5)|0,ids:[RID,'b1','b2','b3'],k:1,delay:3500};g.level=2+g.world;
+  room.race={seed:g.seed,world:g.world,map:NG.raceMap(g.seed),level:g.level,ids:g.ids,names:new Map([[RID,myName()]]),k:1,start:0,my:null,firstFin:0};
   const used=new Set([ME.name]);
   for(const id of['b1','b2','b3']){let n;do n=newName();while(used.has(n));used.add(n);
-    const r=addRival(id,n,NG.randomLook(),true);r.ai={skill:.86+Math.random()*.16,wob:Math.random()*6,x:gridX(g.ids,id),tx:gridX(g.ids,id),stun:0,z:0,sp:16};r.s={x:r.ai.x,h:0,z:0,vx:0,sp:0,t:now()};}
+    const r=addRival(id,n,NG.randomLook(),true);room.race.names.set(id,window.TR?TR(n):n);r.name=room.race.names.get(id);r.ai={skill:.86+Math.random()*.16,wob:Math.random()*6,x:gridX(g.ids,id),tx:gridX(g.ids,id),stun:0,z:0,sp:16};r.s={x:r.ai.x,h:0,z:0,vx:0,sp:0,t:now()};}
   beginCountdown(g.delay);
 }
 function stepBots(dt){
@@ -600,7 +696,7 @@ NO.tick=function(t,dt){
     const d=r.d,k=Math.min(1,dt*10);if(!d.init){d.x=tx;d.z=tz;d.init=1;}
     d.x+=(tx-d.x)*k;d.z+=(tz-d.z)*k;d.h+=((r.s.h||0)-d.h)*k;d.vx+=(r.s.vx-d.vx)*k;
     r.obj.pose(d.x,d.h,d.z,d.vx,d.h>.05,!!r.s.b,t);
-    if(room.fins.has(r.id)?(!race.my||room.fins.get(r.id).time<race.my.time):d.z<s.z)ahead++;
+    {const f=room.fins.get(r.id);if(f?f.time<(race.my?race.my.time:now()-race.start):zNow(r,race)<s.z)ahead++;}
   }
   if(race.start&&!race.shown&&t-(race.standT||0)>250){race.standT=t;standings(race,s);}
   const pe=placePill();if(pe&&race.start){pe.classList.remove('hidden');$('dist').classList.add('hidden');pe.textContent=race.my?'Finished':('Place '+(ahead+1)+'/'+total);}
@@ -616,31 +712,40 @@ NO.tick=function(t,dt){
 NO.onBonk=function(){};
 NO.onFinish=function(nuts){
   if(!room||!room.race||room.race.my)return;
-  const race=room.race,time=now()-race.start;race.my={time,nuts,at:now()};room.fins.set(ME.id,{time,nuts});
-  room.send('fin',{time,n:nuts});NG.toast('Finished! Waiting for the others…');
+  const race=room.race,time=Math.round(now()-race.start);race.my={time,nuts,at:now()};room.fins.set(RID,{time,nuts});
+  room.send('fin',{time,n:nuts,k:race.k});if(room.tell)room.tell({fin:{k:race.k,time,n:nuts}});NG.toast('Finished! Waiting for the others…');
 };
 function resultsView(){
   if(!room||!room.race)return;hideStand();
   if(room.event)return eventResults();
   NG.raceHold();
   const race=room.race,rows=[];
-  for(const id of race.ids){const f=room.fins.get(id);const nm=id===ME.id?ME.name:(rivals.get(id)||{}).name||'Squirrel';rows.push({id,nm,f,bot:rivals.get(id)&&rivals.get(id).bot,left:rivals.get(id)&&rivals.get(id).left});}
-  rows.sort((a,b)=>(a.f?a.f.time:1e12)-(b.f?b.f.time:1e12));
+  for(const id of race.ids){const v=rivals.get(id)||{};rows.push({id,nm:race.names.get(id),f:room.fins.get(id),bot:v.bot,left:v.left});}
+  rows.sort(byTime);
+  const mem=id=>room.members.find(m=>m.id===id),ready=id=>{const m=mem(id);return!!(m&&m.rv&&m.rd&&!m.busy);};
+  // this list is drawn again when a late result comes in or a friend gets ready; the celebration only plays when my place is new
+  const key=JSON.stringify(rows.map(r=>[r.id,r.f&&r.f.time,!!r.left,ready(r.id)]));if(card.dataset.v==='results'&&race.key===key)return;race.key=key;
   const ul=el('ul','onList');let myRank=0;
-  rows.forEach((r,i)=>{const li=el('li',r.id===ME.id?'me':'');if(r.id===ME.id)myRank=i+1;
-    li.append(el('span','rk',r.f?'#'+(i+1):'–'),el('span','nm',r.nm+(r.bot?' (CPU)':'')+(r.id===ME.id?' (you)':'')),el('span','vl',r.f?(r.f.time/1000).toFixed(1)+' s':(r.left?'left':'did not finish')));if(!r.bot&&r.id!==ME.id)li.append(moreBtn(r.id,r.nm,resultsView));ul.append(li);});
+  rows.forEach((r,i)=>{const li=el('li',r.id===RID?'me':'');if(r.id===RID&&r.f)myRank=i+1;
+    const nm=el('span','nm');nm.append(nameEl(r.nm));if(r.bot)nm.append(el('small','',' (CPU)'));if(r.id===RID)nm.append(el('small','',' (you)'));
+    li.append(el('span','rk',r.f?'#'+(i+1):'–'),nm);if(ready(r.id))nm.append(el('span','onRd ok','✓ Ready'));
+    li.append(el('span','vl',r.f?(r.f.time/1000).toFixed(rows.some(o=>o!==r&&o.f&&o.f.time!==r.f.time&&Math.round(o.f.time/100)===Math.round(r.f.time/100))?2:1)+' s':(r.left?'left':'did not finish')));if(!r.bot&&r.id!==RID)li.append(moreBtn(r.id,r.nm,resultsView));ul.append(li);});
   const humans=race.ids.filter(id=>!String(id).startsWith('b')).length;
-  if(myRank===1&&race.my&&humans>=2&&!race.counted){race.counted=true;submit('wins',1);}
+  const sure=rows.every(r=>r.f||r.left)||now()-race.firstFin>25000;
+  if(myRank===1&&race.my&&humans>=2&&sure&&!race.counted){race.counted=true;submit('wins',1);}
   const title=myRank===1?'You won!':myRank?('You came #'+myRank):'Race over';
   const acts=el('div','onActs');
   if(room.bots)acts.append(btn('Race again',()=>botRace(),'onBtn'));
-  else acts.append(btn(room.isHost?'Race again':'Back to room',()=>{room.race=null;clearRivals();NO.inRace=false;NG.raceQuit(false);room.setBusy(false);lobbyView();},'onBtn'));
+  else{const b=btn('Race again',()=>{room.race=null;clearRivals();NO.inRace=false;NG.raceQuit(false);room.setBusy(false,true);lobbyView();},'onBtn'); // back to the room, ready: the race starts when everyone has tapped it
+    if(!room.isHost)b.dataset.k='Back to room';acts.append(b);} // only the first player in the room needs energy here, as before, so nobody holds up the group
   acts.append(btn('Leave',async()=>{await leaveRoom();NG.raceQuit(false);backTo=$('start');closePanel();},'onSoft'));
   {const sb=btn('⚙️ Settings',()=>{},'onSoft');sb.setAttribute('data-settings','');acts.append(sb);} // opens the game's settings (index.html click handler)
   ov.classList.remove('hidden');
-  view([el('h1','',title),el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
-    humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts]);
-  if(window.FX)FX.race(myRank,card.querySelector('h1')); // trophy, fireworks and confetti for the top three
+  const h=race.h1=race.h1||el('h1');if(race.title!==title)h.textContent=race.title=title; // the same title stays when the list is drawn again: the trophy hangs on it
+  view([h,el('p','sub',race.my?('You collected '+race.my.nuts+' acorns. They are in your shop.'):''),ul,
+    !room.bots&&humans>=2?el('p','onHint','Tap Race again when you’re ready. The race starts when everyone is ready.'):null,
+    humans>=2?el('p','onNote','Wins against other players count on the Race wins leaderboard.'):null,acts],'results');
+  if(window.FX&&race.fx!==myRank){race.fx=myRank;FX.race(myRank,card.querySelector('h1'));} // trophy, fireworks and confetti for the top three
 }
 
 // ---------- weekly event: one special track a week, its own leaderboard, a prize hat ----------
@@ -668,8 +773,8 @@ async function eventView(){
   if(!online())return;
   try{const d=await board('event','week');list.replaceChildren();
     if(!d.top.length)list.append(el('li','','No scores yet. Be the first!'));
-    for(const r of d.top.slice(0,10)){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),el('span','nm',r.name),el('span','vl','🌰 '+r.value));list.append(li);}
-    if(d.me&&!d.top.slice(0,10).some(r=>r.me)){const li=el('li','me');li.append(el('span','rk','#'+d.me.rank),el('span','nm',d.me.name),el('span','vl','🌰 '+d.me.value));list.append(li);}
+    for(const r of d.top.slice(0,10)){const li=el('li',r.me?'me':'');li.append(el('span','rk','#'+r.rank),boardName(r),el('span','vl','🌰 '+r.value));if(!r.me)reportHold(li,r,'event');list.append(li);}
+    if(d.me&&!d.top.slice(0,10).some(r=>r.me)){const li=el('li','me');li.append(el('span','rk','#'+d.me.rank),boardName(d.me),el('span','vl','🌰 '+d.me.value));list.append(li);}
   }catch(err){list.replaceChildren(el('li','','Could not load the leaderboard. Try again in a moment.'));}
 }
 async function eventRace(){
@@ -677,7 +782,7 @@ async function eventRace(){
   const e=eventInfo();
   room={code:'EVENT',quick:true,voice:false,peers:new Map(),members:[],fins:new Map(),race:null,isHost:true,bots:true,event:e,
     send(){},sendPos(){},setBusy(){},leave:async()=>{},onChange:null};
-  room.race={seed:e.seed,world:e.world,map:e.map,level:e.level,ids:[ME.id],k:1,start:0,my:null,firstFin:0};
+  room.race={seed:e.seed,world:e.world,map:e.map,level:e.level,ids:[RID],names:new Map([[RID,myName()]]),k:1,start:0,my:null,firstFin:0};
   beginCountdown(3000);
 }
 function eventResults(){
@@ -736,7 +841,7 @@ function inviteView(r){
   const url=inviteUrl(r.code),T=window.TR||(s=>s),text=T('Race me in Acorn Rush! 🐿️ Tap to join my sled race:')+' '+url;
   const acts=shareActs(text,url,lobbyView,'Invite link copied');
   view([el('h1','','Invite a friend'),el('p','sub','Send this link. When your friend taps it, the game opens in your room.'),el('div','onCode',r.code),el('p','onNote',url),acts,
-    el('p','onHint','Your friend needs Acorn Rush on their phone. Stay in this room until they arrive.')]);
+    el('p','onHint','Your friend needs Acorn Rush on their phone. Stay in this room until they arrive.')],'invite');
 }
 function shareActs(text,url,back,copied){
   const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
