@@ -875,7 +875,7 @@ function putBlob(b,x,z,h){b.position.set(x,H(x,z)+.05,z);b.rotation.set(Math.ata
 const myBlob=blob();
 // world objects
 let objs=[];
-function add(o,kind,x,z,r,extra){if((kind==='deco'||kind==='hit'||kind==='ramp'||kind==='mramp')&&!(extra&&extra.mv)&&!o.userData.baked)bake(o);o.position.x=x;o.position.z=z;const gy=H(x,z);o.position.y+=gy;if(kind==='pad'||kind==='ramp'||kind==='finish')o.rotation.x=Math.atan(slopeAt(x,z));extra=Object.assign({gy},extra||{});o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});S.add(o);objs.push(Object.assign({o,kind,x,z,r},extra||{}));return o;}
+function add(o,kind,x,z,r,extra){if((kind==='deco'||kind==='hit'||kind==='ramp'||kind==='mramp')&&!(extra&&extra.mv)&&!o.userData.baked)bake(o);o.position.x=x;o.position.z=z;const gy=H(x,z);o.position.y+=gy;if(kind==='pad'||kind==='ramp'||kind==='finish')o.rotation.x=Math.atan(slopeAt(x,z));extra=Object.assign({gy},extra||{});if(kind==='nut')o.position.y+=extra.y||.3;/* at its real height from the start: the bobbing in loop() only begins 30 ahead */o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});S.add(o);objs.push(Object.assign({o,kind,x,z,r},extra||{}));return o;}
 const G=()=>new T.Group();
 function mk(geo,c,y){const m=new T.Mesh(geo,mat(c));if(y!==undefined)m.position.y=y;return m;}
 function pumpkin(){const g=G();g.add(mk(new T.SphereGeometry(.9,12,8),0xf07a12,.7));g.children[0].scale.y=.75;g.add(mk(new T.CylinderGeometry(.08,.1,.4,5),0x3d6a1e,1.35));g.userData.r=.9;return g;}
