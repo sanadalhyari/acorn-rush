@@ -223,10 +223,14 @@
       // ---- endless run ----
       'Endless run': 'جولة بلا نهاية', 'Endless': 'بلا نهاية', 'How far can you go?': 'إلى أي مدى تصل؟', 'Your best: {n}': 'أفضل نتيجة لك: {n}', "Beat your friend's {n}!": 'تغلّب على نتيجة صديقك: {n}!',
       'Faster and harder the further you go': 'أسرع وأصعب كلما تقدّمت', '1 point a metre, 1 point an acorn': 'نقطة لكل متر ونقطة لكل بلوطة',
-      'New best score! 🎉': 'رقم قياسي جديد! 🎉', "You beat your friend's score! 🎉": 'تغلّبت على نتيجة صديقك! 🎉', 'Your first score.': 'أول نتيجة لك.', 'Now beat it!': 'حطّمها الآن!',
+      'New best score! 🎉': 'رقم قياسي جديد! 🎉', "You beat your friend's score! 🎉": 'تغلّبت على نتيجة صديقك! 🎉', "You beat your friend's score!": 'تغلّبت على نتيجة صديقك!', 'Your first score.': 'أول نتيجة لك.', 'Now beat it!': 'حطّمها الآن!',
       "{n} more points to beat your friend's {n2}.": 'بقي لك {n} من النقاط لتتغلّب على نتيجة صديقك {n2}.', '{n} more points for a new best ({n2}).': 'بقي لك {n} من النقاط لرقم قياسي جديد ({n2}).', 'You went {n} m.': 'قطعت {n} م.',
       '🤝 Challenge a friend': '🤝 تحدَّ صديقًا', 'Challenge a friend': 'تحدَّ صديقًا', 'When your friend taps it, the game shows your score as the one to beat.': 'عندما يضغط عليه صديقك، تظهر له نتيجتك في اللعبة ليحاول تحطيمها.', 'Link copied': 'تم نسخ الرابط',
       'I scored {n} in an endless run in Acorn Rush! 🐿️ Can you beat me?': 'حققت {n} في جولة بلا نهاية في Acorn Rush! 🐿️ هل تستطيع أن تتغلّب عليّ؟', 'A friend challenged you: beat {n} in an endless run!': 'صديقك يتحداك: تغلّب على {n} في جولة بلا نهاية!',
+      'I collected {n} acorns on level {n2} in Acorn Rush! 🐿️ Can you beat me?': 'جمعت {n:acorn} في المستوى {n2} في Acorn Rush! 🐿️ هل تستطيع أن تتغلّب عليّ؟', 'No game yet? The link shows your friend where to get it.': 'اللعبة ليست عند صديقك؟ الرابط يدلّه على مكان تحميلها.',
+      'A friend challenged you: beat {n} acorns on level {n2}!': 'صديقك يتحداك: اجمع أكثر من {n:acorn} في المستوى {n2}!', 'A friend challenged you!': 'صديقك يتحداك!', 'Finish the level with more acorns than your friend.': 'أكمل المستوى واجمع بلوطًا أكثر من صديقك.',
+      'Reach level {n} to take it on.': 'صل إلى المستوى {n} لتخوض التحدي.', 'It waits for you on the Levels page.': 'ستجده في صفحة المستويات.', "🤝 Beat your friend's {n} acorns!": '🤝 تغلّب على صديقك: اجمع أكثر من {n:acorn}!',
+      "{n} more acorns to beat your friend's {n2}.": 'تحتاج إلى {n:acorn} أخرى لتتغلّب على نتيجة صديقك {n2}.', 'Later': 'لاحقًا', 'OK': 'حسنًا',
       'Highest score in one endless run.': 'أعلى نتيجة في جولة واحدة بلا نهاية.', 'Play an endless run to get on the board.': 'العب جولة بلا نهاية لتظهر في القائمة.',
       // ---- online races ----
       'Online race': 'سباق أونلاين', 'Leaderboards': 'المتصدّرون', 'Online play needs an internet connection.': 'اللعب أونلاين يحتاج إلى اتصال بالإنترنت.', 'You can still race 3 CPU squirrels.': 'لا يزال بإمكانك مسابقة 3 سناجب من الكمبيوتر.', 'Race CPU squirrels': 'سابق الكمبيوتر',

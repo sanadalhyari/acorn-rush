@@ -1875,7 +1875,7 @@ const PACKS={dragon_pack:{sleds:'frostdragon',hats:'dragonhorns',scarves:'frostd
  ninja_pack:{sleds:'shadow',hats:'ninja',scarves:'midnight',trails:'smoke'},holiday_pack:{sleds:'candy',hats:'santa',scarves:'peppermint',trails:'snowflake'},trail_pack:{trails:['rainbow','fire','hearts']},remove_ads:{scarves:'sunrise',trails:'sunrise'}};
 let D={acorns:0,level:1,own:{sleds:['wood'],hats:['none'],scarves:['green','none'],trails:['classic'],planes:['acorn'],ships:['acorn']},eq:{sleds:'wood',hats:'none',scarves:'green',trails:'classic',planes:'acorn',ships:'acorn'},inv:{shield:0,head:0,mega:0,revive:0},up:{magnet:0,pads:0,lucky:0,grip:0,jump:0},use:{shield:true,head:true,mega:true},
  prem:{remove_ads:false,starter_pack:false,golden_acorn:false,starlight_pack:false,royal_pack:false,ninja_pack:false,holiday_pack:false,trail_pack:false,dragon_pack:false,spin_plus:false,mega_bundle:false},clubUntil:0,tx:[],adDay:'',adN:0,
- daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},end:{best:0,far:0,n:0,goal:0},rst:0,paid:{a:0,inv:{},g:0,items:[]},gem:{n:0,buy:{},got:{},ev:''},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},inst:{day:'',n:0},en:{n:120,t:0}};
+ daily:{day:'',ms:[],bonus:false},set:{mode:'swipe',sens:1,vib:1,snd:1,mus:1,ghost:1,shk:1,txt:0,hand:0,cb:0,gfx:-1,rem:1,remV:0,remAsked:0},stars:{},boss:{},end:{best:0,far:0,n:0,goal:0},dare:{l:0,n:0},rst:0,paid:{a:0,inv:{},g:0,items:[]},gem:{n:0,buy:{},got:{},ev:''},runs:0,bestPct:{},fails:{},tut:false,howto:false,streak:{last:'',n:0,clubDay:''},spin:{day:'',used:0,ads:0},inst:{day:'',n:0},en:{n:120,t:0}};
 const D0=JSON.stringify(D); // a brand-new game, for "Reset my game"
 try{const j=JSON.parse(localStorage.getItem('nutmeg-save')||'null');if(j){for(const k in D)if(j[k]!==undefined)D[k]=typeof D[k]==='object'&&!Array.isArray(D[k])?Object.assign(D[k],j[k]):j[k];}
  else{D.level=+localStorage.getItem('nutmeg-level')||1;D.acorns=+localStorage.getItem('nutmeg-acorns')||0;}}catch(e){}
@@ -2218,6 +2218,7 @@ function start(){audioInit();reset();st=RACE?'play':'aim';$('shop').classList.ad
  if(D.use.shield&&D.inv.shield>0){D.inv.shield--;shieldOn=true;bubble.visible=true;}
  if(D.use.head&&D.inv.head>0){D.inv.head--;boost=45;inv=3;}
  if(D.use.mega&&D.inv.mega>0){D.inv.mega--;megaOn=true;}}
+ if(!RACE&&!ER&&dareOn(level))setTimeout(()=>(st==='aim'||st==='play')&&!RACE&&!ER&&dareOn(level)&&toast("🤝 Beat your friend's "+D.dare.n.toLocaleString()+' acorns!'),3700);
  saveD();tiltZero=tiltG||0;if(st==='aim'){$('aimTxt').textContent='Pull back and let go!';$('aim').classList.remove('hidden');}else placeSling(),ropes.forEach(r=>r.visible=false);$('start').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.remove('hidden');$('pauseBtn').classList.remove('hidden');$('speed').classList.remove('hidden');$('kmh').classList.toggle('hidden',st==='aim');$('prog').classList.remove('hidden');showZone();}
 // between runs: count the run, maybe show an interstitial (never with Remove ads), then go
 // ---- How to play: cards to look things up, from the menu or pause screen. New players learn by playing instead (see LESSONS) ----
@@ -2691,7 +2692,7 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-settings]
 // ---- anonymous game statistics (stats.js): on by default, with a switch in Settings ----
 if(D.set.stat==null)D.set.stat=1;
 $('statRow').classList.toggle('hidden',!ST.enabled);
-$('endGo').onclick=$('endTile').onclick=playEndless;$('endAsk').onclick=()=>{if(NO.challenge)NO.challenge(ER?ER.last:D.end.best);};
+$('endGo').onclick=$('endTile').onclick=playEndless;$('endAsk').onclick=()=>{if(NO.challenge)ER?NO.challenge(ER.last):askLv&&NO.challenge(askLv.n,askLv.l);};
 ST.init({on:()=>!!D.set.stat,runs:D.runs||0,playing:()=>!RACE&&(st==='play'||st==='paused'||st==='resume'),progress:()=>-pz/LEN});
 // ---- phone reminders (reminders.js): on by default; the phone's permission question comes after a run, once the spin is unlocked ----
 if(!D.set.remV){D.set.remV=1;D.set.rem=1;} // build 8 and 9 saves had reminders off by default
@@ -2721,7 +2722,7 @@ function crash(ob){const why=typeof ob==='string'?ob:'';if(!RACE){gemLine(gemSyn
  sumNow=()=>ER?endSum():'Level '+level+' · +'+runGain+' acorns added to your balance. Top speed '+topKmh+' km/h.';$('sum').textContent=sumNow();if(ER){$('goal').textContent=eg;$('goal').classList.remove('hidden');delete $('goal').dataset.tab;}else goalLine(true);$('endAsk').classList.toggle('hidden',!ER);endUI();$('again').textContent='Try again';$('retryLv').classList.add('hidden');renderBoosts();updRevive();setTimeout(()=>{if(st==='over'){$('over').classList.remove('hidden');updAds();adHigh();overBal(true);}},300);}
 let winT=0; // seconds since the finish line, for Nutmeg's victory jump
 function win(){quickRetry=freeRetry=false;$('again').dataset.cost=EN.cost;v+=boost;boost=0;if(trick&&trick.t/trick.dur>.72)airTricks.push(trick.type);trick=null;if(airTricks.length){const p=payTricks();toast(p.name+' +'+p.gain+' 🌰');}/* crossed the line mid-trick: it still pays */hideTrick();if(RACE){$('combo').classList.add('hidden');st='win';winT=0;bank();sfx('win');FX.cross({race:true});NO.onFinish(nuts);return;}NO.soloEnded(nuts);st='win';winT=0;buzz(30);countRun();D.fails[level]=0;const gmsg=ghostResult(),stN=starsFor(),stL=level,stP=(D.stars[stL]||0);if(stN>stP)D.stars[stL]=stN;gemLine(gemSync());gemUI();if(ghostR)ghostR.g.visible=false;track('levels',1);if(!bonked)track('clean',1);sfx('win');bank();{const ahead=level>D.level;level++;if(ahead)level=D.level;else if(level>D.level)D.level=level;}ST.win(stL,D.level);saveD();/* ahead: a boss opened early for testing never moves your progress */$('revive').classList.add('hidden');renderBoosts();
- $('endAsk').classList.add('hidden');endUI();const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);goalLine(false);$('final').textContent='🌰 '+nuts;
+ askLv={l:stL,n:nuts};$('endAsk').classList.toggle('hidden',nuts<10);endUI();const bw=BS&&BS.won;$('ovTitle').textContent='Level '+stL+(bw?': boss beaten!':' complete!');showStars(stN,stL,stP);goalLine(false,dareEnd(stL));$('final').textContent='🌰 '+nuts;
  sumNow=()=>(bw?'👑 You beat '+BS.b.n+'! ':BS?BS.b.n+' got away. Play it again to win the crown. ':'')+gmsg+'Top speed '+topKmh+' km/h. Next up: level '+level+(bossOf(level)?'. '+bossLine(level):' in '+ZONES[levelInfo(level).zone].name+' · '+styleLine(level))+'. You have '+D.acorns+' acorns to spend.';$('sum').textContent=sumNow();if(stL===1&&LS.on)lessonsOver('');$('again').textContent='Next level';wonLv=stL;$('retryLv').dataset.cost=EN.cost;$('retryLv').classList.remove('hidden');
  updAds();FX.cross({word:bw?'Boss beaten!':stN===3?'Perfect!':'Level complete!',secs:1.5});
  setTimeout(()=>{if(st==='win'){$('over').classList.remove('hidden');updAds();adHigh();overBal(true);FX.card({card:$('over').firstElementChild,stars:$('stars'),n:stN,final:$('final'),again:$('again'),title:$('ovTitle'),boss:!!bw});}},1500);askRating(!bonked&&!(BS&&!BS.won));}
@@ -2752,7 +2753,7 @@ function openMap(){const max=Math.max(D.level,level),last=Math.max(LEVELS.length
 function pickLevel(n){mapLv=n;const lv=levelInfo(n),g=starGoal(n);
  $('mapBody').querySelectorAll('[data-lv]').forEach(e=>{const on=+e.dataset.lv===n;e.classList.toggle('sel',on);e.setAttribute('aria-pressed',on);});
  $('mapName').textContent='Level '+n+' · '+ZONES[lv.zone].name;$('mapKind').textContent=bossLine(n)||styleLine(n);
- $('mapNeed').textContent=((D.stars||{})[n]||0)>2?'⭐⭐⭐ Perfect level!':'For 3 stars: finish without a bonk and '+g.t.replace('#',g.n)+'.';
+ $('mapNeed').textContent=dareOn(n)?"🤝 Beat your friend's "+D.dare.n.toLocaleString()+' acorns!':((D.stars||{})[n]||0)>2?'⭐⭐⭐ Perfect level!':'For 3 stars: finish without a bonk and '+g.t.replace('#',g.n)+'.';
  $('mapPlay').textContent='Play level '+n;$('mapPlay').dataset.cost=EN.cost;}
 document.addEventListener('click',e=>{if(e.target.closest('[data-map]')){openMap();return;}const b=e.target.closest('[data-lv]');if(b){pickLevel(+b.dataset.lv);return;}
  if(e.target.closest('#mapPlay')&&!busy){const lv=mapLv;withEnergy(()=>{$('map').classList.add('hidden');endless=false;level=lv;revivedOnce=false;start();});}});
@@ -2767,7 +2768,12 @@ let nextBuyTab=null;
 function nearMiss(){const left=Math.round(Math.max(0,LEN+pz)*.5);if(-pz/LEN>=.7)return 'So close! Only '+left+' m from the finish!';
  const b=loadGhost(level);if(b){const s=b.s;for(let i=2;i<s.length;i+=4)if(s[i]<=pz){const d=runT-((i-2)/4+1)*GDT;if(Math.abs(d)<2)return d<=0?'You were '+(-d).toFixed(1)+' s ahead of your best!':'Only '+d.toFixed(1)+' s off your best!';break;}}
  return left<150?'Only '+left+' m from the finish!':'';}
-function goalLine(crashed){const g=[],L=level;if(crashed){const nm=nearMiss();if(nm)g.push(nm);}
+// ---- a friend's challenge on a level: D.dare = {l: level, n: acorns to beat}, set by a link (online.js), gone once it is beaten ----
+let askLv=null; // the level just won, for "Challenge a friend"
+const dareOn=l=>D.dare.n>0&&D.dare.l===l;
+function dareEnd(l){if(!dareOn(l))return '';const n=D.dare.n;if(nuts<=n)return (n-nuts+1).toLocaleString()+" more acorns to beat your friend's "+n.toLocaleString()+'.';
+ D.dare={l:0,n:0};saveD();return "You beat your friend's score! 🎉";}
+function goalLine(crashed,first){const g=first?[first]:[],L=level;if(crashed){const nm=nearMiss();if(nm)g.push(nm);}
  if(crashed){const pct=Math.round(Math.min(1,-pz/LEN)*100),b=D.bestPct[L]||0;if(pct>b){D.bestPct[L]=pct;if(b)g.push('New furthest on this level: '+pct+'%!');}else if(b-pct>0)g.push((b-pct)+'% short of your best ('+b+'%).');}
  const it=nextBuy();if(it&&(D.runs||0)>=1)g.push(D.acorns>=it.price?'You can buy the '+it.name+' now! 🛒':(it.price-D.acorns)+' acorns until the '+it.name+'.');
  const e=$('goal');e.textContent=g.join(' ');e.classList.toggle('hidden',!g.length);if(it&&D.acorns>=it.price&&(D.runs||0)>=1)e.dataset.tab=nextBuyTab;else delete e.dataset.tab;}
@@ -2918,6 +2924,9 @@ function raceBonk(){bonked=true;bonkT=performance.now()+1200;shake=.8;puff(px,Y,
 const partList=o=>{const a=[];o.traverse(x=>a.push(x));return a;};
 const RACE_STYLES=['classic','bumps','winding','gates','rivers','sprint','ramps','ice','pipe'];
 window.NG={busy:()=>!RACE&&['aim','play','paused','resume'].includes(st),endBest:()=>D.end.best,endGoal(n){D.end.goal=n;saveD();endUI();},
+ dare(l,n){D.dare={l,n};saveD();return l<=D.level;}, // a friend's score on a level. true: this player can already play it
+ playLevel(l){if(!busy)withEnergy(()=>{endless=false;level=l;revivedOnce=false;start();});},
+ calm:()=>st==='menu'&&![...document.querySelectorAll('.ov:not(.hidden)')].some(o=>o.id!=='start')&&!document.getElementById('intro'), // on the menu with nothing open on top
  W,worlds:ZONES.map(z=>z.name),tv:2, // tv: track version. 2 knows the new worlds and kinds of track
  raceMap(seed){const p=n=>((seed>>>0)%9973*n>>>3)>>>0;return{z:p(7)%ZONES.length,s:RACE_STYLES[p(13)%RACE_STYLES.length],m:['day','day','dusk','night'][p(29)%4]};},
  mapOK:m=>!!(m&&ZONES[m.z]&&RACE_STYLES.includes(m.s)&&m.m in MOODS),ground:H,len:()=>LEN,toast,sfx:beep,

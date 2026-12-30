@@ -281,38 +281,50 @@ function leave(ws: Sock, name: string) {
   if (!c.members.size) channels.delete(name); else presence(name);
 }
 
-// The page a shared invite link lands on. Tapping the button opens the app (acornrush://race/CODE);
-// people without the app get the room code and how to get the game. Optional env TESTFLIGHT_URL adds a "Get the beta" button.
-function invitePage(code: string) {
-  const app = "acornrush://race/" + code, tf = Bun.env.TESTFLIGHT_URL || "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Race me in Acorn Rush!</title><meta property="og:title" content="Race me in Acorn Rush! 🐿️">
-<meta property="og:description" content="Tap to join my sled race. Room code ${code}."><meta name="theme-color" content="#7fb6e0">
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7fb6e0,#f6c27a);font-family:system-ui,-apple-system,sans-serif;color:#3a2410}
-.c{background:#fff8ec;border-radius:24px;padding:28px 24px;max-width:340px;margin:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-h1{margin:0 0 6px;font-size:26px;color:#d2481c}p{margin:8px 0;line-height:1.4}.code{font-size:34px;font-weight:800;letter-spacing:6px;background:#f3e3c8;border-radius:14px;padding:8px 0;margin:12px 0}
-a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#3a7bd5;color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.s{background:#e9d8bb;color:#3a2410}small{opacity:.75}</style></head>
-<body><div class="c"><h1>🐿️ Race me!</h1><p>Your friend is waiting in an <b>Acorn Rush</b> sled race.</p>
-<a class="b" href="${app}">Open Acorn Rush</a><div class="code">${code}</div>
-<p><small>If the button does nothing, open the game, tap <b>Online race</b>, then <b>Join with code</b> and type the code above.</small></p>
-${tf ? `<a class="b s" href="${tf}">Don't have it? Get the game</a>` : `<p><small>Don't have the game yet? It's in testing on iPhone: ask your friend to invite you as a tester, then open this link again.</small></p>`}
-</div></body></html>`;
+// ---- the pages that shared links land on: /r/CODE (race room), /c/SCORE (endless run), /l/LEVEL/ACORNS (a level) ----
+// The big button opens the app through its own address (acornrush://...). Friends without the game get the store for their phone.
+// On an iPhone, Safari also shows Apple's own banner, which knows whether the game is installed.
+// Android: set the variable GOOGLE_PLAY_URL once the game is live on Google Play. Until then the page says it is coming.
+const APPLE_ID = "6850758250", APP_STORE = "https://apps.apple.com/app/id" + APPLE_ID, PLAY = Bun.env.GOOGLE_PLAY_URL || "";
+const SHARE_PIC = "https://raw.githubusercontent.com/sanadalhyari/acorn-rush/main/art/share/challenge.jpg";
+type Share = { ar: boolean; ua: string };
+function shareOf(req: Request, url: URL): Share {
+  const l = url.searchParams.get("l");
+  return { ar: l ? l === "ar" : /^ar\b/i.test(req.headers.get("accept-language") || ""), ua: req.headers.get("user-agent") || "" };
 }
-
-// A challenge link, /c/SCORE: the button opens the app (acornrush://endless/SCORE) with that score as the one to beat.
-function challengePage(score: number) {
-  const n = score.toLocaleString("en-US"), tf = Bun.env.TESTFLIGHT_URL || "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Beat ${n} in Acorn Rush!</title><meta property="og:title" content="Can you beat ${n}? 🐿️">
-<meta property="og:description" content="Tap to take on my endless run in Acorn Rush."><meta name="theme-color" content="#7fb6e0">
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7fb6e0,#f6c27a);font-family:system-ui,-apple-system,sans-serif;color:#3a2410}
-.c{background:#fff8ec;border-radius:24px;padding:28px 24px;max-width:340px;margin:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-h1{margin:0 0 6px;font-size:26px;color:#d2481c}p{margin:8px 0;line-height:1.4}.code{font-size:40px;font-weight:800;background:#f3e3c8;border-radius:14px;padding:8px 0;margin:12px 0}
-a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#5a45b4;color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.s{background:#e9d8bb;color:#3a2410}small{opacity:.75}</style></head>
-<body><div class="c"><h1>🐿️ Can you beat me?</h1><p>Your friend's score in an <b>Acorn Rush</b> endless run:</p><div class="code">${n}</div>
-<a class="b" href="acornrush://endless/${score}">Take the challenge</a>
-${tf ? `<a class="b s" href="${tf}">Don't have it? Get the game</a>` : `<p><small>Don't have the game yet? Get Acorn Rush on your phone, then open this link again.</small></p>`}
-</div></body></html>`;
+function sharePage(s: Share, p: { title: string; text: string; head: string; intro: string; big: string; open: string; app: string; help?: string }) {
+  const t = (en: string, ar: string) => s.ar ? ar : en, android = /android/i.test(s.ua), apple = /iphone|ipad|ipod/i.test(s.ua);
+  const ios = `<a class="b s" href="${APP_STORE}">${t("Get it on the App Store", "حمّلها من App Store")}</a>`;
+  const play = PLAY ? `<a class="b s" href="${PLAY}">${t("Get it on Google Play", "حمّلها من Google Play")}</a>` : `<p><small>${t("Coming soon to Android.", "قريبًا على أندرويد.")}</small></p>`;
+  return `<!doctype html><html lang="${t("en", "ar")}" dir="${t("ltr", "rtl")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${p.title}</title><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.text}"><meta property="og:site_name" content="Acorn Rush">
+<meta property="og:image" content="${SHARE_PIC}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=${APPLE_ID}, app-argument=${p.app}"><meta name="theme-color" content="#7fb6e0">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7fb6e0,#f6c27a);font-family:system-ui,-apple-system,sans-serif;color:#3a2410}
+.c{background:#fff8ec;border-radius:24px;overflow:hidden;width:100%;max-width:360px;margin:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}.c img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:#7fb6e0}.i{padding:18px 22px 22px}
+h1{margin:0 0 6px;font-size:26px;color:#c23f16}p{margin:8px 0;line-height:1.45}.code{font-size:38px;font-weight:800;background:#f3e3c8;border-radius:14px;padding:8px 0;margin:12px 0}
+a.b{display:block;margin:12px 0;padding:14px;border-radius:16px;background:#5a45b4;color:#fff;font-weight:700;font-size:18px;text-decoration:none}a.s{background:#e9d8bb;color:#3a2410}hr{border:0;border-top:2px solid #f1e2c8;margin:18px 0 12px}small{font-size:14px;color:#6b4a2a}</style></head>
+<body><div class="c"><img src="${SHARE_PIC}" alt=""><div class="i"><h1>${p.head}</h1><p>${p.intro}</p><div class="code" dir="ltr">${p.big}</div>
+<a class="b" href="${p.app}">${p.open}</a>${p.help ? `<p><small>${p.help}</small></p>` : ""}
+<hr><p><b>${t("Don't have the game yet?", "ليست عندك اللعبة بعد؟")}</b></p>${android ? "" : ios}${apple ? "" : play}
+${android && !PLAY ? "" : `<p><small>${t("After installing, come back to this page and tap the purple button.", "بعد التحميل، ارجع إلى هذه الصفحة واضغط الزر البنفسجي.")}</small></p>`}
+</div></div></body></html>`;
+}
+function invitePage(s: Share, code: string) {
+  return sharePage(s, s.ar
+    ? { title: "سابقني في Acorn Rush! 🐿️", text: `اضغط لتنضم إلى سباقي. رمز الغرفة ${code}.`, head: "🐿️ سابقني!", intro: "صديقك ينتظرك في سباق زلاجات في <b>Acorn Rush</b>.", big: code, open: "افتح Acorn Rush", app: "acornrush://race/" + code,
+        help: "إذا لم يعمل الزر، افتح اللعبة واضغط <b>سباق أونلاين</b> ثم <b>انضم برمز</b> واكتب الرمز أعلاه." }
+    : { title: "Race me in Acorn Rush! 🐿️", text: `Tap to join my sled race. Room code ${code}.`, head: "🐿️ Race me!", intro: "Your friend is waiting in an <b>Acorn Rush</b> sled race.", big: code, open: "Open Acorn Rush", app: "acornrush://race/" + code,
+        help: "If the button does nothing, open the game, tap <b>Online race</b>, then <b>Join with code</b> and type the code above." });
+}
+// level 0 = an endless run
+function challengePage(s: Share, score: number, level = 0) {
+  const n = score.toLocaleString("en-US"), app = level ? `acornrush://level/${level}/${score}` : `acornrush://endless/${score}`;
+  return sharePage(s, s.ar
+    ? { title: `هل تستطيع التغلّب على ${n}؟ 🐿️`, text: level ? `نتيجتي في المستوى ${level} من Acorn Rush. اضغط لتخوض التحدي.` : "نتيجتي في جولة بلا نهاية في Acorn Rush. اضغط لتخوض التحدي.", head: "🐿️ هل تتغلّب عليّ؟",
+        intro: level ? `البلوط الذي جمعه صديقك في المستوى ${level} من <b>Acorn Rush</b>:` : "نتيجة صديقك في جولة بلا نهاية في <b>Acorn Rush</b>:", big: (level ? "🌰 " : "") + n, open: "اقبل التحدي", app }
+    : { title: `Can you beat ${n}? 🐿️`, text: level ? `My acorns on level ${level} of Acorn Rush. Tap to take the challenge.` : "My score in an endless run in Acorn Rush. Tap to take the challenge.", head: "🐿️ Can you beat me?",
+        intro: level ? `Your friend's acorns on level ${level} of <b>Acorn Rush</b>:` : "Your friend's score in an <b>Acorn Rush</b> endless run:", big: (level ? "🌰 " : "") + n, open: "Take the challenge", app });
 }
 
 Bun.serve<WSData, {}>({
@@ -325,11 +337,13 @@ Bun.serve<WSData, {}>({
     if (url.pathname === "/stats") return new Response(STATS_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "referrer-policy": "no-referrer", "x-robots-tag": "noindex", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'" } });
     if (url.pathname === "/health") return new Response("ok " + channels.size);
-    // friend invite links: /r/CODE opens the game straight into that room (or explains how to get it)
+    const page = (html: string) => new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     const inv = url.pathname.match(/^\/r\/([A-Za-z]{4})\/?$/);
-    if (inv) return new Response(invitePage(inv[1].toUpperCase()), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (inv) return page(invitePage(shareOf(req, url), inv[1].toUpperCase()));
     const dare = url.pathname.match(/^\/c\/([1-9]\d{0,5})\/?$/);
-    if (dare) return new Response(challengePage(Number(dare[1])), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (dare) return page(challengePage(shareOf(req, url), Number(dare[1])));
+    const lvl = url.pathname.match(/^\/l\/([1-9]\d{0,2})\/([1-9]\d{0,5})\/?$/);
+    if (lvl) return page(challengePage(shareOf(req, url), Number(lvl[2]), Number(lvl[1])));
     if (server.upgrade(req, { data: { chans: new Map(), tokens: RATE, last: Date.now() } })) return;
     return new Response("Nutmeg's Leaf Slide game server", { status: 200 });
   },
