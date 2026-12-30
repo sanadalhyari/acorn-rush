@@ -150,7 +150,7 @@ Optional: purchases are trusted on the device. If you want server-side receipt c
 
 **Store paperwork for online play**
 - Google Play: in the content rating questionnaire, answer yes to "users can interact" (voice chat). In Data safety, declare "App activity: in-app interactions" (race positions) and "Audio" (voice, sent to other players, not stored), and that the generated player ID is collected.
-- Apple: in App Privacy, declare "Gameplay content" and "Audio data" (not linked to identity, not used for tracking). The microphone prompt text is in `Info.plist` (`NSMicrophoneUsageDescription`).
+- Apple: in App Privacy, declare "Gameplay content" and "Audio data" (not linked to identity, not used for tracking). Typed racing names add "User ID" (Apple counts a screen name as one), and the age rating question about user-generated content has to be looked at again. The microphone prompt text is in `Info.plist` (`NSMicrophoneUsageDescription`).
 - The privacy policy template now has Online play and Voice chat sections.
 
 **Test online play in a browser:** `npm run serve`, then open `http://localhost:8080/` in two different browsers (for example Chrome and Firefox, so each gets its own player), create a room in one and join it from the other. A browser on another device works too, if it can reach your computer.
