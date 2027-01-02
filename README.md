@@ -161,6 +161,12 @@ Optional: purchases are trusted on the device. If you want server-side receipt c
 - The code is the block "ship levels". `spath(d)` is the safe line that acorns and rings sit on; `seaWalls` are the log booms (dive) and reefs (come up).
 - Ship designs: make a group with `shipG(id)`, put moving parts in `SHIPFX`, show it with `showShip(id)`. Nose towards -z, about 4 long and 2 wide, seat ring at (0, 1.1, .16), waterline at y = .3. All designs collide the same. The shop sells four more (Rubber duck, Pirate ship, Narwhal, Sea turtle).
 
+## Wild maps
+- Levels 4 and 22 (Misty Canals), 9 and 32 (Rainforest River), 12 and 41 (Hidden Temple), and now and then after 50: `wild` in the `LEVELS` table. Worlds 10 to 12 are only for them: races, the weekly event and endless stop at `WILD0`.
+- The river splits in two: a tunnel with acorns on one side, a climb with a rocket and a ramp on the other. The sign shows which is which. Every other split ends at a high fall, where the glider opens by itself. Swiping down folds it.
+- The code is the block "wild maps" in `www/index.html`. `wildReset` lays out splits and falls, `wildPlan` puts everything on the way, `glideTick` is the glider, `wildScatter` is the scenery. `H()` takes its height from `wildH` there.
+- All pictures on walls, rocks and trees are painted in code (`TEXF`), so there are no image files.
+
 ## Difficulty
 - Level 1 is easy and every level after it is a little harder. It is all in `www/index.html`, in the block "difficulty".
 - `hardAt(l)` is the target for a level and never goes down. To make the whole game easier or harder, change the 2.5 in it.
