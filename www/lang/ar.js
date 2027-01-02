@@ -43,6 +43,7 @@
       'Pause': 'إيقاف مؤقت', 'Close': 'إغلاق', 'Level {n}': 'المستوى {n}', 'Race': 'سباق',
       'Maple Valley': 'وادي القيقب', 'Drizzle Town': 'بلدة الرذاذ', 'Frosty Pines': 'غابة الصقيع', 'Sunstone Canyon': 'وادي حجر الشمس', 'Blossom Garden': 'حديقة الأزهار',
       'Coral Cove': 'خليج المرجان', 'Mushroom Hollow': 'وادي الفطر', 'Candy Kingdom': 'مملكة الحلوى', 'Ember Peak': 'قمة الجمر', 'Starlight Summit': 'قمة النجوم',
+      'Misty Canals': 'قنوات الضباب', 'Rainforest River': 'نهر الغابة المطيرة', 'Hidden Temple': 'المعبد المخفي',
       // ---- kinds of track ----
       'Open slope': 'منحدر مفتوح', 'Dodge, jump and grab acorns.': 'تفادَ واقفز واجمع البلوط.', 'River run': 'طريق الأنهار', 'Ride the ramps or hop across.': 'استخدم منصّات القفز أو اقفز فوقها.',
       'Big bumps': 'مطبّات كبيرة', 'Fly off the bumps to reach the sky acorns.': 'طِر من فوق المطبّات لتصل إلى البلوط في السماء.', 'Ramp park': 'ساحة القفز', 'Big jumps! Do your tricks in the air.': 'قفزات كبيرة! نفّذ حركاتك في الهواء.',
@@ -52,6 +53,9 @@
       'Gap dash': 'سباق الفجوات', 'Find the gap in every wall.': 'ابحث عن الفجوة في كل جدار.', 'Slippery ice': 'جليد زلق', 'The sled slides, so steer early!': 'الزلاجة تنزلق، فوجّهها مبكرًا!',
       'Plane flight': 'رحلة بالطائرة', 'Fly the plane!': 'قُد الطائرة!', 'Gate {n} of {n2}! +{n3} 🌰': 'البوابة {n} من {n2}! +{n3} 🌰', 'Gate! +{n} 🌰': 'بوابة! +{n} 🌰',
       'pass {n} gates': 'مُرّ من {n:gate}', 'land {n} tricks': 'نفّذ {n:trick}', '{n} of {n2} stars.': '{n} من {n2} نجمة.', 'Tap a level to play it.': 'اضغط على مستوى لتلعبه.', 'Every 5th level has a boss.': 'في كل خامس مستوى زعيم.', 'Test build: every level is open.': 'نسخة تجريبية: كل المستويات مفتوحة.',
+      // ---- wild maps ----
+      'River glide': 'الطيران فوق النهر', 'Pick a way, then glide off the falls!': 'اختر طريقًا، ثم حلّق من فوق الشلال!',
+      'Glide! Steer between the towers': 'حلّق! مُرّ بين الأبراج', 'Glide! Steer between the trees': 'حلّق! مُرّ بين الأشجار', 'Glide! Steer between the rocks': 'حلّق! مُرّ بين الصخور',
       // ---- during a run ----
       'COMBO': 'كومبو', 'km/h': 'كم/س', 'BOOST': 'تسريع', 'AIR': 'طيران',
       'Pull back and let go!': 'اسحب للخلف ثم اترك!', 'Pull back further!': 'اسحب أكثر!', 'Max power! Let go!': 'أقصى قوة! اترك!', 'Max power!': 'أقصى قوة!', 'Let go to launch!': 'اترك لتنطلق!',
